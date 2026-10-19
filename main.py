@@ -12,6 +12,7 @@ TILE_COLORS = {
     TILE_TYPES["ground"]: arcade.color.DARK_GREEN,
     TILE_TYPES["rock"]: arcade.color.GRAY
 }
+SHOW_GRID = True
 
 def draw_field(field):
     for y, row in enumerate(field):
@@ -23,6 +24,11 @@ def draw_field(field):
             height = TILE_SIZE
             arcade.draw_lbwh_rectangle_filled(left, bottom, width, height, color)
 
+def draw_grid(field):
+    for y in range(len(field) + 1):
+        arcade.draw_line(0, y * TILE_SIZE, len(field[0]) * TILE_SIZE, y * TILE_SIZE, arcade.color.DIM_GRAY)
+    for x in range(len(field[0]) + 1):
+        arcade.draw_line(x * TILE_SIZE, 0, x * TILE_SIZE, len(field) * TILE_SIZE, arcade.color.DIM_GRAY)
 
 class GameWindow(arcade.Window):
     def __init__(self):
@@ -35,6 +41,8 @@ class GameWindow(arcade.Window):
     def on_draw(self):
         self.clear()
         draw_field(self.field)
+        if SHOW_GRID:
+            draw_grid(self.field)
         fps = f"FPS: {arcade.get_fps():.0f}"
         arcade.draw_text(fps, 20, self.height - 30, arcade.color.LIGHT_GREEN, 16)
 
