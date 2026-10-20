@@ -3,6 +3,7 @@ import arcade
 from src.input.controls import handle_held, handle_key
 from src.input.cursor import Cursor
 from src.ui.cursor_renderer import CursorRenderer
+from src.ui.deposit_renderer import DepositRenderer
 from src.ui.terrain_renderer import TerrainRenderer
 from src.world.world import build_world
 
@@ -25,6 +26,7 @@ class GameWindow(arcade.Window):
 
         self.world = build_world()
         self.terrain_renderer = TerrainRenderer(self.world)
+        self.deposit_renderer = DepositRenderer(self.world)
         self.cursor_renderer = CursorRenderer(self.world)
         self.cursor = Cursor(self.world.cols, self.world.rows)
 
@@ -34,6 +36,10 @@ class GameWindow(arcade.Window):
     def on_draw(self):
         self.clear()
         self.terrain_renderer.draw()
+        self.terrain_renderer.draw()
+        self.deposit_renderer.draw()
+        if SHOW_GRID:
+            self.terrain_renderer.draw_grid()
         if SHOW_GRID:
             self.terrain_renderer.draw_grid()
         self.cursor_renderer.draw(self.cursor)
