@@ -9,7 +9,7 @@ TILE_COLORS = {
 }
 UNKNOWN_COLOR = arcade.color.BLACK
 GRID_COLOR = arcade.color.DIM_GRAY
-
+CURSOR_COLOR = arcade.color.YELLOW
 
 def tile_color(tile):
     return TILE_COLORS.get(tile, UNKNOWN_COLOR)
@@ -60,3 +60,12 @@ class FieldRenderer:
         for row in range(self._rows + 1):
             y = row * TILE_SIZE
             arcade.draw_line(0, y, self.width_px, y, GRID_COLOR)
+    def draw_cursor(self, x, y):
+        arcade.draw_lbwh_rectangle_outline(
+            x * TILE_SIZE,
+            y * TILE_SIZE,
+            TILE_SIZE,
+            TILE_SIZE,
+            CURSOR_COLOR,
+            3,
+        )
