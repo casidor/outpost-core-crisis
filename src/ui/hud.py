@@ -1,0 +1,56 @@
+import arcade
+from arcade.gui import UIAnchorLayout, UIBoxLayout, UILabel
+from arcade.types import Color
+
+PANEL_COLOR = Color(0, 0, 0, 170)
+BORDER_COLOR = arcade.color.DIM_GRAY
+TEXT_COLOR = arcade.color.WHITE
+PANEL_PADDING = 10
+MESSAGES = {"won": "ПЕРЕМОГА", "lost": "ПОРАЗКА"}
+
+
+class Hud:
+    def __init__(self, state):
+        self.state = state
+        self.show_fps = False
+
+        self.resources = UILabel(text="", font_size=16, text_color=TEXT_COLOR)
+        self.time = UILabel(text="", font_size=16, text_color=TEXT_COLOR)
+        self.stats_panel = UIBoxLayout(
+            vertical=True, space_between=4, children=[self.resources, self.time]
+        )
+        self.stats_panel.with_padding(all=PANEL_PADDING)
+        self.stats_panel.with_background(color=PANEL_COLOR)
+        self.stats_panel.with_border(color=BORDER_COLOR, width=2)
+
+        self.message = UILabel(text="", font_size=48, text_color=TEXT_COLOR)
+        self.message_panel = UIBoxLayout(vertical=True, children=[self.message])
+        self.message_panel.with_padding(all=30)
+        self.message_panel.with_background(color=PANEL_COLOR)
+        self.message_panel.with_border(color=BORDER_COLOR, width=2)
+        self.message_panel.visible = False
+
+        self.fps = UILabel(text="", font_size=12, text_color=arcade.color.LIGHT_GREEN)
+
+        self.root = UIAnchorLayout()
+        self.root.add(self.stats_panel, anchor_x="left", anchor_y="top", align_x=20, align_y=-20)
+        self.root.add(self.message_panel, anchor_x="center", anchor_y="center")
+        self.root.add(self.fps, anchor_x="right", anchor_y="top", align_x=-20, align_y=-20)
+
+    def toggle_fps(self):
+        self.show_fps = not self.show_fps
+
+    def update(self, fps):
+        self._set(self.resources, f"Ресурси: {self.state.resources}")
+        self._set(self.time, f"Час: {self.state.time_left:.0f}")
+
+        message = MESSAGES.get(self.state.status, "")
+        self._set(self.message, message)
+        self.message_panel.visible = bool(message)
+
+        self._set(self.fps, f"FPS: {fps:.0f}" if self.show_fps else "")
+
+    @staticmethod
+    def _set(label, text):
+        if label.text != text:
+            label.text = text
