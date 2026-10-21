@@ -1,6 +1,7 @@
 import arcade
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UILabel
 from arcade.types import Color
+from src.game.state import RESOURCE_NAMES
 
 PANEL_COLOR = Color(0, 0, 0, 170)
 BORDER_COLOR = arcade.color.DIM_GRAY
@@ -41,7 +42,11 @@ class Hud:
         self.show_fps = not self.show_fps
 
     def update(self, fps):
-        self._set(self.resources, f"Ресурси: {self.state.resources}")
+        resources = "   ".join(
+            f"{RESOURCE_NAMES[kind]}: {amount}"
+            for kind, amount in self.state.resources.items()
+        )
+        self._set(self.resources, resources)
         self._set(self.time, f"Час: {self.state.time_left:.0f}")
 
         message = MESSAGES.get(self.state.status, "")

@@ -16,3 +16,10 @@ class Layer:
         if not self.in_bounds(x, y):
             raise IndexError(f"cell ({x}, {y}) is out of bounds")
         self._cells[y][x] = value
+        
+    def occupied(self):
+        for y in range(self.rows):
+            for x in range(self.cols):
+                value = self._cells[y][x]
+                if value is not None:
+                    yield x, y, value

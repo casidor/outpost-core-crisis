@@ -1,11 +1,20 @@
 from src.world.layer import Layer
 
-DEPOSIT_POSITIONS = [(4, 4), (5, 4), (4, 5), (14, 12), (15, 12), (15, 13), (10, 16)]
 DEPOSIT_AMOUNT = 500
+DEPOSIT_SPECS = [
+    (4, 4, "iron"),
+    (5, 4, "iron"),
+    (4, 5, "iron"),
+    (14, 12, "crystal"),
+    (15, 12, "crystal"),
+    (15, 13, "crystal"),
+    (10, 16, "iron"),
+]
 
 
 class Deposit:
-    def __init__(self, amount):
+    def __init__(self, kind, amount):
+        self.kind = kind
         self.amount = amount
 
     def extract(self, n):
@@ -19,19 +28,12 @@ class Deposit:
 
 
 class DepositLayer(Layer):
-    def all(self):
-        found = []
-        for y in range(self.rows):
-            for x in range(self.cols):
-                deposit = self.get(x, y)
-                if deposit is not None:
-                    found.append((x, y, deposit))
-        return found
+    pass
 
 
 def build_deposits(cols, rows):
     deposits = DepositLayer(cols, rows)
-    for x, y in DEPOSIT_POSITIONS:
+    for x, y, kind in DEPOSIT_SPECS:
         if deposits.in_bounds(x, y):
-            deposits.set(x, y, Deposit(DEPOSIT_AMOUNT))
+            deposits.set(x, y, Deposit(kind, DEPOSIT_AMOUNT))
     return deposits
