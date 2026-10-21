@@ -1,0 +1,13 @@
+START_TIME = 60.0
+
+
+class GameState:
+    def __init__(self, world):
+        self.world = world
+        self.resources = 0
+        self.time_left = START_TIME
+        self.status = "playing"
+
+    @property
+    def playing(self):
+        return self.status == "playing"
