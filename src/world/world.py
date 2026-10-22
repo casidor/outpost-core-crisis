@@ -1,4 +1,4 @@
-from src.world.buildings import BUILDING_TYPES, BuildingLayer
+from src.world.buildings import BuildingLayer
 from src.world.deposits import build_deposits
 from src.world.terrain import build_terrain
 
@@ -19,13 +19,10 @@ class World:
 
 
 def build_world(cols=FIELD_WIDTH, rows=FIELD_HEIGHT):
-    world = World(
+    return World(
         cols,
         rows,
         build_terrain(cols, rows),
         build_deposits(cols, rows),
         BuildingLayer(cols, rows),
     )
-    # TEMP: перевірка видобутку до появи менеджера будівель
-    world.buildings.set(4, 4, BUILDING_TYPES["drill_1"].create())
-    return world

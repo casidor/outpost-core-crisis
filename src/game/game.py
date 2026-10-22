@@ -1,3 +1,4 @@
+from src.game.building_manager import BuildingManager
 from src.game.state import GameState
 from src.world.world import build_world
 
@@ -5,6 +6,10 @@ from src.world.world import build_world
 class Game:
     def __init__(self):
         self.state = GameState(build_world())
+        self.builder = BuildingManager(self.state)
+
+    def build(self, kind, x, y):
+        return self.builder.build(kind, x, y)
 
     def update(self, delta_time):
         state = self.state
