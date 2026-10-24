@@ -1,10 +1,13 @@
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UIFlatButton, UILabel
 
 from src.game.state import RESOURCE_NAMES
-from src.ui.hud import BORDER_COLOR, PANEL_COLOR, TEXT_COLOR
+from src.ui.theme import BORDER_COLOR, FONT_NAME, FONT_SIZE, PANEL_COLOR, TEXT_COLOR
 from src.world.buildings import BUILDING_TYPES
+from src.ui.theme import (
+    BORDER_COLOR, FONT_NAME, FONT_SIZE, PANEL_COLOR, TEXT_COLOR, button_style,
+)
 
-BUTTON_WIDTH = 220
+BUTTON_WIDTH = 400
 BUTTON_HEIGHT = 40
 
 
@@ -22,10 +25,15 @@ class BuildPanel:
         self._buttons = {}
 
         self.panel = UIBoxLayout(vertical=True, space_between=6)
-        self.panel.add(UILabel(text="Будівництво", font_size=16, text_color=TEXT_COLOR))
+        self.panel.add(
+            UILabel(text="Будівництво", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=TEXT_COLOR)
+        )
         for kind, spec in BUILDING_TYPES.items():
             button = UIFlatButton(
-                text=button_text(spec, False), width=BUTTON_WIDTH, height=BUTTON_HEIGHT
+                text=button_text(spec, False),
+                width=BUTTON_WIDTH,
+                height=BUTTON_HEIGHT,
+                style=button_style(),
             )
             button.event("on_click")(self._make_handler(kind))
             self._buttons[kind] = button

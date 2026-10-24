@@ -1,12 +1,16 @@
 import arcade
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UILabel
-from arcade.types import Color
 
 from src.game.state import MAX_THREAT, RESOURCE_NAMES
+from src.ui.theme import (
+    BORDER_COLOR,
+    FONT_NAME,
+    FONT_SIZE,
+    FONT_SIZE_BIG,
+    PANEL_COLOR,
+    TEXT_COLOR,
+)
 
-PANEL_COLOR = Color(0, 0, 0, 170)
-BORDER_COLOR = arcade.color.DIM_GRAY
-TEXT_COLOR = arcade.color.WHITE
 PANEL_PADDING = 10
 MESSAGES = {"won": "ПЕРЕМОГА", "lost": "ПОРАЗКА"}
 NOTICE_TIME = 2.0
@@ -17,9 +21,9 @@ class Hud:
         self.state = state
         self.show_fps = False
 
-        self.resources = UILabel(text="", font_size=16, text_color=TEXT_COLOR)
-        self.time = UILabel(text="", font_size=16, text_color=TEXT_COLOR)
-        self.threat = UILabel(text="", font_size=16, text_color=TEXT_COLOR)
+        self.resources = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=TEXT_COLOR)
+        self.time = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=TEXT_COLOR)
+        self.threat = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=TEXT_COLOR)
         self.stats_panel = UIBoxLayout(
             vertical=True,
             space_between=4,
@@ -29,16 +33,15 @@ class Hud:
         self.stats_panel.with_background(color=PANEL_COLOR)
         self.stats_panel.with_border(color=BORDER_COLOR, width=2)
 
-        self.message = UILabel(text="", font_size=48, text_color=TEXT_COLOR)
+        self.message = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE_BIG, text_color=TEXT_COLOR)
         self.message_panel = UIBoxLayout(vertical=True, children=[self.message])
         self.message_panel.with_padding(all=30)
         self.message_panel.with_background(color=PANEL_COLOR)
         self.message_panel.with_border(color=BORDER_COLOR, width=2)
         self.message_panel.visible = False
 
-        self.fps = UILabel(text="", font_size=12, text_color=arcade.color.LIGHT_GREEN)
-
-        self.notice = UILabel(text="", font_size=16, text_color=arcade.color.ORANGE)
+        self.fps = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=arcade.color.LIGHT_GREEN)
+        self.notice = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=arcade.color.ORANGE)
         self._notice_left = 0.0
 
         self.root = UIAnchorLayout()

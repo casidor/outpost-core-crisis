@@ -1,6 +1,11 @@
+import pyglet
+
+pyglet.options.text_antialiasing = False
+
 import arcade
 
 from src.ui.game_view import GameView
+from src.ui.theme import load_fonts
 
 START_WIDTH = 1280
 START_HEIGHT = 720
@@ -13,6 +18,7 @@ def main():
     window = arcade.Window(START_WIDTH, START_HEIGHT, TITLE, resizable=True)
     window.set_minimum_size(MIN_WIDTH, MIN_HEIGHT)
     arcade.enable_timings()
+    load_fonts()
     window.show_view(GameView())
     arcade.run()
 
