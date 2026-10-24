@@ -1,7 +1,8 @@
 import arcade
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UILabel
 from arcade.types import Color
-from src.game.state import RESOURCE_NAMES
+
+from src.game.state import MAX_THREAT, RESOURCE_NAMES
 
 PANEL_COLOR = Color(0, 0, 0, 170)
 BORDER_COLOR = arcade.color.DIM_GRAY
@@ -18,8 +19,11 @@ class Hud:
 
         self.resources = UILabel(text="", font_size=16, text_color=TEXT_COLOR)
         self.time = UILabel(text="", font_size=16, text_color=TEXT_COLOR)
+        self.threat = UILabel(text="", font_size=16, text_color=TEXT_COLOR)
         self.stats_panel = UIBoxLayout(
-            vertical=True, space_between=4, children=[self.resources, self.time]
+            vertical=True,
+            space_between=4,
+            children=[self.resources, self.time, self.threat],
         )
         self.stats_panel.with_padding(all=PANEL_PADDING)
         self.stats_panel.with_background(color=PANEL_COLOR)
@@ -56,7 +60,8 @@ class Hud:
             for kind, amount in self.state.resources.items()
         )
         self._set(self.resources, resources)
-        self._set(self.time, f"Час: {self.state.time_left:.0f}")
+        self._set(self.time, f"Час: {self.state.elapsed:.0f}")
+        self._set(self.threat, f"Загроза: {self.state.threat / MAX_THREAT:.0%}")
 
         message = MESSAGES.get(self.state.status, "")
         self._set(self.message, message)

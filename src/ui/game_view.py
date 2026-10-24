@@ -4,12 +4,12 @@ from arcade.gui import UIView
 from src.game.game import Game
 from src.input.controls import handle_held, handle_key
 from src.input.cursor import Cursor
+from src.ui.build_panel import BuildPanel
 from src.ui.building_renderer import BuildingRenderer
 from src.ui.cursor_renderer import CursorRenderer
 from src.ui.deposit_renderer import DepositRenderer
 from src.ui.hud import Hud
 from src.ui.terrain_renderer import TerrainRenderer
-from src.ui.build_panel import BuildPanel
 
 SHOW_GRID = True
 REPEAT_DELAY = 0.25
