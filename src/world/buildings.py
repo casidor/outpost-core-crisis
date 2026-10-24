@@ -27,6 +27,9 @@ class Drill(Building):
                 kind = deposit.kind
                 state.resources[kind] = state.resources.get(kind, 0) + taken
 
+class Megastructure(Building):
+    def update(self, state, x, y, delta_time):
+        state.status = "won"
 
 @dataclass(frozen=True)
 class BuildingSpec:
@@ -38,7 +41,6 @@ class BuildingSpec:
     def create(self):
         return Building(self)
 
-
 @dataclass(frozen=True)
 class DrillSpec(BuildingSpec):
     rate: int = 5
@@ -47,6 +49,10 @@ class DrillSpec(BuildingSpec):
     def create(self):
         return Drill(self)
 
+@dataclass(frozen=True)
+class MegaSpec(BuildingSpec):
+    def create(self):
+        return Megastructure(self)
 
 BUILDING_TYPES = {
     "drill_1": DrillSpec(
@@ -56,6 +62,11 @@ BUILDING_TYPES = {
         requires_deposit=True,
         rate=5,
         interval=1.0,
+    ),
+        "megastructure": MegaSpec(
+        name="Мегаструктура",
+        cost={"iron": 40, "crystal": 20},
+        color=(180, 60, 220),
     ),
 }
 

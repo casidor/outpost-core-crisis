@@ -23,6 +23,8 @@ class Game:
         for x, y, building in state.world.buildings.occupied():
             building.update(state, x, y, delta_time)
             buildings += 1
+        if not state.playing:
+            return
         rate = BASE_THREAT_RATE + buildings * BUILDING_THREAT_RATE
         state.threat += rate * delta_time
         if state.threat >= MAX_THREAT:
