@@ -9,6 +9,7 @@ from src.ui.cursor_renderer import CursorRenderer
 from src.ui.deposit_renderer import DepositRenderer
 from src.ui.hud import Hud
 from src.ui.terrain_renderer import TerrainRenderer
+from src.ui.build_panel import BuildPanel
 
 SHOW_GRID = True
 REPEAT_DELAY = 0.25
@@ -31,6 +32,10 @@ class GameView(UIView):
         self.hud = Hud(self.game.state)
         self.add_widget(self.hud.root)
 
+        self.selected = None
+        self.build_panel = BuildPanel(self.select_tool)
+        self.add_widget(self.build_panel.root)
+
         self.held = set()
         self.move_timer = 0.0
 
@@ -48,6 +53,12 @@ class GameView(UIView):
         if symbol == arcade.key.F3:
             self.hud.toggle_fps()
             return
+        if symbol == arcade.key.SPACE:
+            self.try_build(self.cursor.x, self.cursor.y)
+            return
+        if symbol == arcade.key.ESCAPE:
+            self.clear_tool()
+            return True
         self.held.add(symbol)
         self.move_timer = -REPEAT_DELAY
         handle_key(symbol, self.cursor)
@@ -57,7 +68,7 @@ class GameView(UIView):
 
     def on_update(self, delta_time):
         self.game.update(delta_time)
-        self.hud.update(arcade.get_fps())
+        self.hud.update(arcade.get_fps(), delta_time)
         if not self.held:
             return
         self.move_timer += delta_time
@@ -66,6 +77,26 @@ class GameView(UIView):
             handle_held(self.held, self.cursor)
 
     def on_mouse_press(self, x, y, button, modifiers):
+        if button == arcade.MOUSE_BUTTON_RIGHT:
+            self.clear_tool()
+            return
         cell = self.terrain_renderer.cell_at(x, y)
-        if cell is not None:
-            self.cursor.x, self.cursor.y = cell
+        if cell is None:
+            return
+        self.cursor.x, self.cursor.y = cell
+        self.try_build(*cell)
+
+    def select_tool(self, kind):
+        self.selected = None if self.selected == kind else kind
+        self.build_panel.set_selected(self.selected)
+
+    def clear_tool(self):
+        self.selected = None
+        self.build_panel.set_selected(None)
+
+    def try_build(self, x, y):
+        if self.selected is None:
+            return
+        ok, reason = self.game.build(self.selected, x, y)
+        if not ok:
+            self.hud.notify(reason)

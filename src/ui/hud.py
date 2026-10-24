@@ -8,6 +8,7 @@ BORDER_COLOR = arcade.color.DIM_GRAY
 TEXT_COLOR = arcade.color.WHITE
 PANEL_PADDING = 10
 MESSAGES = {"won": "ПЕРЕМОГА", "lost": "ПОРАЗКА"}
+NOTICE_TIME = 2.0
 
 
 class Hud:
@@ -33,15 +34,23 @@ class Hud:
 
         self.fps = UILabel(text="", font_size=12, text_color=arcade.color.LIGHT_GREEN)
 
+        self.notice = UILabel(text="", font_size=16, text_color=arcade.color.ORANGE)
+        self._notice_left = 0.0
+
         self.root = UIAnchorLayout()
         self.root.add(self.stats_panel, anchor_x="left", anchor_y="top", align_x=20, align_y=-20)
         self.root.add(self.message_panel, anchor_x="center", anchor_y="center")
         self.root.add(self.fps, anchor_x="right", anchor_y="top", align_x=-20, align_y=-20)
+        self.root.add(self.notice, anchor_x="center", anchor_y="bottom", align_y=20)
 
     def toggle_fps(self):
         self.show_fps = not self.show_fps
 
-    def update(self, fps):
+    def update(self, fps, delta_time):
+        if self._notice_left > 0:
+            self._notice_left -= delta_time
+            if self._notice_left <= 0:
+                self._set(self.notice, "")
         resources = "   ".join(
             f"{RESOURCE_NAMES[kind]}: {amount}"
             for kind, amount in self.state.resources.items()
@@ -59,3 +68,7 @@ class Hud:
     def _set(label, text):
         if label.text != text:
             label.text = text
+
+    def notify(self, text):
+        self._set(self.notice, text)
+        self._notice_left = NOTICE_TIME
