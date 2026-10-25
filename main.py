@@ -1,6 +1,6 @@
-import pyglet
+# import pyglet
 
-pyglet.options.text_antialiasing = False
+# pyglet.options.text_antialiasing = False
 
 import arcade
 

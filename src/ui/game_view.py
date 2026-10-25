@@ -29,7 +29,7 @@ class GameView(UIView):
         self.cursor_renderer = CursorRenderer(world)
         self.cursor = Cursor(world.cols, world.rows)
 
-        self.hud = Hud(self.game.state)
+        self.hud = Hud(self.game.state, self.restart)
         self.add_widget(self.hud.root)
 
         self.selected = None
@@ -50,6 +50,9 @@ class GameView(UIView):
         self.ui.draw()
 
     def on_key_press(self, symbol, modifiers):
+        if symbol == arcade.key.R and not self.game.state.playing:
+            self.restart()
+            return
         if symbol == arcade.key.F3:
             self.hud.toggle_fps()
             return
@@ -100,3 +103,6 @@ class GameView(UIView):
         ok, reason = self.game.build(self.selected, x, y)
         if not ok:
             self.hud.notify(reason)
+
+    def restart(self):
+        self.window.show_view(GameView())

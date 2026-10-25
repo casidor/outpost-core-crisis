@@ -1,5 +1,5 @@
 import arcade
-from arcade.gui import UIAnchorLayout, UIBoxLayout, UILabel
+from arcade.gui import UIAnchorLayout, UIBoxLayout, UIFlatButton, UILabel
 
 from src.game.state import MAX_THREAT, RESOURCE_NAMES
 from src.ui.theme import (
@@ -9,6 +9,7 @@ from src.ui.theme import (
     FONT_SIZE_BIG,
     PANEL_COLOR,
     TEXT_COLOR,
+    button_style,
 )
 
 PANEL_PADDING = 10
@@ -17,7 +18,7 @@ NOTICE_TIME = 2.0
 
 
 class Hud:
-    def __init__(self, state):
+    def __init__(self, state, on_restart):
         self.state = state
         self.show_fps = False
 
@@ -34,7 +35,16 @@ class Hud:
         self.stats_panel.with_border(color=BORDER_COLOR, width=2)
 
         self.message = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE_BIG, text_color=TEXT_COLOR)
-        self.message_panel = UIBoxLayout(vertical=True, children=[self.message])
+        self.restart_button = UIFlatButton(
+            text="Заново", width=200, height=40, style=button_style()
+        )
+        self.restart_button.event("on_click")(lambda event: on_restart())
+
+        self.message_panel = UIBoxLayout(
+            vertical=True,
+            space_between=20,
+            children=[self.message, self.restart_button],
+        )
         self.message_panel.with_padding(all=30)
         self.message_panel.with_background(color=PANEL_COLOR)
         self.message_panel.with_border(color=BORDER_COLOR, width=2)
