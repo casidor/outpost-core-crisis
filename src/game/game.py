@@ -7,9 +7,13 @@ BUILDING_THREAT_RATE = 0.05
 
 
 class Game:
-    def __init__(self):
-        self.state = GameState(build_world())
-        self.builder = BuildingManager(self.state)
+    def __init__(self, state):
+        self.state = state
+        self.builder = BuildingManager(state)
+
+    @classmethod
+    def new(cls):
+        return cls(GameState(build_world()))
 
     def build(self, kind, x, y):
         return self.builder.build(kind, x, y)

@@ -17,11 +17,11 @@ REPEAT_INTERVAL = 0.08
 
 
 class GameView(UIView):
-    def __init__(self):
+    def __init__(self, game):
         super().__init__()
         self.background_color = arcade.color.DARK_SLATE_GRAY
 
-        self.game = Game()
+        self.game = game
         world = self.game.state.world
         self.terrain_renderer = TerrainRenderer(world)
         self.deposit_renderer = DepositRenderer(world)
@@ -105,4 +105,4 @@ class GameView(UIView):
             self.hud.notify(reason)
 
     def restart(self):
-        self.window.show_view(GameView())
+        self.window.show_view(GameView(Game.new()))

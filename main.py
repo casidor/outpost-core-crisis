@@ -4,6 +4,7 @@
 
 import arcade
 
+from src.game.game import Game
 from src.ui.game_view import GameView
 from src.ui.theme import load_fonts
 
@@ -19,7 +20,7 @@ def main():
     window.set_minimum_size(MIN_WIDTH, MIN_HEIGHT)
     arcade.enable_timings()
     load_fonts()
-    window.show_view(GameView())
+    window.show_view(GameView(Game.new()))
     arcade.run()
 
 
