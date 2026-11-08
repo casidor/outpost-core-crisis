@@ -4,16 +4,17 @@ from src.world.layer import Layer
 
 
 class Building:
-    def __init__(self, spec):
+    def __init__(self, spec, kind):
         self.spec = spec
+        self.kind = kind
 
     def update(self, state, x, y, delta_time):
         pass
 
 
 class Drill(Building):
-    def __init__(self, spec):
-        super().__init__(spec)
+    def __init__(self, spec, kind):
+        super().__init__(spec, kind)
         self._timer = 0.0
 
     def update(self, state, x, y, delta_time):
@@ -38,21 +39,21 @@ class BuildingSpec:
     color: tuple
     requires_deposit: bool = False
 
-    def create(self):
-        return Building(self)
+    def create(self, kind):
+        return Building(self, kind)
 
 @dataclass(frozen=True)
 class DrillSpec(BuildingSpec):
     rate: int = 5
     interval: float = 1.0
 
-    def create(self):
-        return Drill(self)
+    def create(self,kind):
+        return Drill(self, kind)
 
 @dataclass(frozen=True)
 class MegaSpec(BuildingSpec):
-    def create(self):
-        return Megastructure(self)
+    def create(self, kind):
+        return Megastructure(self, kind)
 
 BUILDING_TYPES = {
     "drill_1": DrillSpec(

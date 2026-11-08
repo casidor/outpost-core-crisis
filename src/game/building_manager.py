@@ -38,5 +38,5 @@ class BuildingManager:
         spec = BUILDING_TYPES[kind]
         for resource, amount in spec.cost.items():
             self.state.resources[resource] -= amount
-        self.state.world.buildings.set(x, y, spec.create())
+        self.state.world.buildings.set(x, y, spec.create(kind))
         return True, ""
