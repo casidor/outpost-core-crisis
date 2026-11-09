@@ -2,11 +2,10 @@ import arcade
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UIFlatButton, UILabel, UIView
 
 from src.game.game import Game
-from src.game.save import SaveError
+from src.game.save import SAVE_PATH, SaveError
 from src.ui.game_view import GameView
 from src.ui.theme import FONT_NAME, FONT_SIZE_BIG, TEXT_COLOR, button_style
 
-SAVE_PATH = "save.txt"
 BUTTON_WIDTH = 300
 BUTTON_HEIGHT = 50
 
@@ -46,7 +45,7 @@ class MenuView(UIView):
         return button
 
     def new_game(self):
-        self.window.show_view(GameView(Game.new()))
+        self.start(Game.new())
 
     def load_game(self):
         try:
@@ -54,4 +53,10 @@ class MenuView(UIView):
         except (OSError, SaveError, KeyError, ValueError):
             self.notice.text = "Немає збереження або файл пошкоджено"
             return
-        self.window.show_view(GameView(game))
+        self.start(game)
+
+    def start(self, game):
+        self.window.show_view(GameView(game, self.show_menu))
+
+    def show_menu(self):
+        self.window.show_view(MenuView())

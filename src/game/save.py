@@ -5,6 +5,7 @@ from src.world.terrain import SYMBOL_TILES, TILE_SYMBOLS, TerrainLayer
 from src.world.world import World
 
 SAVE_VERSION = 1
+SAVE_PATH = "save.txt"
 
 
 def _header_lines(state):
