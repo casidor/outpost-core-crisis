@@ -1,6 +1,7 @@
 import arcade
 from arcade.gui import UIView
 
+from src.game.save import save_game
 from src.game.game import Game
 from src.input.controls import handle_held, handle_key
 from src.input.cursor import Cursor
@@ -62,6 +63,13 @@ class GameView(UIView):
         if symbol == arcade.key.ESCAPE:
             self.clear_tool()
             return True
+        if symbol == arcade.key.F5:
+            save_game(self.game, "save.txt")
+            self.hud.notify("Збережено")
+            return
+        if symbol == arcade.key.F9:
+            self.window.show_view(GameView(Game.from_save("save.txt")))
+            return
         self.held.add(symbol)
         self.move_timer = -REPEAT_DELAY
         handle_key(symbol, self.cursor)

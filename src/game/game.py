@@ -1,3 +1,4 @@
+from src.game.save import load_state
 from src.game.building_manager import BuildingManager
 from src.game.state import MAX_THREAT, GameState
 from src.world.world import build_world
@@ -14,6 +15,10 @@ class Game:
     @classmethod
     def new(cls):
         return cls(GameState(build_world()))
+
+    @classmethod
+    def from_save(cls, path):
+        return cls(load_state(path))
 
     def build(self, kind, x, y):
         return self.builder.build(kind, x, y)

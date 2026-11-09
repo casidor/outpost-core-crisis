@@ -1,4 +1,8 @@
-from src.world.terrain import TILE_SYMBOLS
+from src.game.state import GameState
+from src.world.buildings import BUILDING_TYPES, BuildingLayer
+from src.world.deposits import Deposit, DepositLayer
+from src.world.terrain import SYMBOL_TILES, TILE_SYMBOLS, TerrainLayer
+from src.world.world import World
 
 SAVE_VERSION = 1
 
@@ -38,9 +42,90 @@ def save_game(game, path):
     lines = [
         *_header_lines(state),
         "",
-        "[terrain]", *_terrain_lines(world),
-        "[deposits]", *_deposit_lines(world),
-        "[buildings]", *_building_lines(world),
+        "[terrain]",
+        *_terrain_lines(world),
+        "[deposits]",
+        *_deposit_lines(world),
+        "[buildings]",
+        *_building_lines(world),
     ]
     with open(path, "w", encoding="utf-8") as file:
         file.write("\n".join(lines) + "\n")
+
+
+class SaveError(Exception):
+    pass
+
+
+def _split_sections(text):
+    sections = {"header": []}
+    current = "header"
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            current = line[1:-1]
+            sections[current] = []
+        else:
+            sections[current].append(line)
+    return sections
+
+
+def _read_header(lines):
+    return dict(line.split("=", 1) for line in lines)
+
+
+def _read_resources(text):
+    pairs = (item.split(":") for item in text.split(",") if item)
+    return {kind: int(amount) for kind, amount in pairs}
+
+
+def _read_terrain(lines):
+    terrain = TerrainLayer(len(lines[0]), len(lines))
+    # у файлі верхній рядок це найбільший y, тому розвертаємо
+    for y, line in enumerate(reversed(lines)):
+        for x, symbol in enumerate(line):
+            terrain.set(x, y, SYMBOL_TILES[symbol])
+    return terrain
+
+
+def _read_deposits(lines, cols, rows):
+    deposits = DepositLayer(cols, rows)
+    for line in lines:
+        x, y, kind, amount = line.split()
+        deposits.set(int(x), int(y), Deposit(kind, int(amount)))
+    return deposits
+
+
+def _read_buildings(lines, cols, rows):
+    buildings = BuildingLayer(cols, rows)
+    for line in lines:
+        x, y, kind = line.split()
+        buildings.set(int(x), int(y), BUILDING_TYPES[kind].create(kind))
+    return buildings
+
+
+def load_state(path):
+    with open(path, encoding="utf-8") as file:
+        sections = _split_sections(file.read())
+    header = _read_header(sections["header"])
+    if int(header.get("version", 0)) != SAVE_VERSION:
+        raise SaveError("Непідтримувана версія збереження")
+
+    terrain = _read_terrain(sections["terrain"])
+    cols, rows = terrain.cols, terrain.rows
+    world = World(
+        cols,
+        rows,
+        terrain,
+        _read_deposits(sections.get("deposits", []), cols, rows),
+        _read_buildings(sections.get("buildings", []), cols, rows),
+        int(header.get("seed", 0)),
+    )
+    state = GameState(world)
+    state.resources = _read_resources(header.get("resources", ""))
+    state.elapsed = float(header.get("elapsed", 0.0))
+    state.threat = float(header.get("threat", 0.0))
+    state.status = header.get("status", "playing")
+    return state
