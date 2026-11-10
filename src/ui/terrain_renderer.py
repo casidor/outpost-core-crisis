@@ -31,6 +31,17 @@ class TerrainRenderer(LayerRenderer):
                         color=tile_color(world.terrain.get(x, y)),
                     )
                 )
+        self._grid_points = self._build_grid_points()
+
+    def _build_grid_points(self):
+        width = self.world.cols * TILE_SIZE
+        height = self.world.rows * TILE_SIZE
+        points = []
+        for col in range(self.world.cols + 1):
+            points += [(col * TILE_SIZE, 0), (col * TILE_SIZE, height)]
+        for row in range(self.world.rows + 1):
+            points += [(0, row * TILE_SIZE), (width, row * TILE_SIZE)]
+        return points
 
     def update_tile(self, x, y):
         tile = self.world.terrain.get(x, y)
@@ -39,10 +50,5 @@ class TerrainRenderer(LayerRenderer):
     def draw(self):
         self._sprites.draw()
 
-    def draw_grid(self):
-        width = self.world.cols * TILE_SIZE
-        height = self.world.rows * TILE_SIZE
-        for col in range(self.world.cols + 1):
-            arcade.draw_line(col * TILE_SIZE, 0, col * TILE_SIZE, height, GRID_COLOR)
-        for row in range(self.world.rows + 1):
-            arcade.draw_line(0, row * TILE_SIZE, width, row * TILE_SIZE, GRID_COLOR)
+    def draw_grid(self, line_width=1.0):
+        arcade.draw_lines(self._grid_points, GRID_COLOR, line_width)

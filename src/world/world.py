@@ -4,8 +4,8 @@ from src.world.buildings import BuildingLayer
 from src.world.deposits import build_deposits
 from src.world.terrain import build_terrain
 
-FIELD_WIDTH = 20
-FIELD_HEIGHT = 20
+FIELD_WIDTH = 100
+FIELD_HEIGHT = 100
 
 
 class World:

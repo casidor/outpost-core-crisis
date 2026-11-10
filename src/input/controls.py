@@ -1,3 +1,5 @@
+import math
+
 import arcade
 
 KEY_DIRECTIONS = {
@@ -10,18 +12,16 @@ KEY_DIRECTIONS = {
     arcade.key.D: (1, 0),
     arcade.key.RIGHT: (1, 0),
 }
-MOVE_INTERVAL = 0.08
+
 
 def direction_for(key):
     return KEY_DIRECTIONS.get(key)
 
 
-def handle_key(key, cursor):
-    direction = direction_for(key)
-    if direction is not None:
-        cursor.move(*direction)
-
-
-def handle_held(held, cursor):
-    for key in held:
-        handle_key(key, cursor)
+def pan_vector(held):
+    dx = sum(KEY_DIRECTIONS[key][0] for key in held)
+    dy = sum(KEY_DIRECTIONS[key][1] for key in held)
+    length = math.hypot(dx, dy)
+    if length == 0:
+        return 0.0, 0.0
+    return dx / length, dy / length
