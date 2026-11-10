@@ -118,3 +118,7 @@ class BuildPanel:
             self.info.text = INFO_DEFAULT
         else:
             self.info.text = spec_text(BUILDING_TYPES[selected_kind])
+
+    def set_enabled(self, enabled):
+        for button in (*self._buttons.values(), *self._category_buttons.values()):
+            button.disabled = not enabled

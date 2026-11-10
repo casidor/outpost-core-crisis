@@ -60,7 +60,6 @@ class Hud:
         self.fps = _label(color=arcade.color.LIGHT_GREEN)
         self.notice = _label(color=arcade.color.ORANGE)
         self._notice_left = 0.0
-
         self.root = UIAnchorLayout()
         self.root.add(self.resources_panel, anchor_x="left", anchor_y="top", align_x=EDGE, align_y=-EDGE)
         self.root.add(self.status_panel, anchor_x="right", anchor_y="top", align_x=-EDGE, align_y=-EDGE)
@@ -69,6 +68,7 @@ class Hud:
         self.root.add(
             self.notice, anchor_x="center", anchor_y="bottom", align_y=BAR_HEIGHT + 10
         )
+        self.panels = [self.resources_panel, self.status_panel, self.message_panel]
 
     def toggle_fps(self):
         self.show_fps = not self.show_fps
