@@ -3,6 +3,7 @@ from arcade.gui import UIAnchorLayout, UIBoxLayout, UIFlatButton, UILabel
 
 from src.game.state import MAX_THREAT, RESOURCE_NAMES
 from src.ui.theme import (
+    BAR_HEIGHT,
     BORDER_COLOR,
     FONT_NAME,
     FONT_SIZE,
@@ -12,9 +13,22 @@ from src.ui.theme import (
     button_style,
 )
 
-PANEL_PADDING = 10
+PANEL_PADDING = 8
+EDGE = 4
 MESSAGES = {"won": "ПЕРЕМОГА", "lost": "ПОРАЗКА"}
 NOTICE_TIME = 2.0
+
+
+def _label(text="", color=TEXT_COLOR, size=FONT_SIZE):
+    return UILabel(text=text, font_name=FONT_NAME, font_size=size, text_color=color)
+
+
+def _panel(children, space=4):
+    panel = UIBoxLayout(vertical=True, space_between=space, children=children)
+    panel.with_padding(all=PANEL_PADDING)
+    panel.with_background(color=PANEL_COLOR)
+    panel.with_border(color=BORDER_COLOR, width=2)
+    return panel
 
 
 class Hud:
@@ -22,43 +36,39 @@ class Hud:
         self.state = state
         self.show_fps = False
 
-        self.resources = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=TEXT_COLOR)
-        self.time = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=TEXT_COLOR)
-        self.threat = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=TEXT_COLOR)
-        self.stats_panel = UIBoxLayout(
-            vertical=True,
-            space_between=4,
-            children=[self.resources, self.time, self.threat],
+        # ліворуч вгорі: ресурси
+        self.resource_labels = {kind: _label() for kind in RESOURCE_NAMES}
+        self.resources_panel = _panel(
+            [_label("Ресурси"), *self.resource_labels.values()]
         )
-        self.stats_panel.with_padding(all=PANEL_PADDING)
-        self.stats_panel.with_background(color=PANEL_COLOR)
-        self.stats_panel.with_border(color=BORDER_COLOR, width=2)
 
-        self.message = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE_BIG, text_color=TEXT_COLOR)
+        # праворуч вгорі: стан зараження і супутня інфа
+        self.threat = _label()
+        self.time = _label()
+        self.status_panel = _panel([_label("Стан"), self.threat, self.time])
+
+        self.message = _label(size=FONT_SIZE_BIG)
         self.restart_button = UIFlatButton(
             text="Заново", width=200, height=40, style=button_style()
         )
         self.restart_button.event("on_click")(lambda event: on_restart())
 
-        self.message_panel = UIBoxLayout(
-            vertical=True,
-            space_between=20,
-            children=[self.message, self.restart_button],
-        )
+        self.message_panel = _panel([self.message, self.restart_button], space=20)
         self.message_panel.with_padding(all=30)
-        self.message_panel.with_background(color=PANEL_COLOR)
-        self.message_panel.with_border(color=BORDER_COLOR, width=2)
         self.message_panel.visible = False
 
-        self.fps = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=arcade.color.LIGHT_GREEN)
-        self.notice = UILabel(text="", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=arcade.color.ORANGE)
+        self.fps = _label(color=arcade.color.LIGHT_GREEN)
+        self.notice = _label(color=arcade.color.ORANGE)
         self._notice_left = 0.0
 
         self.root = UIAnchorLayout()
-        self.root.add(self.stats_panel, anchor_x="left", anchor_y="top", align_x=20, align_y=-20)
+        self.root.add(self.resources_panel, anchor_x="left", anchor_y="top", align_x=EDGE, align_y=-EDGE)
+        self.root.add(self.status_panel, anchor_x="right", anchor_y="top", align_x=-EDGE, align_y=-EDGE)
         self.root.add(self.message_panel, anchor_x="center", anchor_y="center")
-        self.root.add(self.fps, anchor_x="right", anchor_y="top", align_x=-20, align_y=-20)
-        self.root.add(self.notice, anchor_x="center", anchor_y="bottom", align_y=20)
+        self.root.add(self.fps, anchor_x="right", anchor_y="top", align_x=-EDGE, align_y=-110)
+        self.root.add(
+            self.notice, anchor_x="center", anchor_y="bottom", align_y=BAR_HEIGHT + 10
+        )
 
     def toggle_fps(self):
         self.show_fps = not self.show_fps
@@ -68,11 +78,9 @@ class Hud:
             self._notice_left -= delta_time
             if self._notice_left <= 0:
                 self._set(self.notice, "")
-        resources = "   ".join(
-            f"{RESOURCE_NAMES[kind]}: {amount}"
-            for kind, amount in self.state.resources.items()
-        )
-        self._set(self.resources, resources)
+        for kind, label in self.resource_labels.items():
+            amount = self.state.resources.get(kind, 0)
+            self._set(label, f"{RESOURCE_NAMES[kind]}: {amount}")
         self._set(self.time, f"Час: {self.state.elapsed:.0f}")
         self._set(self.threat, f"Загроза: {self.state.threat / MAX_THREAT:.0%}")
 

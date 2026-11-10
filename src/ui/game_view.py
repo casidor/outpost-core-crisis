@@ -4,7 +4,7 @@ from arcade.gui import UIView
 from src.game.game import Game
 from src.game.save import SAVE_PATH, save_game
 from src.input.controls import direction_for, pan_vector
-from src.ui.build_panel import BuildPanel
+from src.ui.bottom_bar import BottomBar
 from src.ui.building_renderer import BuildingRenderer
 from src.ui.camera import WorldCamera
 from src.ui.deposit_renderer import DepositRenderer
@@ -13,9 +13,9 @@ from src.ui.hud import Hud
 from src.ui.layer_renderer import TILE_SIZE
 from src.ui.pause_menu import PauseMenu
 from src.ui.terrain_renderer import TerrainRenderer
+from src.ui.theme import BAR_HEIGHT
 
-SHOW_GRID = True
-PAN_SPEED = 600
+PAN_SPEED = 600  # пікселів екрана за секунду
 
 
 class GameView(UIView):
@@ -32,6 +32,7 @@ class GameView(UIView):
         self.hover_renderer = HoverRenderer(world)
         self.world_camera = WorldCamera(world)
 
+        self.show_grid = True
         self.mouse = (0, 0)
         self.hover = None
 
@@ -39,8 +40,10 @@ class GameView(UIView):
         self.add_widget(self.hud.root)
 
         self.selected = None
-        self.build_panel = BuildPanel(self.select_tool)
-        self.add_widget(self.build_panel.root)
+        self.bottom_bar = BottomBar(
+            self.select_tool, self.toggle_grid, self.pause, self.show_grid
+        )
+        self.add_widget(self.bottom_bar.root)
 
         self.paused = False
         self.pause_menu = PauseMenu(self.resume, self.save, self.on_menu)
@@ -58,9 +61,9 @@ class GameView(UIView):
             self.terrain_renderer.draw()
             self.deposit_renderer.draw()
             self.building_renderer.draw()
-            if SHOW_GRID:
+            if self.show_grid:
                 self.terrain_renderer.draw_grid(1 / self.world_camera.zoom)
-            self.hover_renderer.draw(self.hover, 3 / self.world_camera.zoom)
+            self.hover_renderer.draw(self.hover, 3.0 / self.world_camera.zoom)
         self.ui.draw()
 
     def on_key_press(self, symbol, modifiers):
@@ -116,6 +119,8 @@ class GameView(UIView):
         self.world_camera.zoom_by(scroll_y)
 
     def cell_at(self, screen_x, screen_y):
+        if screen_y < BAR_HEIGHT:
+            return None
         world_x, world_y = self.world_camera.to_world(screen_x, screen_y)
         x = int(world_x // TILE_SIZE)
         y = int(world_y // TILE_SIZE)
@@ -123,13 +128,17 @@ class GameView(UIView):
             return x, y
         return None
 
+    def toggle_grid(self):
+        self.show_grid = not self.show_grid
+        return self.show_grid
+
     def select_tool(self, kind):
         self.selected = None if self.selected == kind else kind
-        self.build_panel.set_selected(self.selected)
+        self.bottom_bar.set_selected(self.selected)
 
     def clear_tool(self):
         self.selected = None
-        self.build_panel.set_selected(None)
+        self.bottom_bar.set_selected(None)
 
     def try_build(self, x, y):
         if self.selected is None:
