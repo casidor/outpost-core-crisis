@@ -7,6 +7,7 @@ from src.game.game import Game
 from src.game.save import SAVE_PATH, save_game
 from src.input.hotkeys import Hotkeys
 from src.input.keyboard import KeyState
+from src.input.mouse import MouseGestures
 from src.ui.camera import WorldCamera
 from src.ui.interface import Interface
 from src.ui.world_renderer import WorldRenderer
@@ -45,13 +46,19 @@ class GameView(UIView):
         self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active)
         self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished)
 
+        self.mouse = MouseGestures()
+        self.mouse.bind_press(arcade.MOUSE_BUTTON_LEFT, self.field_click)
+        self.mouse.bind_click(arcade.MOUSE_BUTTON_RIGHT, lambda x, y: self.clear_tool())
+        self.mouse.bind_drag(arcade.MOUSE_BUTTON_RIGHT, self.camera_controller.drag)
+        self.mouse.bind_drag(arcade.MOUSE_BUTTON_MIDDLE, self.camera_controller.drag)
+
     def on_resize(self, width, height):
         super().on_resize(width, height)
         self.camera.resize()
 
     def on_draw(self):
         self.clear()
-        self.renderer.draw(self.controller.hover)
+        self.renderer.draw(self.controller.hover, self.controller.selected_cell)
         self.ui.draw()
 
     def on_key_press(self, symbol, modifiers):
@@ -72,7 +79,7 @@ class GameView(UIView):
     def escape(self):
         if self.paused:
             self.resume()
-        elif self.controller.selected is not None:
+        elif self.controller.tool is not None:
             self.clear_tool()
         else:
             self.pause()
@@ -88,19 +95,24 @@ class GameView(UIView):
         self.controller.mouse_move(x, y)
 
     def on_mouse_press(self, x, y, button, modifiers):
-        if self.paused or self.interface.blocks(x, y):
-            return
-        if button == arcade.MOUSE_BUTTON_RIGHT:
-            self.clear_tool()
-            return
+        if self.active() and not self.interface.blocks(x, y):
+            self.mouse.press(x, y, button)
+
+    def on_mouse_drag(self, x, y, dx, dy, buttons, modifiers):
+        self.controller.mouse_move(x, y)
+        self.mouse.drag(x, y, dx, dy, buttons)
+
+    def on_mouse_release(self, x, y, button, modifiers):
+        self.mouse.release(x, y, button)
+
+    def on_mouse_scroll(self, x, y, scroll_x, scroll_y):
+        if self.active() and not self.interface.blocks(x, y):
+            self.camera_controller.zoom_at(x, y, scroll_y)
+
+    def field_click(self, x, y):
         reason = self.controller.click(x, y)
         if reason:
             self.interface.notify(reason)
-
-    def on_mouse_scroll(self, x, y, scroll_x, scroll_y):
-        if self.paused or self.interface.blocks(x, y):
-            return
-        self.camera_controller.scroll(scroll_y)
 
     def select_tool(self, kind):
         self.interface.set_selected(self.controller.select_tool(kind))
@@ -112,6 +124,7 @@ class GameView(UIView):
     def pause(self):
         self.paused = True
         self.keys.clear()
+        self.mouse.clear()
         self.interface.show_pause(True)
 
     def resume(self):

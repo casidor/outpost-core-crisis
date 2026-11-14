@@ -12,5 +12,9 @@ class CameraController:
             step = PAN_SPEED / self.camera.zoom * delta_time
             self.camera.move(dx * step, dy * step)
 
-    def scroll(self, delta):
-        self.camera.zoom_by(delta)
+    def drag(self, dx, dy):
+        zoom = self.camera.zoom
+        self.camera.move(-dx / zoom, -dy / zoom)
+
+    def zoom_at(self, x, y, delta):
+        self.camera.zoom_at(x, y, delta)

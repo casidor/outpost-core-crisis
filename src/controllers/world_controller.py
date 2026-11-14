@@ -3,7 +3,8 @@ class WorldController:
         self.game = game
         self.camera = camera
         self._blocks = blocks
-        self.selected = None
+        self.tool = None
+        self.selected_cell = None
         self.hover = None
         self._mouse = None
 
@@ -18,9 +19,12 @@ class WorldController:
 
     def click(self, x, y):
         cell = self.cell_at(x, y)
-        if cell is None or self.selected is None:
+        if cell is None:
             return ""
-        ok, reason = self.game.build(self.selected, *cell)
+        if self.tool is None:
+            self.selected_cell = cell
+            return ""
+        ok, reason = self.game.build(self.tool, *cell)
         return "" if ok else reason
 
     def cell_at(self, screen_x, screen_y):
@@ -30,8 +34,8 @@ class WorldController:
         return None
 
     def select_tool(self, kind):
-        self.selected = None if self.selected == kind else kind
-        return self.selected
+        self.tool = None if self.tool == kind else kind
+        return self.tool
 
     def clear_tool(self):
-        self.selected = None
+        self.tool = None

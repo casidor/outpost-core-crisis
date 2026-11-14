@@ -38,6 +38,12 @@ class WorldCamera:
         self.camera.zoom = max(MIN_ZOOM, min(MAX_ZOOM, zoom))
         self.clamp()
 
+    def zoom_at(self, screen_x, screen_y, steps):
+        before_x, before_y = self.to_world(screen_x, screen_y)
+        self.zoom_by(steps)
+        after_x, after_y = self.to_world(screen_x, screen_y)
+        self.move(before_x - after_x, before_y - after_y)
+
     def to_world(self, screen_x, screen_y):
         point = self.camera.unproject((screen_x, screen_y))
         return point[0], point[1]
