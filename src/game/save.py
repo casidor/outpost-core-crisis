@@ -30,7 +30,10 @@ def _terrain_lines(world):
 
 
 def _deposit_lines(world):
-    return [f"{x} {y} {d.kind} {d.amount}" for x, y, d in world.deposits.occupied()]
+    return [
+        f"{x} {y} {d.kind} {d.amount} {d.capacity}"
+        for x, y, d in world.deposits.occupied()
+    ]
 
 
 def _building_lines(world):
@@ -94,8 +97,9 @@ def _read_terrain(lines):
 def _read_deposits(lines, cols, rows):
     deposits = DepositLayer(cols, rows)
     for line in lines:
-        x, y, kind, amount = line.split()
-        deposits.set(int(x), int(y), Deposit(kind, int(amount)))
+        x, y, kind, amount, *rest = line.split()
+        capacity = int(rest[0]) if rest else None
+        deposits.set(int(x), int(y), Deposit(kind, int(amount), capacity))
     return deposits
 
 

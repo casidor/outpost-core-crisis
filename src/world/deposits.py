@@ -14,9 +14,10 @@ NEIGHBORS = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 
 
 class Deposit:
-    def __init__(self, kind, amount):
+    def __init__(self, kind, amount, capacity=None):
         self.kind = kind
         self.amount = amount
+        self.capacity = amount if capacity is None else capacity
 
     def extract(self, n):
         taken = min(n, self.amount)
@@ -60,7 +61,7 @@ def _grow_cluster(deposits, terrain, rng, kind, size, start):
         if cell not in cells and _is_free(deposits, terrain, *cell):
             cells.append(cell)
     for x, y in cells:
-        deposits.set(x, y, Deposit(kind, DEPOSIT_AMOUNT))
+        deposits.set(x, y, Deposit(kind, DEPOSIT_AMOUNT, DEPOSIT_AMOUNT))
     return True
 
 
