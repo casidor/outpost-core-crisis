@@ -26,7 +26,12 @@ def spec_text(spec):
 
 def icon_button(spec, handler):
     return Button(
-        spec.name[0], handler, ICON_SIZE, ICON_SIZE, style=tinted_style(Color(*spec.color))
+        spec.name[0],
+        handler,
+        ICON_SIZE,
+        ICON_SIZE,
+        style=tinted_style(Color(*spec.color)),
+        tooltip=spec_text(spec),
     )
 
 

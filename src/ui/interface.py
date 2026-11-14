@@ -1,9 +1,12 @@
+from collections.abc import Iterator
+
 from arcade.gui import UIWidget
 
 from src.ui.bottom_bar import BottomBar
 from src.ui.hud import Hud
 from src.ui.pause_menu import PauseMenu
-from src.ui.widgets import Blocker
+from src.ui.tooltip import Tooltip
+from src.ui.widgets import Blocker, Button
 
 
 class Interface:
@@ -22,24 +25,45 @@ class Interface:
         self.hud = Hud(state, on_restart)
         self.bottom_bar = BottomBar(on_select, on_toggle_grid, on_pause, show_grid)
         self.pause_menu = PauseMenu(on_resume, on_save, on_menu)
+        self.tooltip = Tooltip()
 
     @property
     def roots(self):
-        return [self.hud.root, self.bottom_bar.root, self.pause_menu.root]
+        return [
+            self.hud.root,
+            self.bottom_bar.root,
+            self.pause_menu.root,
+            self.tooltip.root,
+        ]
 
-    def blocks(self, x, y):
-        return any(self._blocks_in(root, (x, y)) for root in self.roots)
+    def _visible_widgets(self) -> Iterator[UIWidget]:
+        for root in self.roots:
+            yield from self._walk(root)
 
     @classmethod
-    def _blocks_in(cls, widget: UIWidget, point) -> bool:
+    def _walk(cls, widget: UIWidget) -> Iterator[UIWidget]:
         if not widget.visible:
-            return False
-        if isinstance(widget, Blocker) and widget.rect.point_in_rect(point):
-            return True
-        return any(cls._blocks_in(child, point) for child in widget.children)
+            return
+        yield widget
+        for child in widget.children:
+            yield from cls._walk(child)
+
+    def blocks(self, x, y):
+        point = (x, y)
+        return any(
+            isinstance(widget, Blocker) and widget.rect.point_in_rect(point)
+            for widget in self._visible_widgets()
+        )
+
+    def _hovered_tooltip_button(self):
+        for widget in self._visible_widgets():
+            if isinstance(widget, Button) and widget.tooltip and widget.hovered:
+                return widget
+        return None
 
     def update(self, fps, delta_time):
         self.hud.update(fps, delta_time)
+        self.tooltip.update(self._hovered_tooltip_button())
 
     def notify(self, text):
         self.hud.notify(text)

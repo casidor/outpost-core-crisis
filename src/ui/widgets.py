@@ -28,7 +28,10 @@ class Label(UILabel):
 
 
 class Button(UIFlatButton):
-    def __init__(self, text, on_click, width, height, style=None, **kwargs):
+    def __init__(
+        self, text, on_click, width, height, style=None, tooltip=None, **kwargs
+    ):
+        self.tooltip = tooltip
         self._normal_style = style or button_style()
         self._selected_style = selected_style(self._normal_style)
         self._handler = on_click
