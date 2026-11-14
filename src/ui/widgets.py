@@ -1,6 +1,7 @@
-from arcade.gui import UIBoxLayout, UIFlatButton, UILabel
+from arcade.gui import UIAnchorLayout, UIBoxLayout, UIFlatButton, UILabel
 
 from src.ui.theme import (
+    BAR_COLOR,
     BORDER_COLOR,
     FONT_NAME,
     FONT_SIZE,
@@ -9,6 +10,10 @@ from src.ui.theme import (
     button_style,
     selected_style,
 )
+
+
+class Blocker:
+    pass
 
 
 class Label(UILabel):
@@ -48,11 +53,18 @@ class Button(UIFlatButton):
         self.trigger_render()
 
 
-class Panel(UIBoxLayout):
+class Panel(Blocker, UIBoxLayout):
     def __init__(self, children=(), space=4, padding=8, vertical=True, **kwargs):
         super().__init__(
             vertical=vertical, space_between=space, children=children, **kwargs
         )
         self.with_padding(all=padding)
         self.with_background(color=PANEL_COLOR)
+        self.with_border(color=BORDER_COLOR, width=2)
+
+
+class Bar(Blocker, UIAnchorLayout):
+    def __init__(self, height, **kwargs):
+        super().__init__(size_hint=(1, None), height=height, **kwargs)
+        self.with_background(color=BAR_COLOR)
         self.with_border(color=BORDER_COLOR, width=2)

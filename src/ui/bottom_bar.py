@@ -3,8 +3,8 @@ from functools import partial
 from arcade.gui import UIAnchorLayout, UIBoxLayout
 
 from src.ui.build_panel import BuildPanel
-from src.ui.theme import BAR_COLOR, BAR_HEIGHT, BORDER_COLOR
-from src.ui.widgets import Button, Label, Panel
+from src.ui.theme import BAR_HEIGHT
+from src.ui.widgets import Bar, Button, Label, Panel
 
 BAR_BUTTON_WIDTH = 160
 BAR_BUTTON_HEIGHT = 26
@@ -50,9 +50,7 @@ class BottomBar:
             children=[self._section_buttons["view"], self.menu_button],
         )
 
-        self.strip = UIAnchorLayout(size_hint=(1, None), height=BAR_HEIGHT)
-        self.strip.with_background(color=BAR_COLOR)
-        self.strip.with_border(color=BORDER_COLOR, width=2)
+        self.strip = Bar(BAR_HEIGHT)
         self.strip.add(left, anchor_x="left", anchor_y="center", align_x=BAR_MARGIN)
         self.strip.add(right, anchor_x="right", anchor_y="center", align_x=-BAR_MARGIN)
 
@@ -72,7 +70,6 @@ class BottomBar:
             align_x=-BAR_MARGIN,
             align_y=BAR_HEIGHT + PANEL_GAP,
         )
-        self.panels = [self.strip, self.build_panel.panel, self.view_panel]
 
     def _toggle(self, section):
         for name, panel in self._panels.items():

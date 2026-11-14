@@ -1,16 +1,20 @@
 class WorldController:
-    def __init__(self, game, camera):
+    def __init__(self, game, camera, blocks):
         self.game = game
         self.camera = camera
+        self._blocks = blocks
         self.selected = None
         self.hover = None
         self._mouse = None
 
     def update(self):
-        self.hover = self.cell_at(*self._mouse) if self._mouse else None
+        if self._mouse is None or self._blocks(*self._mouse):
+            self.hover = None
+        else:
+            self.hover = self.cell_at(*self._mouse)
 
-    def mouse_move(self, x, y, blocked):
-        self._mouse = None if blocked else (x, y)
+    def mouse_move(self, x, y):
+        self._mouse = (x, y)
 
     def click(self, x, y):
         cell = self.cell_at(x, y)

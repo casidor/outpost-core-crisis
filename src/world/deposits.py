@@ -29,7 +29,14 @@ class Deposit:
 
 
 class DepositLayer(Layer):
-    pass
+    def extract(self, x, y, amount):
+        deposit = self.get(x, y)
+        if deposit is None:
+            return 0
+        taken = deposit.extract(amount)
+        if taken:
+            self.notify(x, y)
+        return taken
 
 
 def _is_free(deposits, terrain, x, y):

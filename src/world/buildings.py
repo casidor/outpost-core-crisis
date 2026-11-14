@@ -22,9 +22,10 @@ class Drill(Building):
         self._timer += delta_time
         while self._timer >= spec.interval:
             self._timer -= spec.interval
-            deposit = state.world.deposits.get(x, y)
+            deposits = state.world.deposits
+            deposit = deposits.get(x, y)
             if deposit is not None:
-                taken = deposit.extract(spec.rate)
+                taken = deposits.extract(x, y, spec.rate)
                 kind = deposit.kind
                 state.resources[kind] = state.resources.get(kind, 0) + taken
 
@@ -73,4 +74,17 @@ BUILDING_TYPES = {
 
 
 class BuildingLayer(Layer):
-    pass
+    def __init__(self, cols, rows):
+        super().__init__(cols, rows)
+        self._buildings = {}
+
+    def _store(self, x, y, value):
+        super()._store(x, y, value)
+        if value is None:
+            self._buildings.pop((x, y), None)
+        else:
+            self._buildings[(x, y)] = value
+
+    def occupied(self):
+        for (x, y), building in list(self._buildings.items()):
+            yield x, y, building

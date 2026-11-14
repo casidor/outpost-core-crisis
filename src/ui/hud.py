@@ -45,7 +45,6 @@ class Hud:
         self.root.add(
             self.notice, anchor_x="center", anchor_y="bottom", align_y=BAR_HEIGHT + NOTICE_OFFSET
         )
-        self.panels = [self.resources_panel, self.status_panel, self.message_panel]
 
     def toggle_fps(self):
         self.show_fps = not self.show_fps

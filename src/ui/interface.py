@@ -1,6 +1,9 @@
+from arcade.gui import UIWidget
+
 from src.ui.bottom_bar import BottomBar
 from src.ui.hud import Hud
 from src.ui.pause_menu import PauseMenu
+from src.ui.widgets import Blocker
 
 
 class Interface:
@@ -24,22 +27,16 @@ class Interface:
     def roots(self):
         return [self.hud.root, self.bottom_bar.root, self.pause_menu.root]
 
-    def _panels(self):
-        return [
-            *self.hud.panels,
-            *self.bottom_bar.panels,
-            self.pause_menu.panel,
-        ]
-
     def blocks(self, x, y):
-        """True, якщо точка екрана лежить над видимою панеллю інтерфейсу."""
-        for panel in self._panels():
-            if not panel.visible:
-                continue
-            rect = panel.rect
-            if rect.left <= x <= rect.right and rect.bottom <= y <= rect.top:
-                return True
-        return False
+        return any(self._blocks_in(root, (x, y)) for root in self.roots)
+
+    @classmethod
+    def _blocks_in(cls, widget: UIWidget, point) -> bool:
+        if not widget.visible:
+            return False
+        if isinstance(widget, Blocker) and widget.rect.point_in_rect(point):
+            return True
+        return any(cls._blocks_in(child, point) for child in widget.children)
 
     def update(self, fps, delta_time):
         self.hud.update(fps, delta_time)

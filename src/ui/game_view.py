@@ -25,7 +25,6 @@ class GameView(UIView):
         self.renderer = WorldRenderer(game.state.world, self.camera)
         self.keys = KeyState()
         self.camera_controller = CameraController(self.camera, self.keys)
-        self.controller = WorldController(game, self.camera)
         self.interface = Interface(
             game.state,
             self.renderer.show_grid,
@@ -39,6 +38,7 @@ class GameView(UIView):
         )
         for root in self.interface.roots:
             self.add_widget(root)
+        self.controller = WorldController(game, self.camera, self.interface.blocks)
 
         self.hotkeys = Hotkeys()
         self.hotkeys.bind(arcade.key.ESCAPE, self.escape)
@@ -85,7 +85,7 @@ class GameView(UIView):
             self.controller.update()
 
     def on_mouse_motion(self, x, y, dx, dy):
-        self.controller.mouse_move(x, y, self.interface.blocks(x, y))
+        self.controller.mouse_move(x, y)
 
     def on_mouse_press(self, x, y, button, modifiers):
         if self.paused or self.interface.blocks(x, y):

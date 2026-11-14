@@ -1,18 +1,20 @@
 import arcade
 
-from src.ui.layer_renderer import LayerRenderer
+from src.ui.layer_renderer import TILE_SIZE, SpriteLayerRenderer
 
 INSET = 4
+BUILDING_SIZE = TILE_SIZE - 2 * INSET
 
 
-class BuildingRenderer(LayerRenderer):
-    def draw(self):
-        for x, y, building in self.world.buildings.occupied():
-            left, bottom, width, height = self.cell_rect(x, y)
-            arcade.draw_lbwh_rectangle_filled(
-                left + INSET,
-                bottom + INSET,
-                width - 2 * INSET,
-                height - 2 * INSET,
-                building.spec.color,
-            )
+class BuildingRenderer(SpriteLayerRenderer):
+    def __init__(self, world):
+        super().__init__(world, world.buildings)
+
+    def create_sprite(self, x, y, building):
+        center_x, center_y = self.cell_center(x, y)
+        return arcade.SpriteSolidColor(
+            BUILDING_SIZE, BUILDING_SIZE, center_x=center_x, center_y=center_y
+        )
+
+    def update_sprite(self, sprite, building):
+        sprite.color = building.spec.color
