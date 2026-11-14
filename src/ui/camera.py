@@ -42,6 +42,10 @@ class WorldCamera:
         point = self.camera.unproject((screen_x, screen_y))
         return point[0], point[1]
 
+    def to_cell(self, screen_x, screen_y):
+        world_x, world_y = self.to_world(screen_x, screen_y)
+        return int(world_x // TILE_SIZE), int(world_y // TILE_SIZE)
+
     def clamp(self):
         window = arcade.get_window()
         zoom = self.camera.zoom

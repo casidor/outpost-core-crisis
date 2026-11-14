@@ -1,8 +1,13 @@
 import arcade
 from arcade.gui import UIView
 
+from src.controllers.camera_controller import CameraController
+from src.controllers.world_controller import WorldController
 from src.game.game import Game
 from src.game.save import SAVE_PATH, save_game
+from src.input.hotkeys import Hotkeys
+from src.input.keyboard import KeyState
+from src.ui.camera import WorldCamera
 from src.ui.interface import Interface
 from src.ui.world_renderer import WorldRenderer
 
@@ -16,12 +21,16 @@ class GameView(UIView):
         self.on_menu = on_menu
         self.paused = False
 
-        self.world = WorldRenderer(game)
+        self.camera = WorldCamera(game.state.world)
+        self.renderer = WorldRenderer(game.state.world, self.camera)
+        self.keys = KeyState()
+        self.camera_controller = CameraController(self.camera, self.keys)
+        self.controller = WorldController(game, self.camera)
         self.interface = Interface(
             game.state,
-            self.world.show_grid,
+            self.renderer.show_grid,
             on_select=self.select_tool,
-            on_toggle_grid=self.world.toggle_grid,
+            on_toggle_grid=self.renderer.toggle_grid,
             on_pause=self.pause,
             on_resume=self.resume,
             on_save=self.save,
@@ -31,44 +40,52 @@ class GameView(UIView):
         for root in self.interface.roots:
             self.add_widget(root)
 
+        self.hotkeys = Hotkeys()
+        self.hotkeys.bind(arcade.key.ESCAPE, self.escape)
+        self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active)
+        self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished)
+
     def on_resize(self, width, height):
         super().on_resize(width, height)
-        self.world.resize()
+        self.camera.resize()
 
     def on_draw(self):
         self.clear()
-        self.world.draw()
+        self.renderer.draw(self.controller.hover)
         self.ui.draw()
 
     def on_key_press(self, symbol, modifiers):
-        if symbol == arcade.key.ESCAPE:
-            if self.paused:
-                self.resume()
-            elif self.world.selected is not None:
-                self.clear_tool()
-            else:
-                self.pause()
+        if self.hotkeys.handle(symbol):
             return True
-        if self.paused:
-            return
-        if symbol == arcade.key.R and not self.game.state.playing:
-            self.restart()
-            return
-        if symbol == arcade.key.F3:
-            self.interface.toggle_fps()
-            return
-        self.world.key_press(symbol)
+        if self.active():
+            self.keys.press(symbol)
 
     def on_key_release(self, symbol, modifiers):
-        self.world.key_release(symbol)
+        self.keys.release(symbol)
+
+    def active(self):
+        return not self.paused
+
+    def finished(self):
+        return self.active() and not self.game.state.playing
+
+    def escape(self):
+        if self.paused:
+            self.resume()
+        elif self.controller.selected is not None:
+            self.clear_tool()
+        else:
+            self.pause()
 
     def on_update(self, delta_time):
         self.interface.update(arcade.get_fps(), delta_time)
         if not self.paused:
-            self.world.update(delta_time)
+            self.game.update(delta_time)
+            self.camera_controller.update(delta_time)
+            self.controller.update()
 
     def on_mouse_motion(self, x, y, dx, dy):
-        self.world.mouse_move(x, y, self.interface.blocks(x, y))
+        self.controller.mouse_move(x, y, self.interface.blocks(x, y))
 
     def on_mouse_press(self, x, y, button, modifiers):
         if self.paused or self.interface.blocks(x, y):
@@ -76,25 +93,25 @@ class GameView(UIView):
         if button == arcade.MOUSE_BUTTON_RIGHT:
             self.clear_tool()
             return
-        reason = self.world.click(x, y)
+        reason = self.controller.click(x, y)
         if reason:
             self.interface.notify(reason)
 
     def on_mouse_scroll(self, x, y, scroll_x, scroll_y):
         if self.paused or self.interface.blocks(x, y):
             return
-        self.world.scroll(scroll_y)
+        self.camera_controller.scroll(scroll_y)
 
     def select_tool(self, kind):
-        self.interface.set_selected(self.world.select_tool(kind))
+        self.interface.set_selected(self.controller.select_tool(kind))
 
     def clear_tool(self):
-        self.world.clear_tool()
+        self.controller.clear_tool()
         self.interface.set_selected(None)
 
     def pause(self):
         self.paused = True
-        self.world.release_keys()
+        self.keys.clear()
         self.interface.show_pause(True)
 
     def resume(self):

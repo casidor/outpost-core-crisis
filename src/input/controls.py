@@ -14,13 +14,10 @@ KEY_DIRECTIONS = {
 }
 
 
-def direction_for(key):
-    return KEY_DIRECTIONS.get(key)
-
-
 def pan_vector(held):
-    dx = sum(KEY_DIRECTIONS[key][0] for key in held)
-    dy = sum(KEY_DIRECTIONS[key][1] for key in held)
+    directions = [KEY_DIRECTIONS[key] for key in held if key in KEY_DIRECTIONS]
+    dx = sum(x for x, _ in directions)
+    dy = sum(y for _, y in directions)
     length = math.hypot(dx, dy)
     if length == 0:
         return 0.0, 0.0
