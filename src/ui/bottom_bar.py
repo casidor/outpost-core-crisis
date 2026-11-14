@@ -1,26 +1,26 @@
-from arcade.gui import UIAnchorLayout, UIBoxLayout, UIFlatButton, UILabel
+from functools import partial
+
+from arcade.gui import UIAnchorLayout, UIBoxLayout
 
 from src.ui.build_panel import BuildPanel
-from src.ui.theme import (
-    BAR_COLOR,
-    BAR_HEIGHT,
-    BORDER_COLOR,
-    FONT_NAME,
-    FONT_SIZE,
-    PANEL_COLOR,
-    TEXT_COLOR,
-    button_style,
-)
+from src.ui.theme import BAR_COLOR, BAR_HEIGHT, BORDER_COLOR
+from src.ui.widgets import Button, Label, Panel
 
 BAR_BUTTON_WIDTH = 160
 BAR_BUTTON_HEIGHT = 26
 BAR_MARGIN = 4
+BAR_SPACE = 4
 PANEL_GAP = 4
 VIEW_BUTTON_WIDTH = 200
+VIEW_BUTTON_HEIGHT = 32
 
 
 def grid_text(show_grid):
     return f"Сітка: {'так' if show_grid else 'ні'}"
+
+
+def bar_button(text, handler):
+    return Button(text, handler, BAR_BUTTON_WIDTH, BAR_BUTTON_HEIGHT)
 
 
 class BottomBar:
@@ -28,32 +28,27 @@ class BottomBar:
         self._on_toggle_grid = on_toggle_grid
         self.build_panel = BuildPanel(on_select)
 
-        self.grid_button = self._button(
-            grid_text(show_grid), self._toggle_grid, VIEW_BUTTON_WIDTH, 32
+        self.grid_button = Button(
+            grid_text(show_grid), self._toggle_grid, VIEW_BUTTON_WIDTH, VIEW_BUTTON_HEIGHT
         )
-        self.view_panel = UIBoxLayout(vertical=True, space_between=8)
-        self.view_panel.add(
-            UILabel(text="Вигляд", font_name=FONT_NAME, font_size=FONT_SIZE, text_color=TEXT_COLOR)
-        )
-        self.view_panel.add(self.grid_button)
-        self.view_panel.with_padding(all=8)
-        self.view_panel.with_background(color=PANEL_COLOR)
-        self.view_panel.with_border(color=BORDER_COLOR, width=2)
+        self.view_panel = Panel([Label("Вигляд"), self.grid_button], space=8)
         self.view_panel.visible = False
 
-        self._titles = {"build": "Будівництво", "view": "Вигляд"}
-        self._panels = {"build": self.build_panel, "view": self.view_panel}
+        self._panels = {"build": self.build_panel.panel, "view": self.view_panel}
         self._section_buttons = {
-            "build": self._button("Будівництво", lambda: self._toggle("build")),
-            "view": self._button("Вигляд", lambda: self._toggle("view")),
+            "build": bar_button("Будівництво", partial(self._toggle, "build")),
+            "view": bar_button("Вигляд", partial(self._toggle, "view")),
         }
-        self.menu_button = self._button("Меню", on_menu)
+        self.menu_button = bar_button("Меню", on_menu)
 
-        left = UIBoxLayout(vertical=False, space_between=4)
-        left.add(self._section_buttons["build"])
-        right = UIBoxLayout(vertical=False, space_between=4)
-        right.add(self._section_buttons["view"])
-        right.add(self.menu_button)
+        left = UIBoxLayout(
+            vertical=False, space_between=BAR_SPACE, children=[self._section_buttons["build"]]
+        )
+        right = UIBoxLayout(
+            vertical=False,
+            space_between=BAR_SPACE,
+            children=[self._section_buttons["view"], self.menu_button],
+        )
 
         self.strip = UIAnchorLayout(size_hint=(1, None), height=BAR_HEIGHT)
         self.strip.with_background(color=BAR_COLOR)
@@ -79,20 +74,10 @@ class BottomBar:
         )
         self.panels = [self.strip, self.build_panel.panel, self.view_panel]
 
-    @staticmethod
-    def _button(text, handler, width=BAR_BUTTON_WIDTH, height=BAR_BUTTON_HEIGHT):
-        button = UIFlatButton(
-            text=text, width=width, height=height, style=button_style()
-        )
-        button.event("on_click")(lambda event: handler())
-        return button
-
     def _toggle(self, section):
         for name, panel in self._panels.items():
             panel.visible = (name == section) and not panel.visible
-        for name, button in self._section_buttons.items():
-            prefix = "> " if self._panels[name].visible else ""
-            button.text = prefix + self._titles[name]
+            self._section_buttons[name].selected = panel.visible
 
     def _toggle_grid(self):
         self.grid_button.text = grid_text(self._on_toggle_grid())
