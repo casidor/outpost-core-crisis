@@ -113,6 +113,7 @@ class GameView(UIView):
         reason = self.controller.click(x, y)
         if reason:
             self.interface.notify(reason)
+        self.interface.inspect(self.controller.selected_cell)
 
     def select_tool(self, kind):
         self.interface.set_selected(self.controller.select_tool(kind))

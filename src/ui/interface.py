@@ -4,6 +4,7 @@ from arcade.gui import UIWidget
 
 from src.ui.bottom_bar import BottomBar
 from src.ui.hud import Hud
+from src.ui.inspector.inspector import Inspector
 from src.ui.pause_menu import PauseMenu
 from src.ui.tooltip import Tooltip
 from src.ui.widgets import Blocker, Button
@@ -23,6 +24,7 @@ class Interface:
         on_restart,
     ):
         self.hud = Hud(state, on_restart)
+        self.inspector = Inspector(state.world)
         self.bottom_bar = BottomBar(on_select, on_toggle_grid, on_pause, show_grid)
         self.pause_menu = PauseMenu(on_resume, on_save, on_menu)
         self.tooltip = Tooltip()
@@ -31,6 +33,7 @@ class Interface:
     def roots(self):
         return [
             self.hud.root,
+            self.inspector.root,
             self.bottom_bar.root,
             self.pause_menu.root,
             self.tooltip.root,
@@ -74,6 +77,10 @@ class Interface:
     def set_selected(self, kind):
         self.bottom_bar.set_selected(kind)
 
+    def inspect(self, cell):
+        self.inspector.inspect(cell)
+
     def show_pause(self, visible):
         self.pause_menu.visible = visible
         self.bottom_bar.set_enabled(not visible)
+        self.inspector.set_enabled(not visible)
