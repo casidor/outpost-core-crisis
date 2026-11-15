@@ -7,14 +7,24 @@ class Building:
     is_node = False
     is_storage = False
     removable = True
+    switchable = True
 
     def __init__(self, spec, kind, x, y):
         self.spec = spec
         self.kind = kind
         self.x = x
         self.y = y
+        self.enabled = True
         self.network = None
         self.power = 0.0
+
+    @property
+    def power_output(self):
+        return self.spec.power_output if self.enabled else 0.0
+
+    @property
+    def power_use(self):
+        return self.spec.power_use if self.enabled else 0.0
 
     def update(self, state, delta_time):
         pass
@@ -30,6 +40,7 @@ class Node(Building):
 class CommandCenter(Node):
     is_storage = True
     removable = False
+    switchable = False
 
 
 class Generator(Building):

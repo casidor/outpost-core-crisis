@@ -28,6 +28,9 @@ class Game:
     def demolish(self, x, y):
         return self.builder.demolish(x, y)
 
+    def toggle(self, x, y):
+        return self.builder.toggle(x, y)
+
     def update(self, delta_time):
         for _ in range(self.clock.advance(delta_time)):
             if not self.state.playing:

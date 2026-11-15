@@ -71,3 +71,27 @@ class BuildingManager:
             state.resources[resource] = state.resources.get(resource, 0) + amount
         state.world.buildings.set(x, y, None)
         return True, ""
+
+    def can_toggle(self, x, y):
+        state = self.state
+        if not state.playing:
+            return False, "Гру завершено"
+        world = state.world
+        if not world.in_bounds(x, y):
+            return False, "Поза полем"
+        building = world.buildings.get(x, y)
+        if building is None:
+            return False, "Тут нічого немає"
+        if not building.switchable:
+            return False, "Цю споруду не можна вимкнути"
+        return True, ""
+
+    def toggle(self, x, y):
+        ok, reason = self.can_toggle(x, y)
+        if not ok:
+            return False, reason
+        buildings = self.state.world.buildings
+        building = buildings.get(x, y)
+        building.enabled = not building.enabled
+        buildings.notify(x, y)
+        return True, ""

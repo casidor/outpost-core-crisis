@@ -52,7 +52,8 @@ class NetworkSystem(System):
 class BuildingSystem(System):
     def update(self, state, delta_time):
         for _, _, building in state.world.buildings.occupied():
-            building.update(state, delta_time)
+            if building.enabled:
+                building.update(state, delta_time)
 
 
 class ThreatSystem(System):

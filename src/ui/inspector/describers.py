@@ -89,11 +89,18 @@ class BuildingDescriber(Describer):
         return lines + power_lines(building)
 
     def actions(self, building, world, cell, /):
-        return [("Знести", "demolish")] if building.removable else []
+        actions = []
+        if building.switchable:
+            actions.append(("Вимкнути" if building.enabled else "Увімкнути", "toggle"))
+        if building.removable:
+            actions.append(("Знести", "demolish"))
+        return actions
 
 
 def power_lines(building):
     spec = building.spec
+    if not building.enabled:
+        return ["Вимкнено"]
     if building.network is None and not building.is_node:
         return ["Не підключено до мережі"]
     lines = []
@@ -113,6 +120,8 @@ class DrillDescriber(BuildingDescriber):
         lines = super().lines(drill, world, cell)
         lines.append(f"Видобуток: {spec.rate} за {spec.interval:g} с")
         deposit = world.deposits.get(*cell)
+        if not drill.enabled:
+            return lines
         if deposit is None or deposit.depleted:
             lines.append("Простоює: родовище вичерпано")
         elif drill.idle_reason is not None:

@@ -5,9 +5,12 @@ from src.ui.layer_renderer import TILE_SIZE, SpriteLayerRenderer
 INSET = 4
 BUILDING_SIZE = TILE_SIZE - 2 * INSET
 UNPOWERED_BRIGHTNESS = 0.4
+DISABLED_BRIGHTNESS = 0.2
 
 
 def brightness(building):
+    if not building.enabled:
+        return DISABLED_BRIGHTNESS
     if building.network is None and not building.is_node:
         return UNPOWERED_BRIGHTNESS
     if building.spec.power_use > 0:

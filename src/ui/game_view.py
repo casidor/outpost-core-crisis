@@ -35,6 +35,7 @@ class GameView(UIView):
             self.renderer.show_grid,
             on_select=self.select_tool,
             on_demolish=self.demolish,
+            on_toggle=self.toggle,
             on_toggle_grid=self.renderer.toggle_grid,
             on_pause=self.open_menu,
             on_resume=self.close_menu,
@@ -132,6 +133,11 @@ class GameView(UIView):
 
     def demolish(self, x, y):
         ok, reason = self.game.demolish(x, y)
+        if not ok:
+            self.interface.notify(reason)
+
+    def toggle(self, x, y):
+        ok, reason = self.game.toggle(x, y)
         if not ok:
             self.interface.notify(reason)
 

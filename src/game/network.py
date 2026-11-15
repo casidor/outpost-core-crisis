@@ -50,8 +50,8 @@ class Network:
         return min(1.0, self.produced / self.consumed)
 
     def balance(self):
-        self.produced = sum(member.spec.power_output for member in self.members)
-        self.consumed = sum(member.spec.power_use for member in self.members)
+        self.produced = sum(member.power_output for member in self.members)
+        self.consumed = sum(member.power_use for member in self.members)
         for member in self.members:
             member.network = self
             member.power = self.supply
@@ -89,14 +89,16 @@ def nearest_supplier(building, nodes):
 
 
 def find_networks(buildings):
-    nodes = [building for building in buildings if building.is_node]
+    nodes = [building for building in buildings if building.is_node and building.enabled]
     networks = [Network(component) for component in _components(nodes)]
     network_of = {node: network for network in networks for node in network.nodes}
     for building in buildings:
-        if building.is_node:
+        if building in network_of:
             continue
         building.network = None
         building.power = 0.0
+        if building.is_node:
+            continue
         supplier = nearest_supplier(building, nodes)
         if supplier is not None:
             network_of[supplier].attach(building, supplier)

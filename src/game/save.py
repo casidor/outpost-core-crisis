@@ -6,6 +6,7 @@ from src.world.world import World
 
 SAVE_VERSION = 1
 SAVE_PATH = "save.txt"
+DISABLED_FLAG = "off"
 
 
 def _header_lines(state):
@@ -37,7 +38,10 @@ def _deposit_lines(world):
 
 
 def _building_lines(world):
-    return [f"{x} {y} {b.kind}" for x, y, b in world.buildings.occupied()]
+    return [
+        f"{x} {y} {b.kind}" + ("" if b.enabled else f" {DISABLED_FLAG}")
+        for x, y, b in world.buildings.occupied()
+    ]
 
 
 def save_game(game, path):
@@ -106,9 +110,11 @@ def _read_deposits(lines, cols, rows):
 def _read_buildings(lines, cols, rows):
     buildings = BuildingLayer(cols, rows)
     for line in lines:
-        x, y, kind = line.split()
+        x, y, kind, *flags = line.split()
         x, y = int(x), int(y)
-        buildings.set(x, y, BUILDING_TYPES[kind].create(kind, x, y))
+        building = BUILDING_TYPES[kind].create(kind, x, y)
+        building.enabled = DISABLED_FLAG not in flags
+        buildings.set(x, y, building)
     return buildings
 
 
