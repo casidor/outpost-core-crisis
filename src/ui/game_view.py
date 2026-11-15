@@ -25,7 +25,7 @@ class GameView(UIView):
         self.menu_open = False
 
         self.camera = WorldCamera(game.state.world)
-        self.renderer = WorldRenderer(game.state.world, self.camera)
+        self.renderer = WorldRenderer(game.state.world, self.camera, game.network)
         self.keys = KeyState()
         self.camera_controller = CameraController(self.camera, self.keys)
         self.interface = Interface(
@@ -66,7 +66,9 @@ class GameView(UIView):
 
     def on_draw(self):
         self.clear()
-        self.renderer.draw(self.controller.hover, self.controller.selected_cell)
+        self.renderer.draw(
+            self.controller.hover, self.controller.selected_cell, self.controller.tool
+        )
         self.ui.draw()
 
     def on_key_press(self, symbol, modifiers):

@@ -15,6 +15,7 @@ class NetworkSystem(System):
         self.world = world
         self._networks = []
         self._dirty = True
+        self.revision = 0
         world.buildings.subscribe(self._on_buildings_changed)
 
     def _on_buildings_changed(self, x, y, value):
@@ -26,6 +27,7 @@ class NetworkSystem(System):
         buildings = [building for _, _, building in self.world.buildings.occupied()]
         self._networks = find_networks(buildings)
         self._dirty = False
+        self.revision += 1
 
     @property
     def networks(self):

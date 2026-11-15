@@ -17,6 +17,7 @@ class LayerRenderer:
 class SpriteLayerRenderer(LayerRenderer):
     def __init__(self, world, layer):
         super().__init__(world)
+        self._layer = layer
         self._sprites = arcade.SpriteList()
         self._by_cell = {}
         for x, y, value in layer.occupied():
@@ -35,6 +36,10 @@ class SpriteLayerRenderer(LayerRenderer):
             self._sprites.append(sprite)
             self._by_cell[(x, y)] = sprite
         self.update_sprite(sprite, value)
+
+    def refresh_all(self):
+        for (x, y), sprite in self._by_cell.items():
+            self.update_sprite(sprite, self._layer.get(x, y))
 
     def create_sprite(self, x, y, value, /):
         raise NotImplementedError

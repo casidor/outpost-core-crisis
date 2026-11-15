@@ -14,11 +14,19 @@ class Network:
     def __init__(self, nodes):
         self.nodes = nodes
         self.members = list(nodes)
+        self.links = [
+            (a, b)
+            for index, a in enumerate(nodes)
+            for b in nodes[index + 1 :]
+            if linked(a, b)
+        ]
+        self.connections = []
         self.produced = 0.0
         self.consumed = 0.0
 
-    def attach(self, building):
+    def attach(self, building, supplier):
         self.members.append(building)
+        self.connections.append((supplier, building))
 
     @property
     def has_storage(self):
@@ -80,7 +88,7 @@ def find_networks(buildings):
         building.power = 0.0
         supplier = _nearest_supplier(building, nodes)
         if supplier is not None:
-            network_of[supplier].attach(building)
+            network_of[supplier].attach(building, supplier)
     for network in networks:
         network.balance()
     return networks

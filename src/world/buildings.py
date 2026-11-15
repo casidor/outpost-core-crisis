@@ -77,6 +77,8 @@ class BuildingSpec:
     requires_deposit: bool = False
     power_use: float = 0.0
     power_output: float = 0.0
+    link_range: float = 0.0
+    supply_radius: float = 0.0
     description: str = ""
 
     def create(self, kind, x, y):
