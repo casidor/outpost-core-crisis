@@ -20,8 +20,10 @@ EMPTY_COLOR = arcade.color.TRANSPARENT_BLACK
 
 
 class Inspector:
-    def __init__(self, world):
+    def __init__(self, world, network):
         self.world = world
+        self.network = network
+        self._revision = None
         self.cell = None
         self.tab = 0
 
@@ -72,7 +74,8 @@ class Inspector:
 
     def _top_tab(self, cell):
         for index in reversed(range(len(TABS))):
-            if TABS[index].value(self.world, cell) is not None:
+            tab = TABS[index]
+            if tab.auto and tab.value(self.world, self.network, cell) is not None:
                 return index
         return 0
 
@@ -86,7 +89,7 @@ class Inspector:
         if self.cell is None:
             return
         tab = TABS[self.tab]
-        value = tab.value(self.world, self.cell)
+        value = tab.value(self.world, self.network, self.cell)
         if value is None:
             self._show(EMPTY_TITLE, EMPTY_COLOR, [], [])
             return
@@ -104,6 +107,11 @@ class Inspector:
         self.actions.clear()
         for text, handler in actions:
             self.actions.add(Button(text, handler, ACTION_WIDTH, ACTION_HEIGHT))
+
+    def update(self):
+        if self._revision != self.network.revision:
+            self._revision = self.network.revision
+            self.refresh()
 
     def set_enabled(self, enabled):
         for button in self._tab_buttons:

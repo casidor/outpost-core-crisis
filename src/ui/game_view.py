@@ -31,6 +31,7 @@ class GameView(UIView):
         self.interface = Interface(
             game.state,
             game.clock,
+            game.network,
             self.renderer.show_grid,
             on_select=self.select_tool,
             on_toggle_grid=self.renderer.toggle_grid,

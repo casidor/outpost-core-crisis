@@ -5,7 +5,7 @@ from arcade.gui import UIAnchorLayout, UIBoxLayout
 
 from src.game.clock import SPEEDS
 from src.game.state import MAX_THREAT, RESOURCE_NAMES
-from src.ui.theme import BAR_HEIGHT, FONT_SIZE_BIG
+from src.ui.theme import BAR_HEIGHT, FONT_SIZE_BIG, TEXT_COLOR
 from src.ui.widgets import Button, Label, Panel
 
 EDGE = 4
@@ -15,18 +15,24 @@ MESSAGES = {"won": "ПЕРЕМОГА", "lost": "ПОРАЗКА"}
 NOTICE_TIME = 2.0
 RESTART_WIDTH = 200
 RESTART_HEIGHT = 40
+DEFICIT_COLOR = arcade.color.SALMON
 TIME_BUTTON_SIZE = 28
 TIME_SPACE = 4
 
 
 class Hud:
-    def __init__(self, state, clock, on_restart, on_toggle_pause, on_set_speed):
+    def __init__(self, state, clock, network, on_restart, on_toggle_pause, on_set_speed):
         self.state = state
         self.clock = clock
+        self.network = network
+        self._energy_deficit = None
         self.show_fps = False
 
         self.resource_labels = {kind: Label() for kind in RESOURCE_NAMES}
-        self.resources_panel = Panel([Label("Ресурси"), *self.resource_labels.values()])
+        self.energy = Label()
+        self.resources_panel = Panel(
+            [Label("Ресурси"), *self.resource_labels.values(), self.energy]
+        )
 
         self.threat = Label()
         self.time = Label()
@@ -90,6 +96,17 @@ class Hud:
 
         self.fps.set_text(f"FPS: {fps:.0f}" if self.show_fps else "")
         self._update_time_controls()
+        self._update_energy()
+
+    def _update_energy(self):
+        networks = self.network.networks
+        produced = sum(network.produced for network in networks)
+        consumed = sum(network.consumed for network in networks)
+        self.energy.set_text(f"Енергія: {produced:g} / {consumed:g}")
+        deficit = any(network.supply < 1 for network in networks)
+        if deficit != self._energy_deficit:
+            self._energy_deficit = deficit
+            self.energy.update_font(font_color=DEFICIT_COLOR if deficit else TEXT_COLOR)
 
     def _update_time_controls(self):
         clock = self.clock

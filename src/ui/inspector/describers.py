@@ -15,6 +15,7 @@ TERRAIN_NAMES = {
     TILE_TYPES["rock"]: "Скеля",
 }
 DEFAULT_COLOR = arcade.color.GRAY
+NETWORK_COLOR = Color(120, 220, 255)
 
 
 @dataclass
@@ -84,7 +85,23 @@ class BuildingDescriber(Describer):
             f"{amount} {RESOURCE_NAMES[resource]}"
             for resource, amount in building.spec.cost.items()
         )
-        return [f"Вартість: {cost}"] if cost else []
+        lines = [f"Вартість: {cost}"] if cost else []
+        return lines + power_lines(building)
+
+
+def power_lines(building):
+    spec = building.spec
+    if building.network is None and not building.is_node:
+        return ["Не підключено до мережі"]
+    lines = []
+    if spec.power_output > 0:
+        lines.append(f"Виробляє: {spec.power_output:g}")
+    if spec.power_use > 0:
+        received = spec.power_use * building.power
+        lines.append(
+            f"Живлення: {received:.1f} / {spec.power_use:g} ({building.power:.0%})"
+        )
+    return lines
 
 
 class DrillDescriber(BuildingDescriber):
@@ -95,12 +112,37 @@ class DrillDescriber(BuildingDescriber):
         deposit = world.deposits.get(*cell)
         if deposit is None or deposit.depleted:
             lines.append("Простоює: родовище вичерпано")
+        elif drill.idle_reason is not None:
+            lines.append(f"Простоює: {drill.idle_reason.lower()}")
         return lines
+
+
+class NetworkDescriber(Describer):
+    def title(self, cell, /):
+        return "Мережа" if cell.network is not None else "Поза мережею"
+
+    def color(self, cell, /):
+        return NETWORK_COLOR if cell.network is not None else DEFAULT_COLOR
+
+    def lines(self, cell, world, position, /):
+        network = cell.network
+        if network is None:
+            return ["Клітинка не в радіусі жодного вузла"]
+        supplier = cell.supplier
+        buildings = len(network.members) - len(network.nodes)
+        return [
+            f"Від: {supplier.spec.name} ({supplier.x}, {supplier.y})",
+            f"Вироблено: {network.produced:g} / спожито: {network.consumed:g}",
+            f"Живлення: {network.supply:.0%}",
+            f"Вузлів: {len(network.nodes)}, будівель: {buildings}",
+            "Сховище: є" if network.has_storage else "Сховище: немає",
+        ]
 
 
 TERRAIN_DESCRIBER = TerrainDescriber()
 DEPOSIT_DESCRIBER = DepositDescriber()
 BUILDING_DESCRIBER = BuildingDescriber()
+NETWORK_DESCRIBER = NetworkDescriber()
 BUILDING_DESCRIBERS = {
     Drill: DrillDescriber(),
 }
@@ -119,13 +161,30 @@ class InspectorTab:
     icon: str
     layer: Callable
     describer: Callable
+    auto: bool = True
 
-    def value(self, world, cell):
-        return self.layer(world).get(*cell)
+    def value(self, world, network, cell):
+        return self.layer(world, network).get(*cell)
 
 
 TABS = [
-    InspectorTab("Ґрунт", "Ґ", lambda world: world.terrain, lambda tile: TERRAIN_DESCRIBER),
-    InspectorTab("Родовище", "Р", lambda world: world.deposits, lambda deposit: DEPOSIT_DESCRIBER),
-    InspectorTab("Будівля", "Б", lambda world: world.buildings, building_describer),
+    InspectorTab(
+        "Ґрунт", "Ґ", lambda world, network: world.terrain, lambda tile: TERRAIN_DESCRIBER
+    ),
+    InspectorTab(
+        "Родовище",
+        "Р",
+        lambda world, network: world.deposits,
+        lambda deposit: DEPOSIT_DESCRIBER,
+    ),
+    InspectorTab(
+        "Будівля", "Б", lambda world, network: world.buildings, building_describer
+    ),
+    InspectorTab(
+        "Мережа",
+        "М",
+        lambda world, network: network,
+        lambda cell: NETWORK_DESCRIBER,
+        auto=False,
+    ),
 ]

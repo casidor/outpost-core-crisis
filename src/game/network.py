@@ -1,5 +1,16 @@
 import math
 from collections import deque
+from typing import NamedTuple
+
+
+class Point(NamedTuple):
+    x: int
+    y: int
+
+
+class NetworkCell(NamedTuple):
+    network: object
+    supplier: object
 
 
 def distance(a, b):
@@ -70,7 +81,7 @@ def _components(nodes):
         yield component
 
 
-def _nearest_supplier(building, nodes):
+def nearest_supplier(building, nodes):
     in_range = [
         node for node in nodes if distance(node, building) <= node.spec.supply_radius
     ]
@@ -86,7 +97,7 @@ def find_networks(buildings):
             continue
         building.network = None
         building.power = 0.0
-        supplier = _nearest_supplier(building, nodes)
+        supplier = nearest_supplier(building, nodes)
         if supplier is not None:
             network_of[supplier].attach(building, supplier)
     for network in networks:

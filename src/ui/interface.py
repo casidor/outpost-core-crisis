@@ -15,6 +15,7 @@ class Interface:
         self,
         state,
         clock,
+        network,
         show_grid,
         on_select,
         on_toggle_grid,
@@ -26,8 +27,8 @@ class Interface:
         on_toggle_pause,
         on_set_speed,
     ):
-        self.hud = Hud(state, clock, on_restart, on_toggle_pause, on_set_speed)
-        self.inspector = Inspector(state.world)
+        self.hud = Hud(state, clock, network, on_restart, on_toggle_pause, on_set_speed)
+        self.inspector = Inspector(state.world, network)
         self.bottom_bar = BottomBar(on_select, on_toggle_grid, on_pause, show_grid)
         self.pause_menu = PauseMenu(on_resume, on_save, on_menu)
         self.tooltip = Tooltip()
@@ -69,6 +70,7 @@ class Interface:
 
     def update(self, fps, delta_time):
         self.hud.update(fps, delta_time)
+        self.inspector.update()
         self.tooltip.update(self._hovered_tooltip_button())
 
     def notify(self, text):
