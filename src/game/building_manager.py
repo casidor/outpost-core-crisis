@@ -16,8 +16,6 @@ class BuildingManager:
         world = state.world
         if not world.in_bounds(x, y):
             return False, "Поза полем"
-        if not world.in_bounds(x, y):
-            return False, "Поза полем"
         if not is_buildable(world.terrain.get(x, y)):
             return False, "Тут не можна будувати"
         if world.buildings.get(x, y) is not None:

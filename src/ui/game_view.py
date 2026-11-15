@@ -1,3 +1,5 @@
+from functools import partial
+
 import arcade
 from arcade.gui import UIView
 
@@ -20,7 +22,7 @@ class GameView(UIView):
 
         self.game = game
         self.on_menu = on_menu
-        self.paused = False
+        self.menu_open = False
 
         self.camera = WorldCamera(game.state.world)
         self.renderer = WorldRenderer(game.state.world, self.camera)
@@ -28,14 +30,17 @@ class GameView(UIView):
         self.camera_controller = CameraController(self.camera, self.keys)
         self.interface = Interface(
             game.state,
+            game.clock,
             self.renderer.show_grid,
             on_select=self.select_tool,
             on_toggle_grid=self.renderer.toggle_grid,
-            on_pause=self.pause,
-            on_resume=self.resume,
+            on_pause=self.open_menu,
+            on_resume=self.close_menu,
             on_save=self.save,
             on_menu=self.on_menu,
             on_restart=self.restart,
+            on_toggle_pause=game.clock.toggle_pause,
+            on_set_speed=game.clock.set_speed,
         )
         for root in self.interface.roots:
             self.add_widget(root)
@@ -45,6 +50,9 @@ class GameView(UIView):
         self.hotkeys.bind(arcade.key.ESCAPE, self.escape)
         self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active)
         self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished)
+        self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.active)
+        for key, speed in ((arcade.key.KEY_1, 1), (arcade.key.KEY_2, 2), (arcade.key.KEY_3, 3)):
+            self.hotkeys.bind(key, partial(game.clock.set_speed, speed), when=self.active)
 
         self.mouse = MouseGestures()
         self.mouse.bind_press(arcade.MOUSE_BUTTON_LEFT, self.field_click)
@@ -71,22 +79,22 @@ class GameView(UIView):
         self.keys.release(symbol)
 
     def active(self):
-        return not self.paused
+        return not self.menu_open
 
     def finished(self):
         return self.active() and not self.game.state.playing
 
     def escape(self):
-        if self.paused:
-            self.resume()
+        if self.menu_open:
+            self.close_menu()
         elif self.controller.tool is not None:
             self.clear_tool()
         else:
-            self.pause()
+            self.open_menu()
 
     def on_update(self, delta_time):
         self.interface.update(arcade.get_fps(), delta_time)
-        if not self.paused:
+        if not self.menu_open:
             self.game.update(delta_time)
             self.camera_controller.update(delta_time)
             self.controller.update()
@@ -122,14 +130,14 @@ class GameView(UIView):
         self.controller.clear_tool()
         self.interface.set_selected(None)
 
-    def pause(self):
-        self.paused = True
+    def open_menu(self):
+        self.menu_open = True
         self.keys.clear()
         self.mouse.clear()
         self.interface.show_pause(True)
 
-    def resume(self):
-        self.paused = False
+    def close_menu(self):
+        self.menu_open = False
         self.interface.show_pause(False)
 
     def save(self):

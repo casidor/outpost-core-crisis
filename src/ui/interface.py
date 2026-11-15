@@ -14,6 +14,7 @@ class Interface:
     def __init__(
         self,
         state,
+        clock,
         show_grid,
         on_select,
         on_toggle_grid,
@@ -22,8 +23,10 @@ class Interface:
         on_save,
         on_menu,
         on_restart,
+        on_toggle_pause,
+        on_set_speed,
     ):
-        self.hud = Hud(state, on_restart)
+        self.hud = Hud(state, clock, on_restart, on_toggle_pause, on_set_speed)
         self.inspector = Inspector(state.world)
         self.bottom_bar = BottomBar(on_select, on_toggle_grid, on_pause, show_grid)
         self.pause_menu = PauseMenu(on_resume, on_save, on_menu)
@@ -84,3 +87,4 @@ class Interface:
         self.pause_menu.visible = visible
         self.bottom_bar.set_enabled(not visible)
         self.inspector.set_enabled(not visible)
+        self.hud.set_enabled(not visible)

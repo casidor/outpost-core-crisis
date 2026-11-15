@@ -85,6 +85,9 @@ class BuildingLayer(Layer):
         else:
             self._buildings[(x, y)] = value
 
+    def __len__(self):
+        return len(self._buildings)
+
     def occupied(self):
         for (x, y), building in list(self._buildings.items()):
             yield x, y, building

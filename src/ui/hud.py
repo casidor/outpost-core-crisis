@@ -1,6 +1,9 @@
 import arcade
-from arcade.gui import UIAnchorLayout
+from functools import partial
 
+from arcade.gui import UIAnchorLayout, UIBoxLayout
+
+from src.game.clock import SPEEDS
 from src.game.state import MAX_THREAT, RESOURCE_NAMES
 from src.ui.theme import BAR_HEIGHT, FONT_SIZE_BIG
 from src.ui.widgets import Button, Label, Panel
@@ -12,11 +15,14 @@ MESSAGES = {"won": "ПЕРЕМОГА", "lost": "ПОРАЗКА"}
 NOTICE_TIME = 2.0
 RESTART_WIDTH = 200
 RESTART_HEIGHT = 40
+TIME_BUTTON_SIZE = 28
+TIME_SPACE = 4
 
 
 class Hud:
-    def __init__(self, state, on_restart):
+    def __init__(self, state, clock, on_restart, on_toggle_pause, on_set_speed):
         self.state = state
+        self.clock = clock
         self.show_fps = False
 
         self.resource_labels = {kind: Label() for kind in RESOURCE_NAMES}
@@ -24,7 +30,25 @@ class Hud:
 
         self.threat = Label()
         self.time = Label()
-        self.status_panel = Panel([Label("Стан"), self.threat, self.time])
+        self.pause_button = Button(
+            "II", on_toggle_pause, TIME_BUTTON_SIZE, TIME_BUTTON_SIZE, tooltip="Пауза (Space)"
+        )
+        self.speed_buttons = {
+            speed: Button(
+                str(speed),
+                partial(on_set_speed, speed),
+                TIME_BUTTON_SIZE,
+                TIME_BUTTON_SIZE,
+                tooltip=f"Швидкість ×{multiplier:g} ({speed})",
+            )
+            for speed, multiplier in SPEEDS.items()
+        }
+        time_controls = UIBoxLayout(
+            vertical=False,
+            space_between=TIME_SPACE,
+            children=[self.pause_button, *self.speed_buttons.values()],
+        )
+        self.status_panel = Panel([Label("Стан"), self.threat, self.time, time_controls])
 
         self.message = Label(size=FONT_SIZE_BIG)
         self.restart_button = Button("Заново", on_restart, RESTART_WIDTH, RESTART_HEIGHT)
@@ -65,6 +89,17 @@ class Hud:
         self.message_panel.visible = bool(message)
 
         self.fps.set_text(f"FPS: {fps:.0f}" if self.show_fps else "")
+        self._update_time_controls()
+
+    def _update_time_controls(self):
+        clock = self.clock
+        self.pause_button.selected = clock.paused
+        for speed, button in self.speed_buttons.items():
+            button.selected = not clock.paused and clock.speed == speed
+
+    def set_enabled(self, enabled):
+        for button in (self.pause_button, *self.speed_buttons.values()):
+            button.disabled = not enabled
 
     def notify(self, text):
         self.notice.set_text(text)
