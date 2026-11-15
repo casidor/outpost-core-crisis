@@ -4,34 +4,70 @@ from src.world.layer import Layer
 
 
 class Building:
-    def __init__(self, spec, kind):
+    is_node = False
+    is_storage = False
+
+    def __init__(self, spec, kind, x, y):
         self.spec = spec
         self.kind = kind
+        self.x = x
+        self.y = y
+        self.network = None
+        self.power = 0.0
 
-    def update(self, state, x, y, delta_time):
+    def update(self, state, delta_time):
         pass
+
+    def __repr__(self):
+        return f"{type(self).__name__}({self.kind} at {self.x}, {self.y})"
+
+
+class Node(Building):
+    is_node = True
+
+
+class CommandCenter(Node):
+    is_storage = True
+
+
+class Generator(Building):
+    pass
 
 
 class Drill(Building):
-    def __init__(self, spec, kind):
-        super().__init__(spec, kind)
+    def __init__(self, spec, kind, x, y):
+        super().__init__(spec, kind, x, y)
         self._timer = 0.0
 
-    def update(self, state, x, y, delta_time):
+    @property
+    def idle_reason(self):
+        if self.network is None:
+            return "Немає підключення до мережі"
+        if not self.network.has_storage:
+            return "Немає зв'язку зі сховищем"
+        if self.power <= 0:
+            return "Немає енергії"
+        return None
+
+    def update(self, state, delta_time):
+        if self.idle_reason is not None:
+            return
         spec = self.spec
-        self._timer += delta_time
+        self._timer += delta_time * self.power
         while self._timer >= spec.interval:
             self._timer -= spec.interval
             deposits = state.world.deposits
-            deposit = deposits.get(x, y)
+            deposit = deposits.get(self.x, self.y)
             if deposit is not None:
-                taken = deposits.extract(x, y, spec.rate)
+                taken = deposits.extract(self.x, self.y, spec.rate)
                 kind = deposit.kind
                 state.resources[kind] = state.resources.get(kind, 0) + taken
 
+
 class Megastructure(Building):
-    def update(self, state, x, y, delta_time):
+    def update(self, state, delta_time):
         state.status = "won"
+
 
 @dataclass(frozen=True)
 class BuildingSpec:
@@ -39,33 +75,85 @@ class BuildingSpec:
     cost: dict
     color: tuple
     requires_deposit: bool = False
+    power_use: float = 0.0
+    power_output: float = 0.0
+    description: str = ""
 
-    def create(self, kind):
-        return Building(self, kind)
+    def create(self, kind, x, y):
+        return Building(self, kind, x, y)
+
 
 @dataclass(frozen=True)
 class DrillSpec(BuildingSpec):
     rate: int = 5
     interval: float = 1.0
 
-    def create(self,kind):
-        return Drill(self, kind)
+    def create(self, kind, x, y):
+        return Drill(self, kind, x, y)
+
+
+@dataclass(frozen=True)
+class NodeSpec(BuildingSpec):
+    link_range: float = 8.0
+    supply_radius: float = 4.0
+
+    def create(self, kind, x, y):
+        return Node(self, kind, x, y)
+
+
+@dataclass(frozen=True)
+class CommandCenterSpec(NodeSpec):
+    def create(self, kind, x, y):
+        return CommandCenter(self, kind, x, y)
+
+
+@dataclass(frozen=True)
+class GeneratorSpec(BuildingSpec):
+    def create(self, kind, x, y):
+        return Generator(self, kind, x, y)
+
 
 @dataclass(frozen=True)
 class MegaSpec(BuildingSpec):
-    def create(self, kind):
-        return Megastructure(self, kind)
+    def create(self, kind, x, y):
+        return Megastructure(self, kind, x, y)
+
 
 BUILDING_TYPES = {
+    "command_center": CommandCenterSpec(
+        name="Командний центр",
+        cost={},
+        color=(70, 130, 220),
+        power_output=5.0,
+        link_range=8.0,
+        supply_radius=5.0,
+        description="Серце аванпосту: сховище, вузол мережі й резервне живлення.",
+    ),
+    "node": NodeSpec(
+        name="Вузол",
+        cost={"iron": 5},
+        color=(120, 200, 255),
+        link_range=8.0,
+        supply_radius=4.0,
+        description="Передає енергію й ресурси: з'єднується з вузлами поруч і живить будівлі в радіусі.",
+    ),
+    "geothermal": GeneratorSpec(
+        name="Геотермальний генератор",
+        cost={"iron": 15},
+        color=(230, 90, 40),
+        power_output=10.0,
+        description="Відбирає енергію з електромагнітного поля планети.",
+    ),
     "drill_1": DrillSpec(
         name="Бур",
         cost={"iron": 10},
         color=(255, 140, 0),
         requires_deposit=True,
+        power_use=2.0,
         rate=5,
         interval=1.0,
     ),
-        "megastructure": MegaSpec(
+    "megastructure": MegaSpec(
         name="Мегаструктура",
         cost={"iron": 40, "crystal": 20},
         color=(180, 60, 220),

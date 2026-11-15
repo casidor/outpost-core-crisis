@@ -1,6 +1,6 @@
 import random
 
-from src.world.buildings import BuildingLayer
+from src.world.buildings import BUILDING_TYPES, BuildingLayer
 from src.world.deposits import build_deposits
 from src.world.terrain import build_terrain
 
@@ -26,11 +26,14 @@ def build_world(cols=FIELD_WIDTH, rows=FIELD_HEIGHT, seed=None):
         seed = random.randrange(2**32)
     rng = random.Random(seed)
     terrain = build_terrain(cols, rows, rng)
-    return World(
-        cols,
-        rows,
-        terrain,
-        build_deposits(cols, rows, terrain, rng),
-        BuildingLayer(cols, rows),
-        seed,
-    )
+    deposits = build_deposits(cols, rows, terrain, rng)
+    buildings = BuildingLayer(cols, rows)
+    _place_command_center(deposits, buildings, cols // 2, rows // 2)
+    return World(cols, rows, terrain, deposits, buildings, seed)
+
+
+def _place_command_center(deposits, buildings, x, y):
+    if deposits.get(x, y) is not None:
+        deposits.set(x, y, None)
+    kind = "command_center"
+    buildings.set(x, y, BUILDING_TYPES[kind].create(kind, x, y))

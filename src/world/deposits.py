@@ -24,6 +24,9 @@ class Deposit:
         self.amount -= taken
         return taken
 
+    def __repr__(self):
+        return f"Deposit({self.kind}, {self.amount}/{self.capacity})"
+
     @property
     def depleted(self):
         return self.amount <= 0

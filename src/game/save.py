@@ -107,7 +107,8 @@ def _read_buildings(lines, cols, rows):
     buildings = BuildingLayer(cols, rows)
     for line in lines:
         x, y, kind = line.split()
-        buildings.set(int(x), int(y), BUILDING_TYPES[kind].create(kind))
+        x, y = int(x), int(y)
+        buildings.set(x, y, BUILDING_TYPES[kind].create(kind, x, y))
     return buildings
 
 

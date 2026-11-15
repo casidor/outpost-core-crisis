@@ -84,7 +84,7 @@ class BuildingDescriber(Describer):
             f"{amount} {RESOURCE_NAMES[resource]}"
             for resource, amount in building.spec.cost.items()
         )
-        return [f"Вартість: {cost}"]
+        return [f"Вартість: {cost}"] if cost else []
 
 
 class DrillDescriber(BuildingDescriber):
