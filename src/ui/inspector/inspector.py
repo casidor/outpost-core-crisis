@@ -20,9 +20,10 @@ EMPTY_COLOR = arcade.color.TRANSPARENT_BLACK
 
 
 class Inspector:
-    def __init__(self, world, network):
+    def __init__(self, world, network, commands):
         self.world = world
         self.network = network
+        self._commands = commands
         self._revision = None
         self.cell = None
         self.tab = 0
@@ -105,7 +106,8 @@ class Inspector:
         for line in lines:
             self.lines.add(Label(line))
         self.actions.clear()
-        for text, handler in actions:
+        for text, command in actions:
+            handler = partial(self._commands[command], *self.cell)
             self.actions.add(Button(text, handler, ACTION_WIDTH, ACTION_HEIGHT))
 
     def update(self):
@@ -114,5 +116,5 @@ class Inspector:
             self.refresh()
 
     def set_enabled(self, enabled):
-        for button in self._tab_buttons:
+        for button in (*self._tab_buttons, *self.actions.children):
             button.disabled = not enabled

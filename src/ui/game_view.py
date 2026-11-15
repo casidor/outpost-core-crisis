@@ -34,6 +34,7 @@ class GameView(UIView):
             game.network,
             self.renderer.show_grid,
             on_select=self.select_tool,
+            on_demolish=self.demolish,
             on_toggle_grid=self.renderer.toggle_grid,
             on_pause=self.open_menu,
             on_resume=self.close_menu,
@@ -128,6 +129,11 @@ class GameView(UIView):
 
     def select_tool(self, kind):
         self.interface.set_selected(self.controller.select_tool(kind))
+
+    def demolish(self, x, y):
+        ok, reason = self.game.demolish(x, y)
+        if not ok:
+            self.interface.notify(reason)
 
     def clear_tool(self):
         self.controller.clear_tool()

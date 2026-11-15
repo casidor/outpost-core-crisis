@@ -6,6 +6,7 @@ from src.world.layer import Layer
 class Building:
     is_node = False
     is_storage = False
+    removable = True
 
     def __init__(self, spec, kind, x, y):
         self.spec = spec
@@ -28,6 +29,7 @@ class Node(Building):
 
 class CommandCenter(Node):
     is_storage = True
+    removable = False
 
 
 class Generator(Building):

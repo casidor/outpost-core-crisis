@@ -23,7 +23,7 @@ class Description:
     title: str
     color: Color
     lines: list[str] = field(default_factory=list)
-    actions: list[tuple[str, Callable]] = field(default_factory=list)
+    actions: list[tuple[str, str]] = field(default_factory=list)
 
 
 class Describer:
@@ -87,6 +87,9 @@ class BuildingDescriber(Describer):
         )
         lines = [f"Вартість: {cost}"] if cost else []
         return lines + power_lines(building)
+
+    def actions(self, building, world, cell, /):
+        return [("Знести", "demolish")] if building.removable else []
 
 
 def power_lines(building):
