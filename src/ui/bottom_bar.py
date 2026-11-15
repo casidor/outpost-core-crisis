@@ -3,6 +3,7 @@ from functools import partial
 from arcade.gui import UIAnchorLayout, UIBoxLayout
 
 from src.ui.build_panel import BuildPanel
+from src.ui.energy_panel import EnergyPanel
 from src.ui.theme import BAR_HEIGHT
 from src.ui.widgets import Bar, Button, Label, Panel
 
@@ -24,9 +25,10 @@ def bar_button(text, handler):
 
 
 class BottomBar:
-    def __init__(self, on_select, on_toggle_grid, on_menu, show_grid):
+    def __init__(self, on_select, on_toggle_grid, on_menu, show_grid, network):
         self._on_toggle_grid = on_toggle_grid
         self.build_panel = BuildPanel(on_select)
+        self.energy_panel = EnergyPanel(network)
 
         self.grid_button = Button(
             grid_text(show_grid), self._toggle_grid, VIEW_BUTTON_WIDTH, VIEW_BUTTON_HEIGHT
@@ -34,15 +36,22 @@ class BottomBar:
         self.view_panel = Panel([Label("Вигляд"), self.grid_button], space=8)
         self.view_panel.visible = False
 
-        self._panels = {"build": self.build_panel.panel, "view": self.view_panel}
+        self._panels = {
+            "build": self.build_panel.panel,
+            "energy": self.energy_panel.panel,
+            "view": self.view_panel,
+        }
         self._section_buttons = {
             "build": bar_button("Будівництво", partial(self._toggle, "build")),
+            "energy": bar_button("Енергія", partial(self._toggle, "energy")),
             "view": bar_button("Вигляд", partial(self._toggle, "view")),
         }
         self.menu_button = bar_button("Меню", on_menu)
 
         left = UIBoxLayout(
-            vertical=False, space_between=BAR_SPACE, children=[self._section_buttons["build"]]
+            vertical=False,
+            space_between=BAR_SPACE,
+            children=[self._section_buttons["build"], self._section_buttons["energy"]],
         )
         right = UIBoxLayout(
             vertical=False,
@@ -64,6 +73,13 @@ class BottomBar:
             align_y=BAR_HEIGHT + PANEL_GAP,
         )
         self.root.add(
+            self.energy_panel.panel,
+            anchor_x="left",
+            anchor_y="bottom",
+            align_x=BAR_MARGIN,
+            align_y=BAR_HEIGHT + PANEL_GAP,
+        )
+        self.root.add(
             self.view_panel,
             anchor_x="right",
             anchor_y="bottom",
@@ -75,6 +91,9 @@ class BottomBar:
         for name, panel in self._panels.items():
             panel.visible = (name == section) and not panel.visible
             self._section_buttons[name].selected = panel.visible
+
+    def update(self):
+        self.energy_panel.update()
 
     def _toggle_grid(self):
         self.grid_button.text = grid_text(self._on_toggle_grid())
