@@ -3,17 +3,48 @@ from dataclasses import dataclass
 from src.world.layer import Layer
 
 
-class Building:
+class GridEntity:
+    def __init__(self, *, x, y):
+        self.x = x
+        self.y = y
+
+    def __repr__(self):
+        return f"{type(self).__name__}({self.x}, {self.y})"
+
+
+class Damageable:
+    def __init__(self, *, max_hp, **kwargs):
+        super().__init__(**kwargs)
+        self.max_hp = max_hp
+        self._hp = max_hp
+
+    @property
+    def hp(self):
+        return self._hp
+
+    @hp.setter
+    def hp(self, value):
+        self._hp = max(0.0, min(value, self.max_hp))
+
+    @property
+    def destroyed(self):
+        return self._hp <= 0
+
+    def damage(self, amount):
+        self.hp -= amount
+        return self.destroyed
+
+
+class Building(Damageable, GridEntity):
     is_node = False
     is_storage = False
     removable = True
     switchable = True
 
     def __init__(self, spec, kind, x, y):
+        super().__init__(x=x, y=y, max_hp=spec.max_hp)
         self.spec = spec
         self.kind = kind
-        self.x = x
-        self.y = y
         self.enabled = True
         self.network = None
         self.power = 0.0
@@ -29,6 +60,9 @@ class Building:
     def update(self, state, delta_time):
         pass
 
+    def on_destroyed(self, state):
+        pass
+
     def __repr__(self):
         return f"{type(self).__name__}({self.kind} at {self.x}, {self.y})"
 
@@ -41,6 +75,9 @@ class CommandCenter(Node):
     is_storage = True
     removable = False
     switchable = False
+
+    def on_destroyed(self, state):
+        state.status = "lost"
 
 
 class Generator(Building):
@@ -88,6 +125,7 @@ class BuildingSpec:
     cost: dict
     color: tuple
     requires_deposit: bool = False
+    max_hp: float = 100.0
     power_use: float = 0.0
     power_output: float = 0.0
     link_range: float = 0.0
@@ -140,6 +178,7 @@ BUILDING_TYPES = {
         cost={},
         color=(70, 130, 220),
         power_output=5.0,
+        max_hp=300.0,
         link_range=8.0,
         supply_radius=5.0,
         description="Серце аванпосту: сховище, вузол мережі й резервне живлення.",
@@ -148,6 +187,7 @@ BUILDING_TYPES = {
         name="Вузол",
         cost={"iron": 5},
         color=(120, 200, 255),
+        max_hp=60.0,
         link_range=8.0,
         supply_radius=4.0,
         description="Передає енергію й ресурси: з'єднується з вузлами поруч і живить будівлі в радіусі.",
@@ -157,6 +197,7 @@ BUILDING_TYPES = {
         cost={"iron": 15},
         color=(230, 90, 40),
         power_output=10.0,
+        max_hp=120.0,
         description="Відбирає енергію з електромагнітного поля планети.",
     ),
     "drill_1": DrillSpec(
@@ -172,6 +213,7 @@ BUILDING_TYPES = {
         name="Мегаструктура",
         cost={"iron": 40, "crystal": 20},
         color=(180, 60, 220),
+        max_hp=500.0,
     ),
 }
 

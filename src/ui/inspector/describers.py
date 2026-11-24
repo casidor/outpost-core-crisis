@@ -86,6 +86,7 @@ class BuildingDescriber(Describer):
             for resource, amount in building.spec.cost.items()
         )
         lines = [f"Вартість: {cost}"] if cost else []
+        lines.append(f"Міцність: {building.hp:.0f} / {building.max_hp:.0f}")
         return lines + power_lines(building)
 
     def actions(self, building, world, cell, /):

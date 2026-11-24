@@ -72,6 +72,14 @@ class BuildingManager:
         state.world.buildings.set(x, y, None)
         return True, ""
 
+    def destroy(self, x, y):
+        buildings = self.state.world.buildings
+        building = buildings.get(x, y)
+        if building is None:
+            return
+        buildings.set(x, y, None)
+        building.on_destroyed(self.state)
+
     def can_toggle(self, x, y):
         state = self.state
         if not state.playing:
