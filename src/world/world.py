@@ -2,6 +2,7 @@ import random
 
 from src.world.buildings import BUILDING_TYPES, BuildingLayer
 from src.world.deposits import build_deposits
+from src.world.heat import HeatLayer
 from src.world.terrain import build_terrain
 
 FIELD_WIDTH = 100
@@ -15,6 +16,7 @@ class World:
         self.terrain = terrain
         self.deposits = deposits
         self.buildings = buildings
+        self.heat = HeatLayer(cols, rows)
         self.seed = seed
 
     def in_bounds(self, x, y):

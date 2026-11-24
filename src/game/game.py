@@ -2,7 +2,7 @@ from src.game.building_manager import BuildingManager
 from src.game.clock import TICK, Clock
 from src.game.save import load_state
 from src.game.state import GameState
-from src.game.systems import BuildingSystem, NetworkSystem, ThreatSystem
+from src.game.systems import BuildingSystem, HeatSystem, NetworkSystem, ThreatSystem
 from src.world.world import build_world
 
 
@@ -12,7 +12,12 @@ class Game:
         self.clock = Clock()
         self.builder = BuildingManager(state)
         self.network = NetworkSystem(state.world)
-        self.systems = [self.network, BuildingSystem(), ThreatSystem()]
+        self.systems = [
+            self.network,
+            HeatSystem(state.world),
+            BuildingSystem(),
+            ThreatSystem(),
+        ]
 
     @classmethod
     def new(cls):

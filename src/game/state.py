@@ -9,6 +9,7 @@ class GameState:
         self.resources = dict(START_RESOURCES)
         self.elapsed = 0.0
         self.threat = 0.0
+        self.threat_rate = 0.0
         self.status = "playing"
 
     @property

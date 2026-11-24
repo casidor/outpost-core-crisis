@@ -1,3 +1,6 @@
+import math
+
+
 class Layer:
     def __init__(self, cols, rows, fill=None):
         self.cols = cols
@@ -21,6 +24,13 @@ class Layer:
 
     def _store(self, x, y, value):
         self._cells[y][x] = value
+
+    def cells_around(self, x, y, radius):
+        for cy in range(max(0, y - radius), min(self.rows, y + radius + 1)):
+            for cx in range(max(0, x - radius), min(self.cols, x + radius + 1)):
+                distance = math.dist((x, y), (cx, cy))
+                if distance <= radius:
+                    yield cx, cy, distance
 
     def subscribe(self, callback):
         self._listeners.append(callback)

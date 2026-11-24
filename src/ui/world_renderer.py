@@ -1,5 +1,6 @@
 from src.ui.building_renderer import BuildingRenderer
 from src.ui.deposit_renderer import DepositRenderer
+from src.ui.heat_renderer import HeatRenderer
 from src.ui.highlight_renderer import HighlightRenderer
 from src.ui.network_renderer import NetworkRenderer
 from src.ui.terrain_renderer import TerrainRenderer
@@ -15,8 +16,10 @@ class WorldRenderer:
         self.deposit_renderer = DepositRenderer(world)
         self.building_renderer = BuildingRenderer(world)
         self.network_renderer = NetworkRenderer(world, network)
+        self.heat_renderer = HeatRenderer(world)
         self.highlight_renderer = HighlightRenderer(world)
         self.show_grid = True
+        self.show_heat = False
 
     def draw(self, hover, selected, tool):
         zoom = self.camera.zoom
@@ -26,6 +29,8 @@ class WorldRenderer:
             if self.network_renderer.draw(zoom):
                 self.building_renderer.refresh_all()
             self.building_renderer.draw()
+            if self.show_heat:
+                self.heat_renderer.draw()
             self.network_renderer.draw_preview(tool, hover, zoom)
             if self.show_grid:
                 self.terrain_renderer.draw_grid(GRID_LINE_WIDTH / zoom)
@@ -34,3 +39,7 @@ class WorldRenderer:
     def toggle_grid(self):
         self.show_grid = not self.show_grid
         return self.show_grid
+
+    def toggle_heat(self):
+        self.show_heat = not self.show_heat
+        return self.show_heat

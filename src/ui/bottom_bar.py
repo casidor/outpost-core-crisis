@@ -20,20 +20,32 @@ def grid_text(show_grid):
     return f"Сітка: {'так' if show_grid else 'ні'}"
 
 
+def heat_text(show_heat):
+    return f"Тепло: {'так' if show_heat else 'ні'}"
+
+
 def bar_button(text, handler):
     return Button(text, handler, BAR_BUTTON_WIDTH, BAR_BUTTON_HEIGHT)
 
 
 class BottomBar:
-    def __init__(self, on_select, on_toggle_grid, on_menu, show_grid, network):
+    def __init__(
+        self, on_select, on_toggle_grid, on_toggle_heat, on_menu, show_grid, show_heat, network
+    ):
         self._on_toggle_grid = on_toggle_grid
+        self._on_toggle_heat = on_toggle_heat
         self.build_panel = BuildPanel(on_select)
         self.energy_panel = EnergyPanel(network)
 
         self.grid_button = Button(
             grid_text(show_grid), self._toggle_grid, VIEW_BUTTON_WIDTH, VIEW_BUTTON_HEIGHT
         )
-        self.view_panel = Panel([Label("Вигляд"), self.grid_button], space=8)
+        self.heat_button = Button(
+            heat_text(show_heat), self._toggle_heat, VIEW_BUTTON_WIDTH, VIEW_BUTTON_HEIGHT
+        )
+        self.view_panel = Panel(
+            [Label("Вигляд"), self.grid_button, self.heat_button], space=8
+        )
         self.view_panel.visible = False
 
         self._panels = {
@@ -98,10 +110,19 @@ class BottomBar:
     def _toggle_grid(self):
         self.grid_button.text = grid_text(self._on_toggle_grid())
 
+    def _toggle_heat(self):
+        self.heat_button.text = heat_text(self._on_toggle_heat())
+
     def set_selected(self, kind):
         self.build_panel.set_selected(kind)
 
     def set_enabled(self, enabled):
-        for button in (*self._section_buttons.values(), self.menu_button, self.grid_button):
+        buttons = (
+            *self._section_buttons.values(),
+            self.menu_button,
+            self.grid_button,
+            self.heat_button,
+        )
+        for button in buttons:
             button.disabled = not enabled
         self.build_panel.set_enabled(enabled)

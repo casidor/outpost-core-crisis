@@ -88,7 +88,8 @@ class Hud:
             amount = self.state.resources.get(kind, 0)
             label.set_text(f"{RESOURCE_NAMES[kind]}: {amount}")
         self.time.set_text(f"Час: {self.state.elapsed:.0f}")
-        self.threat.set_text(f"Загроза: {self.state.threat / MAX_THREAT:.0%}")
+        threat = self.state.threat / MAX_THREAT
+        self.threat.set_text(f"Загроза: {threat:.0%} (+{self.state.threat_rate:.2f}%/с)")
 
         message = MESSAGES.get(self.state.status, "")
         self.message.set_text(message)

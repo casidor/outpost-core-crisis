@@ -57,6 +57,14 @@ class Building(Damageable, GridEntity):
     def power_use(self):
         return self.spec.power_use if self.enabled else 0.0
 
+    @property
+    def heat(self):
+        if not self.enabled:
+            return 0.0
+        if self.spec.power_use > 0:
+            return self.spec.heat * self.power
+        return self.spec.heat
+
     def update(self, state, delta_time):
         pass
 
@@ -126,6 +134,7 @@ class BuildingSpec:
     color: tuple
     requires_deposit: bool = False
     max_hp: float = 100.0
+    heat: float = 0.0
     power_use: float = 0.0
     power_output: float = 0.0
     link_range: float = 0.0
@@ -179,6 +188,7 @@ BUILDING_TYPES = {
         color=(70, 130, 220),
         power_output=5.0,
         max_hp=300.0,
+        heat=2.0,
         link_range=8.0,
         supply_radius=5.0,
         description="Серце аванпосту: сховище, вузол мережі й резервне живлення.",
@@ -188,6 +198,7 @@ BUILDING_TYPES = {
         cost={"iron": 5},
         color=(120, 200, 255),
         max_hp=60.0,
+        heat=4.0,
         link_range=8.0,
         supply_radius=4.0,
         description="Передає енергію й ресурси: з'єднується з вузлами поруч і живить будівлі в радіусі.",
@@ -198,6 +209,7 @@ BUILDING_TYPES = {
         color=(230, 90, 40),
         power_output=10.0,
         max_hp=120.0,
+        heat=2.0,
         description="Відбирає енергію з електромагнітного поля планети.",
     ),
     "drill_1": DrillSpec(
@@ -206,6 +218,7 @@ BUILDING_TYPES = {
         color=(255, 140, 0),
         requires_deposit=True,
         power_use=2.0,
+        heat=3.0,
         rate=5,
         interval=1.0,
     ),
@@ -214,6 +227,7 @@ BUILDING_TYPES = {
         cost={"iron": 40, "crystal": 20},
         color=(180, 60, 220),
         max_hp=500.0,
+        heat=5.0,
     ),
 }
 
