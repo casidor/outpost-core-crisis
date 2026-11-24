@@ -1,10 +1,13 @@
+from src.world.observable import Observable
+
 MAX_THREAT = 100.0
 RESOURCE_NAMES = {"iron": "Залізо", "crystal": "Кристал"}
 START_RESOURCES = {"iron": 20, "crystal": 0}
 
 
-class GameState:
+class GameState(Observable):
     def __init__(self, world):
+        super().__init__()
         self.world = world
         self.resources = dict(START_RESOURCES)
         self.elapsed = 0.0

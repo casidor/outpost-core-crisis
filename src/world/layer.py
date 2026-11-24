@@ -1,12 +1,14 @@
 import math
 
+from src.world.observable import Observable
 
-class Layer:
+
+class Layer(Observable):
     def __init__(self, cols, rows, fill=None):
+        super().__init__()
         self.cols = cols
         self.rows = rows
         self._cells = [[fill] * cols for _ in range(rows)]
-        self._listeners = []
 
     def in_bounds(self, x, y):
         return 0 <= x < self.cols and 0 <= y < self.rows
@@ -32,13 +34,19 @@ class Layer:
                 if distance <= radius:
                     yield cx, cy, distance
 
-    def subscribe(self, callback):
-        self._listeners.append(callback)
-
     def notify(self, x, y):
-        value = self._cells[y][x]
-        for callback in self._listeners:
-            callback(x, y, value)
+        self.emit(x, y, self._cells[y][x])
+
+    def __getitem__(self, cell):
+        x, y = cell
+        return self.get(x, y)
+
+    def __contains__(self, cell):
+        x, y = cell
+        return self.in_bounds(x, y)
+
+    def __iter__(self):
+        return self.occupied()
 
     def occupied(self):
         for y in range(self.rows):
