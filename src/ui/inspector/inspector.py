@@ -15,8 +15,8 @@ SWATCH_SIZE = 24
 ACTION_WIDTH = 110
 ACTION_HEIGHT = 28
 TITLE_SIZE = FONT_SIZE + 2
-EMPTY_TITLE = "Порожньо"
 EMPTY_COLOR = arcade.color.TRANSPARENT_BLACK
+REFRESH_INTERVAL = 0.25
 
 
 class Inspector:
@@ -25,6 +25,9 @@ class Inspector:
         self.network = network
         self._commands = commands
         self._revision = None
+        self._refresh_left = 0.0
+        self._shown_lines = None
+        self._shown_actions = None
         self.cell = None
         self.tab = 0
 
@@ -92,7 +95,7 @@ class Inspector:
         tab = TABS[self.tab]
         value = tab.value(self.world, self.network, self.cell)
         if value is None:
-            self._show(EMPTY_TITLE, EMPTY_COLOR, [], [])
+            self._show(tab.empty, EMPTY_COLOR, [], [])
             return
         description = tab.describer(value).describe(value, self.world, self.cell)
         self._show(
@@ -102,17 +105,24 @@ class Inspector:
     def _show(self, title, color, lines, actions):
         self.title.set_text(title)
         self.swatch.with_background(color=color)
-        self.lines.clear()
-        for line in lines:
-            self.lines.add(Label(line))
-        self.actions.clear()
-        for text, command in actions:
-            handler = partial(self._commands[command], *self.cell)
-            self.actions.add(Button(text, handler, ACTION_WIDTH, ACTION_HEIGHT))
+        if lines != self._shown_lines:
+            self._shown_lines = lines
+            self.lines.clear()
+            for line in lines:
+                self.lines.add(Label(line))
+        actions = [(text, command, self.cell) for text, command in actions]
+        if actions != self._shown_actions:
+            self._shown_actions = actions
+            self.actions.clear()
+            for text, command, cell in actions:
+                handler = partial(self._commands[command], *cell)
+                self.actions.add(Button(text, handler, ACTION_WIDTH, ACTION_HEIGHT))
 
-    def update(self):
-        if self._revision != self.network.revision:
+    def update(self, delta_time):
+        self._refresh_left -= delta_time
+        if self._revision != self.network.revision or self._refresh_left <= 0:
             self._revision = self.network.revision
+            self._refresh_left = REFRESH_INTERVAL
             self.refresh()
 
     def set_enabled(self, enabled):

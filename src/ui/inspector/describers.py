@@ -4,8 +4,11 @@ from dataclasses import dataclass, field
 import arcade
 from arcade.types import Color
 
+from src.game.corrosion_system import DAMAGE_RATE, MATURE_INTENSITY
 from src.game.state import RESOURCE_NAMES
+from src.ui.corrosion_renderer import corrosion_color
 from src.ui.deposit_renderer import deposit_color
+from src.ui.heat_renderer import heat_color
 from src.ui.terrain_renderer import tile_color
 from src.world.buildings import Drill
 from src.world.terrain import TILE_TYPES, is_buildable
@@ -152,10 +155,44 @@ class NetworkDescriber(Describer):
         ]
 
 
+class CorrosionDescriber(Describer):
+    def title(self, intensity, /):
+        return "Корозія"
+
+    def color(self, intensity, /):
+        return corrosion_color(intensity)
+
+    def lines(self, intensity, world, cell, /):
+        lines = [f"Уражено: {intensity:.0%}"]
+        if intensity >= MATURE_INTENSITY:
+            lines.append("Дозріла: поширюється на сусідів")
+        else:
+            lines.append("Росте")
+        building = world.buildings[cell]
+        if building is not None:
+            lines.append(f"Шкода будівлі: {DAMAGE_RATE * intensity:.1f} HP/с")
+        return lines
+
+
+class HeatDescriber(Describer):
+    def title(self, heat, /):
+        return "Тепло"
+
+    def color(self, heat, /):
+        return heat_color(heat)
+
+    def lines(self, heat, world, cell, /):
+        if heat <= 0:
+            return ["Тут тихо"]
+        return [f"Рівень: {heat:.1f}", "Активні споруди притягують корозію"]
+
+
 TERRAIN_DESCRIBER = TerrainDescriber()
 DEPOSIT_DESCRIBER = DepositDescriber()
 BUILDING_DESCRIBER = BuildingDescriber()
 NETWORK_DESCRIBER = NetworkDescriber()
+CORROSION_DESCRIBER = CorrosionDescriber()
+HEAT_DESCRIBER = HeatDescriber()
 BUILDING_DESCRIBERS = {
     Drill: DrillDescriber(),
 }
@@ -175,6 +212,7 @@ class InspectorTab:
     layer: Callable
     describer: Callable
     auto: bool = True
+    empty: str = "Порожньо"
 
     def value(self, world, network, cell):
         return self.layer(world, network).get(*cell)
@@ -198,6 +236,21 @@ TABS = [
         "М",
         lambda world, network: network,
         lambda cell: NETWORK_DESCRIBER,
+        auto=False,
+    ),
+    InspectorTab(
+        "Корозія",
+        "К",
+        lambda world, network: world.corrosion,
+        lambda intensity: CORROSION_DESCRIBER,
+        auto=False,
+        empty="Чисто",
+    ),
+    InspectorTab(
+        "Тепло",
+        "Т",
+        lambda world, network: world.heat,
+        lambda heat: HEAT_DESCRIBER,
         auto=False,
     ),
 ]

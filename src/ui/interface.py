@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from arcade.gui import UIWidget
 
 from src.ui.bottom_bar import BottomBar
+from src.ui.hover_info import HoverInfo
 from src.ui.hud import Hud
 from src.ui.inspector.inspector import Inspector
 from src.ui.pause_menu import PauseMenu
@@ -46,6 +47,8 @@ class Interface:
         )
         self.pause_menu = PauseMenu(on_resume, on_save, on_menu)
         self.tooltip = Tooltip()
+        self.hover_info = HoverInfo()
+        self.world = state.world
         state.subscribe(self._on_game_event)
 
     def _on_game_event(self, event, *args):
@@ -60,6 +63,7 @@ class Interface:
             self.inspector.root,
             self.bottom_bar.root,
             self.pause_menu.root,
+            self.hover_info.root,
             self.tooltip.root,
         ]
 
@@ -88,11 +92,23 @@ class Interface:
                 return widget
         return None
 
-    def update(self, fps, delta_time):
+    def update(self, fps, delta_time, hover, mouse, show_heat):
+        self.hover_info.update(self._hover_lines(hover, show_heat), mouse)
         self.hud.update(fps, delta_time)
-        self.inspector.update()
+        self.inspector.update(delta_time)
         self.bottom_bar.update()
         self.tooltip.update(self._hovered_tooltip_button())
+
+    def _hover_lines(self, cell, show_heat):
+        if cell is None:
+            return []
+        world = self.world
+        lines = []
+        if show_heat:
+            lines.append(f"Тепло: {world.heat[cell]:.1f}")
+        if world.corrosion.infected(*cell):
+            lines.append(f"Корозія: {world.corrosion.intensity(*cell):.0%}")
+        return lines
 
     def notify(self, text):
         self.hud.notify(text)

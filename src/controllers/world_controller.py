@@ -14,6 +14,10 @@ class WorldController:
         else:
             self.hover = self.cell_at(*self._mouse)
 
+    @property
+    def mouse(self):
+        return self._mouse
+
     def mouse_move(self, x, y):
         self._mouse = (x, y)
 

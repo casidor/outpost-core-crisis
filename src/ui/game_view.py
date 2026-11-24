@@ -100,7 +100,13 @@ class GameView(UIView):
             self.open_menu()
 
     def on_update(self, delta_time):
-        self.interface.update(arcade.get_fps(), delta_time)
+        self.interface.update(
+            arcade.get_fps(),
+            delta_time,
+            self.controller.hover,
+            self.controller.mouse,
+            self.renderer.show_heat,
+        )
         self.renderer.update(delta_time)
         if not self.menu_open:
             self.game.update(delta_time)
