@@ -9,6 +9,13 @@ from src.ui.pause_menu import PauseMenu
 from src.ui.tooltip import Tooltip
 from src.ui.widgets import Blocker, Button
 
+EVENT_NOTICE_TIME = 5.0
+EVENT_TEXTS = {
+    "corrosion_started": lambda x, y: f"Віддалені спостерігачі помітили невідому речовину ({x}, {y})",
+    "corrosion_returned": lambda x, y: f"Невідома речовина з'явилась знову ({x}, {y})",
+    "building_destroyed": lambda building: f"Корозія знищила: {building}",
+}
+
 
 class Interface:
     def __init__(
@@ -39,6 +46,12 @@ class Interface:
         )
         self.pause_menu = PauseMenu(on_resume, on_save, on_menu)
         self.tooltip = Tooltip()
+        state.subscribe(self._on_game_event)
+
+    def _on_game_event(self, event, *args):
+        text = EVENT_TEXTS.get(event)
+        if text is not None:
+            self.hud.notify(text(*args), EVENT_NOTICE_TIME)
 
     @property
     def roots(self):

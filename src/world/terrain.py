@@ -8,6 +8,10 @@ TILE_BUILDABLE = {
     TILE_TYPES["ground"]: True,
     TILE_TYPES["rock"]: False,
 }
+TILE_PASSABLE = {
+    TILE_TYPES["ground"]: True,
+    TILE_TYPES["rock"]: False,
+}
 TILE_SYMBOLS = {
     TILE_TYPES["ground"]: ".",
     TILE_TYPES["rock"]: "#",
@@ -25,6 +29,10 @@ class TerrainLayer(Layer):
 
 def is_buildable(tile):
     return TILE_BUILDABLE.get(tile, False)
+
+
+def is_passable(tile):
+    return TILE_PASSABLE.get(tile, False)
 
 
 def build_terrain(cols, rows, rng):

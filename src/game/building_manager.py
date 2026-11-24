@@ -28,6 +28,8 @@ class BuildingManager:
             return False, "Тут не можна будувати"
         if world.buildings.get(x, y) is not None:
             return False, "Клітинка зайнята"
+        if world.corrosion.infected(x, y):
+            return False, "Клітинка заражена"
         if spec.requires_deposit:
             deposit = world.deposits.get(x, y)
             if deposit is None or deposit.depleted:

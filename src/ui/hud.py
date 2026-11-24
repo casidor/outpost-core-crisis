@@ -119,6 +119,6 @@ class Hud:
         for button in (self.pause_button, *self.speed_buttons.values()):
             button.disabled = not enabled
 
-    def notify(self, text):
+    def notify(self, text, duration=NOTICE_TIME):
         self.notice.set_text(text)
-        self._notice_left = NOTICE_TIME
+        self._notice_left = duration

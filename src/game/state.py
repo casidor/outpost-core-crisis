@@ -13,6 +13,8 @@ class GameState(Observable):
         self.elapsed = 0.0
         self.threat = 0.0
         self.threat_rate = 0.0
+        self.corrosion_started = False
+        self.corrosion_return_timer = 0.0
         self.status = "playing"
 
     @property

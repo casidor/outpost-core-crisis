@@ -1,4 +1,5 @@
 from src.ui.building_renderer import BuildingRenderer
+from src.ui.corrosion_renderer import CorrosionRenderer
 from src.ui.deposit_renderer import DepositRenderer
 from src.ui.heat_renderer import HeatRenderer
 from src.ui.highlight_renderer import HighlightRenderer
@@ -16,6 +17,7 @@ class WorldRenderer:
         self.deposit_renderer = DepositRenderer(world)
         self.building_renderer = BuildingRenderer(world)
         self.network_renderer = NetworkRenderer(world, network)
+        self.corrosion_renderer = CorrosionRenderer(world)
         self.heat_renderer = HeatRenderer(world)
         self.highlight_renderer = HighlightRenderer(world)
         self.show_grid = True
@@ -29,12 +31,16 @@ class WorldRenderer:
             if self.network_renderer.draw(zoom):
                 self.building_renderer.refresh_all()
             self.building_renderer.draw()
+            self.corrosion_renderer.draw()
             if self.show_heat:
                 self.heat_renderer.draw()
             self.network_renderer.draw_preview(tool, hover, zoom)
             if self.show_grid:
                 self.terrain_renderer.draw_grid(GRID_LINE_WIDTH / zoom)
             self.highlight_renderer.draw(hover, selected, HIGHLIGHT_LINE_WIDTH / zoom)
+
+    def update(self, delta_time):
+        self.corrosion_renderer.update(delta_time)
 
     def toggle_grid(self):
         self.show_grid = not self.show_grid

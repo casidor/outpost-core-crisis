@@ -1,5 +1,8 @@
+import random
+
 from src.game.building_manager import BuildingManager
 from src.game.clock import TICK, Clock
+from src.game.corrosion_system import CorrosionSystem
 from src.game.save import load_state
 from src.game.state import GameState
 from src.game.systems import BuildingSystem, HeatSystem, NetworkSystem, ThreatSystem
@@ -15,6 +18,7 @@ class Game:
         self.systems = [
             self.network,
             HeatSystem(state.world),
+            CorrosionSystem(state.world, self.builder, random.Random(state.world.seed)),
             BuildingSystem(),
             ThreatSystem(),
         ]
