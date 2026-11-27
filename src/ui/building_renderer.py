@@ -1,11 +1,17 @@
 import arcade
 
-from src.ui.layer_renderer import TILE_SIZE, SpriteLayerRenderer
+from src.ui import sprites
+from src.ui.layer_renderer import SpriteLayerRenderer
+from src.ui.sprite_layout import BODY_FRAMES, DRILL_HEAD_FRAMES
 
-INSET = 4
-BUILDING_SIZE = TILE_SIZE - 2 * INSET
 UNPOWERED_BRIGHTNESS = 0.4
 DISABLED_BRIGHTNESS = 0.2
+
+BODY_FPS = 6.0
+DRILL_HEAD_FPS = 12.0
+
+SPRITE_KINDS = {"drill_1": "drill"}
+DRILL = "drill"
 
 
 def brightness(building):
@@ -18,21 +24,86 @@ def brightness(building):
     return 1.0
 
 
-def building_color(building):
-    factor = brightness(building)
-    red, green, blue = building.spec.color
-    return arcade.types.Color(int(red * factor), int(green * factor), int(blue * factor))
+def activity(building):
+    if not building.enabled:
+        return 0.0
+    if getattr(building, "idle_reason", None) is not None:
+        return 0.0
+    if building.network is None and not building.is_node:
+        return 0.0
+    if building.spec.power_use > 0:
+        return building.power
+    return 1.0
+
+
+def sprite_kind(building):
+    return SPRITE_KINDS.get(building.kind, building.kind)
 
 
 class BuildingRenderer(SpriteLayerRenderer):
     def __init__(self, world):
+        self._heads = arcade.SpriteList()
+        self._head_by_cell = {}
+        self._clock = {}
         super().__init__(world, world.buildings)
 
     def create_sprite(self, x, y, building):
         center_x, center_y = self.cell_center(x, y)
-        return arcade.SpriteSolidColor(
-            BUILDING_SIZE, BUILDING_SIZE, center_x=center_x, center_y=center_y
-        )
+        return arcade.Sprite(center_x=center_x, center_y=center_y)
+
+    def on_cell_changed(self, x, y, building):
+        super().on_cell_changed(x, y, building)
+        if building is None:
+            self._clock.pop((x, y), None)
+            self._set_head(x, y, False)
+
+    def _set_head(self, x, y, wanted):
+        head = self._head_by_cell.get((x, y))
+        if wanted and head is None:
+            center_x, center_y = self.cell_center(x, y)
+            head = arcade.Sprite(
+                sprites.drill_head(0), center_x=center_x, center_y=center_y
+            )
+            self._heads.append(head)
+            self._head_by_cell[(x, y)] = head
+        elif not wanted and head is not None:
+            head.remove_from_sprite_lists()
+            del self._head_by_cell[(x, y)]
+        return head
 
     def update_sprite(self, sprite, building):
-        sprite.color = building_color(building)
+        x, y = self.cell_of(sprite)
+        kind = sprite_kind(building)
+        is_drill = kind == DRILL
+        frame = int(self._clock.get((x, y), 0.0))
+        if is_drill:
+            sprite.texture = sprites.building(DRILL, 0)
+        else:
+            sprite.texture = sprites.building(kind, frame % BODY_FRAMES)
+        factor = brightness(building)
+        tint = (int(255 * factor),) * 3
+        sprite.color = tint
+        head = self._set_head(x, y, is_drill)
+        if head is not None:
+            head.texture = sprites.drill_head(frame % DRILL_HEAD_FRAMES)
+            head.color = tint
+
+    def update(self, delta_time):
+        for (x, y), sprite in self._by_cell.items():
+            building = self._layer.get(x, y)
+            speed = activity(building)
+            if speed <= 0:
+                if self._clock.get((x, y)):
+                    self._clock[(x, y)] = 0.0
+                    self.update_sprite(sprite, building)
+                continue
+            fps = DRILL_HEAD_FPS if (x, y) in self._head_by_cell else BODY_FPS
+            before = int(self._clock.get((x, y), 0.0))
+            now = self._clock.get((x, y), 0.0) + delta_time * fps * speed
+            self._clock[(x, y)] = now % (BODY_FRAMES * DRILL_HEAD_FRAMES)
+            if int(now) != before:
+                self.update_sprite(sprite, building)
+
+    def draw(self):
+        super().draw()
+        self._heads.draw(pixelated=True)

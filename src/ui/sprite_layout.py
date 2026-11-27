@@ -1,0 +1,56 @@
+TILE_SIZE = 32
+
+SHEETS = {
+    "terrain": (6, 6),
+    "rocks": (48, 768),
+    "corrosion": (64, 2048),
+    "deposits": (6, 12),
+    "buildings": (8, 48),
+}
+
+GROUND_VARIANTS = 3
+ROCK_VARIANTS = 3
+CORROSION_STAGES = 4
+CORROSION_VARIANTS = 2
+ORE_VARIANTS = 3
+BODY_FRAMES = 4
+DRILL_HEAD_FRAMES = 8
+
+DEPOSIT_OFFSETS = {"iron": 0, "crystal": 6}
+BUILDING_ROWS = {
+    "command_center": 0,
+    "node": 1,
+    "geothermal": 2,
+    "megastructure": 3,
+    "drill": 4,
+}
+DRILL_HEAD_ROW = 5
+BUILDING_COLUMNS = SHEETS["buildings"][0]
+
+
+def ground_index(variant):
+    return variant
+
+
+def boulder_index(variant):
+    return GROUND_VARIANTS + variant
+
+
+def rock_index(mask, variant):
+    return mask * ROCK_VARIANTS + variant
+
+
+def corrosion_index(mask, stage, variant):
+    return (mask * CORROSION_STAGES + stage) * CORROSION_VARIANTS + variant
+
+
+def deposit_index(kind, variant, depleted):
+    return DEPOSIT_OFFSETS[kind] + (ORE_VARIANTS if depleted else 0) + variant
+
+
+def building_index(kind, frame):
+    return BUILDING_ROWS[kind] * BUILDING_COLUMNS + frame
+
+
+def drill_head_index(frame):
+    return DRILL_HEAD_ROW * BUILDING_COLUMNS + frame

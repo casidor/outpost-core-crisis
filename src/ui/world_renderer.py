@@ -40,6 +40,7 @@ class WorldRenderer:
             self.highlight_renderer.draw(hover, selected, HIGHLIGHT_LINE_WIDTH / zoom)
 
     def update(self, delta_time):
+        self.building_renderer.update(delta_time)
         self.corrosion_renderer.update(delta_time)
 
     def toggle_grid(self):

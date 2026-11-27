@@ -1,6 +1,8 @@
 import arcade
 
-from src.ui.layer_renderer import TILE_SIZE, SpriteLayerRenderer
+from src.ui import sprites
+from src.ui.layer_renderer import SpriteLayerRenderer
+from src.ui.sprite_layout import CORROSION_STAGES, CORROSION_VARIANTS
 
 CORROSION_COLOR = (110, 30, 140)
 MIN_ALPHA = 70
@@ -13,6 +15,10 @@ def corrosion_color(intensity):
     return arcade.types.Color(*CORROSION_COLOR, alpha)
 
 
+def corrosion_stage(intensity):
+    return max(0, min(CORROSION_STAGES - 1, int(intensity * CORROSION_STAGES)))
+
+
 class CorrosionRenderer(SpriteLayerRenderer):
     def __init__(self, world):
         super().__init__(world, world.corrosion)
@@ -20,12 +26,21 @@ class CorrosionRenderer(SpriteLayerRenderer):
 
     def create_sprite(self, x, y, intensity):
         center_x, center_y = self.cell_center(x, y)
-        return arcade.SpriteSolidColor(
-            TILE_SIZE, TILE_SIZE, center_x=center_x, center_y=center_y
-        )
+        return arcade.Sprite(center_x=center_x, center_y=center_y)
 
     def update_sprite(self, sprite, intensity):
-        sprite.color = corrosion_color(intensity)
+        x, y = self.cell_of(sprite)
+        mask = sprites.blob_mask(self._layer.infected, x, y)
+        stage = corrosion_stage(intensity)
+        variant = sprites.variant(x, y, CORROSION_VARIANTS)
+        sprite.texture = sprites.corrosion(mask, stage, variant)
+
+    def on_cell_changed(self, x, y, intensity):
+        super().on_cell_changed(x, y, intensity)
+        for dx, dy in sprites.NEIGHBOR_OFFSETS:
+            neighbor = self._by_cell.get((x + dx, y + dy))
+            if neighbor is not None:
+                self.update_sprite(neighbor, self._layer.get(x + dx, y + dy))
 
     def update(self, delta_time):
         self._refresh_left -= delta_time

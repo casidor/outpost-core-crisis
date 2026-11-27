@@ -1,6 +1,8 @@
 import arcade
 
-from src.ui.layer_renderer import TILE_SIZE, SpriteLayerRenderer
+from src.ui import sprites
+from src.ui.layer_renderer import SpriteLayerRenderer
+from src.ui.sprite_layout import ORE_VARIANTS
 
 ORE_COLORS = {
     "iron": arcade.color.GOLD,
@@ -8,7 +10,6 @@ ORE_COLORS = {
 }
 DEFAULT_ORE_COLOR = arcade.color.WHITE
 DEPLETED_COLOR = arcade.color.DARK_GRAY
-ORE_RADIUS = int(TILE_SIZE * 0.3)
 
 
 def deposit_color(deposit):
@@ -17,15 +18,22 @@ def deposit_color(deposit):
     return ORE_COLORS.get(deposit.kind, DEFAULT_ORE_COLOR)
 
 
+def deposit_texture(deposit, x, y):
+    return sprites.deposit(
+        deposit.kind, sprites.variant(x, y, ORE_VARIANTS), deposit.depleted
+    )
+
+
 class DepositRenderer(SpriteLayerRenderer):
     def __init__(self, world):
         super().__init__(world, world.deposits)
 
     def create_sprite(self, x, y, deposit):
         center_x, center_y = self.cell_center(x, y)
-        return arcade.SpriteCircle(
-            ORE_RADIUS, arcade.color.WHITE, center_x=center_x, center_y=center_y
+        return arcade.Sprite(
+            deposit_texture(deposit, x, y), center_x=center_x, center_y=center_y
         )
 
     def update_sprite(self, sprite, deposit):
-        sprite.color = deposit_color(deposit)
+        x, y = self.cell_of(sprite)
+        sprite.texture = deposit_texture(deposit, x, y)

@@ -13,6 +13,9 @@ class LayerRenderer:
     def cell_center(self, x, y):
         return x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2
 
+    def cell_of(self, sprite):
+        return int(sprite.center_x // TILE_SIZE), int(sprite.center_y // TILE_SIZE)
+
 
 class SpriteLayerRenderer(LayerRenderer):
     def __init__(self, world, layer):
@@ -48,4 +51,4 @@ class SpriteLayerRenderer(LayerRenderer):
         pass
 
     def draw(self):
-        self._sprites.draw()
+        self._sprites.draw(pixelated=True)
