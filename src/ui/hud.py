@@ -21,12 +21,14 @@ TIME_SPACE = 4
 
 
 class Hud:
-    def __init__(self, state, clock, network, on_restart, on_toggle_pause, on_set_speed):
+    def __init__(
+        self, state, clock, network, settings, on_restart, on_toggle_pause, on_set_speed
+    ):
         self.state = state
         self.clock = clock
         self.network = network
         self._energy_deficit = None
-        self.show_fps = False
+        self.settings = settings
 
         self.resource_labels = {kind: Label() for kind in RESOURCE_NAMES}
         self.energy = Label()
@@ -77,7 +79,8 @@ class Hud:
         )
 
     def toggle_fps(self):
-        self.show_fps = not self.show_fps
+        self.settings.show_fps = not self.settings.show_fps
+        self.settings.save()
 
     def update(self, fps, delta_time):
         if self._notice_left > 0:
@@ -95,7 +98,7 @@ class Hud:
         self.message.set_text(message)
         self.message_panel.visible = bool(message)
 
-        self.fps.set_text(f"FPS: {fps:.0f}" if self.show_fps else "")
+        self.fps.set_text(f"FPS: {fps:.0f}" if self.settings.show_fps else "")
         self._update_time_controls()
         self._update_energy()
 

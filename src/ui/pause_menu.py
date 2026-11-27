@@ -8,12 +8,13 @@ BUTTON_HEIGHT = 44
 
 
 class PauseMenu:
-    def __init__(self, on_resume, on_save, on_menu):
+    def __init__(self, on_resume, on_save, on_settings, on_menu):
         buttons = [
             Button(text, handler, BUTTON_WIDTH, BUTTON_HEIGHT)
             for text, handler in (
                 ("Продовжити", on_resume),
                 ("Зберегти", on_save),
+                ("Налаштування", on_settings),
                 ("В меню", on_menu),
             )
         ]

@@ -4,6 +4,7 @@ from arcade.gui import UIAnchorLayout, UIBoxLayout, UIView
 from src.game.game import Game
 from src.game.save import SAVE_PATH, SaveError
 from src.ui.game_view import GameView
+from src.ui.settings_menu import SettingsMenu
 from src.ui.theme import FONT_SIZE_BIG
 from src.ui.widgets import Button, Label
 
@@ -13,26 +14,48 @@ NOTICE_SIZE = 14
 
 
 class MenuView(UIView):
-    def __init__(self):
+    def __init__(self, settings, music):
         super().__init__()
+        self.settings = settings
+        self.music = music
         self.background_color = arcade.color.DARK_SLATE_GRAY
 
         self.notice = Label(color=arcade.color.ORANGE, size=NOTICE_SIZE)
-        box = UIBoxLayout(
+        self.box = UIBoxLayout(
             vertical=True,
             space_between=16,
             children=[
                 Label("Outpost: Core Crisis", size=FONT_SIZE_BIG),
                 Button("Нова гра", self.new_game, BUTTON_WIDTH, BUTTON_HEIGHT),
                 Button("Завантажити", self.load_game, BUTTON_WIDTH, BUTTON_HEIGHT),
+                Button("Налаштування", self.open_settings, BUTTON_WIDTH, BUTTON_HEIGHT),
                 Button("Вийти", arcade.exit, BUTTON_WIDTH, BUTTON_HEIGHT),
                 self.notice,
             ],
         )
 
+        self.settings_menu = SettingsMenu(
+            settings, music, self.close_settings
+        )
+
         root = UIAnchorLayout()
-        root.add(box, anchor_x="center", anchor_y="center")
+        root.add(self.box, anchor_x="center", anchor_y="center")
         self.add_widget(root)
+        self.add_widget(self.settings_menu.root)
+
+    def open_settings(self):
+        self.box.visible = False
+        self.settings_menu.visible = True
+
+    def close_settings(self):
+        self.settings_menu.visible = False
+        self.box.visible = True
+
+    def on_key_press(self, symbol, modifiers):
+        if symbol == arcade.key.ESCAPE and self.settings_menu.visible:
+            self.close_settings()
+            return True
+        return super().on_key_press(symbol, modifiers)
 
     def new_game(self):
         self.start(Game.new())
@@ -46,7 +69,7 @@ class MenuView(UIView):
         self.start(game)
 
     def start(self, game):
-        self.window.show_view(GameView(game, self.show_menu))
+        self.window.show_view(GameView(game, self.show_menu, self.settings, self.music))
 
     def show_menu(self):
-        self.window.show_view(MenuView())
+        self.window.show_view(MenuView(self.settings, self.music))

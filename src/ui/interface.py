@@ -7,6 +7,7 @@ from src.ui.hover_info import HoverInfo
 from src.ui.hud import Hud
 from src.ui.inspector.inspector import Inspector
 from src.ui.pause_menu import PauseMenu
+from src.ui.settings_menu import SettingsMenu
 from src.ui.tooltip import Tooltip
 from src.ui.widgets import Blocker, Button
 
@@ -38,14 +39,19 @@ class Interface:
         on_restart,
         on_toggle_pause,
         on_set_speed,
+        settings,
+        music,
     ):
-        self.hud = Hud(state, clock, network, on_restart, on_toggle_pause, on_set_speed)
+        self.hud = Hud(
+            state, clock, network, settings, on_restart, on_toggle_pause, on_set_speed
+        )
         commands = {"demolish": on_demolish, "toggle": on_toggle}
         self.inspector = Inspector(state.world, network, commands)
         self.bottom_bar = BottomBar(
             on_select, on_toggle_grid, on_toggle_heat, on_pause, show_grid, show_heat, network
         )
-        self.pause_menu = PauseMenu(on_resume, on_save, on_menu)
+        self.pause_menu = PauseMenu(on_resume, on_save, self.open_settings, on_menu)
+        self.settings_menu = SettingsMenu(settings, music, self.close_settings)
         self.tooltip = Tooltip()
         self.hover_info = HoverInfo()
         self.world = state.world
@@ -63,6 +69,7 @@ class Interface:
             self.inspector.root,
             self.bottom_bar.root,
             self.pause_menu.root,
+            self.settings_menu.root,
             self.hover_info.root,
             self.tooltip.root,
         ]
@@ -122,8 +129,21 @@ class Interface:
     def inspect(self, cell):
         self.inspector.inspect(cell)
 
+    @property
+    def settings_open(self):
+        return self.settings_menu.visible
+
+    def open_settings(self):
+        self.pause_menu.visible = False
+        self.settings_menu.visible = True
+
+    def close_settings(self):
+        self.settings_menu.visible = False
+        self.pause_menu.visible = True
+
     def show_pause(self, visible):
         self.pause_menu.visible = visible
+        self.settings_menu.visible = False
         self.bottom_bar.set_enabled(not visible)
         self.inspector.set_enabled(not visible)
         self.hud.set_enabled(not visible)

@@ -4,6 +4,8 @@
 
 import arcade
 
+from src.audio.music import Music
+from src.settings import Settings
 from src.ui.menu_view import MenuView
 from src.ui.theme import load_fonts
 
@@ -19,7 +21,10 @@ def main():
     window.set_minimum_size(MIN_WIDTH, MIN_HEIGHT)
     arcade.enable_timings()
     load_fonts()
-    window.show_view(MenuView())
+    settings = Settings.load()
+    music = Music(settings)
+    music.start()
+    window.show_view(MenuView(settings, music))
     arcade.run()
 
 

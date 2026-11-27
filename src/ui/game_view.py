@@ -16,12 +16,14 @@ from src.ui.world_renderer import WorldRenderer
 
 
 class GameView(UIView):
-    def __init__(self, game, on_menu):
+    def __init__(self, game, on_menu, settings, music):
         super().__init__()
         self.background_color = arcade.color.DARK_SLATE_GRAY
 
         self.game = game
         self.on_menu = on_menu
+        self.settings = settings
+        self.music = music
         self.menu_open = False
 
         self.camera = WorldCamera(game.state.world)
@@ -46,6 +48,8 @@ class GameView(UIView):
             on_restart=self.restart,
             on_toggle_pause=game.clock.toggle_pause,
             on_set_speed=game.clock.set_speed,
+            settings=settings,
+            music=music,
         )
         for root in self.interface.roots:
             self.add_widget(root)
@@ -53,6 +57,7 @@ class GameView(UIView):
 
         self.hotkeys = Hotkeys()
         self.hotkeys.bind(arcade.key.ESCAPE, self.escape)
+        self.hotkeys.bind(arcade.key.M, self.toggle_music)
         self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active)
         self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished)
         self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.active)
@@ -92,7 +97,9 @@ class GameView(UIView):
         return self.active() and not self.game.state.playing
 
     def escape(self):
-        if self.menu_open:
+        if self.interface.settings_open:
+            self.interface.close_settings()
+        elif self.menu_open:
             self.close_menu()
         elif self.controller.tool is not None:
             self.clear_tool()
@@ -164,9 +171,15 @@ class GameView(UIView):
         self.menu_open = False
         self.interface.show_pause(False)
 
+    def toggle_music(self):
+        enabled = self.music.toggle()
+        self.interface.notify(f"Музика: {'так' if enabled else 'ні'}")
+
     def save(self):
         save_game(self.game, SAVE_PATH)
         self.interface.notify("Збережено")
 
     def restart(self):
-        self.window.show_view(GameView(Game.new(), self.on_menu))
+        self.window.show_view(
+            GameView(Game.new(), self.on_menu, self.settings, self.music)
+        )

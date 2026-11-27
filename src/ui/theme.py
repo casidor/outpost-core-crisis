@@ -1,7 +1,7 @@
 from dataclasses import replace
 
 import arcade
-from arcade.gui import UIFlatButton
+from arcade.gui import UIFlatButton, UISlider
 from arcade.types import Color
 
 FONT_NAME = ("Tahoma", "Arial",)
@@ -28,6 +28,13 @@ def button_style():
     return {
         state: replace(style, font_name=FONT_NAME, font_size=FONT_SIZE)
         for state, style in UIFlatButton.DEFAULT_STYLE.items()
+    }
+
+
+def slider_style():
+    return {
+        state: replace(style, filled_track=ACCENT_COLOR, border=BORDER_COLOR)
+        for state, style in UISlider.DEFAULT_STYLE.items()
     }
 
 
