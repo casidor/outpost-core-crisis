@@ -17,9 +17,9 @@ class Game:
         self.network = NetworkSystem(state.world)
         self.systems = [
             self.network,
+            BuildingSystem(),
             HeatSystem(state.world),
             CorrosionSystem(state.world, self.builder, random.Random(state.world.seed)),
-            BuildingSystem(),
             ThreatSystem(),
         ]
 

@@ -46,23 +46,22 @@ class NetworkSystem(System):
 
     def update(self, state, delta_time):
         self.refresh()
+        changed = False
+        for network in self._networks:
+            before = (network.produced, network.consumed)
+            network.balance()
+            changed = changed or before != (network.produced, network.consumed)
+        if changed:
+            self.revision += 1
 
 
 class HeatSystem(System):
     def __init__(self, world):
         self.world = world
-        self._dirty = True
-        world.buildings.subscribe(self._on_buildings_changed)
-
-    def _on_buildings_changed(self, x, y, value):
-        self._dirty = True
 
     def update(self, state, delta_time):
-        if not self._dirty:
-            return
         buildings = [building for _, _, building in self.world.buildings.occupied()]
         self.world.heat.rebuild(buildings)
-        self._dirty = False
 
 
 class BuildingSystem(System):

@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from src.world.entity import Damageable, GridEntity
+from src.world.entity import Chargeable, Damageable, GridEntity
 from src.world.layer import Layer
 
 
@@ -94,9 +94,28 @@ class Drill(Building):
                 state.resources[kind] = state.resources.get(kind, 0) + taken
 
 
-class Megastructure(Building):
+class ChargeableBuilding(Chargeable, Building):
+    @property
+    def capacity(self):
+        return self.spec.capacity
+
+    @property
+    def power_use(self):
+        if self.full:
+            return 0.0
+        return super().power_use
+
     def update(self, state, delta_time):
-        state.status = "won"
+        if self.network is None or self.full:
+            return
+        self.charge += self.spec.power_use * self.power * delta_time
+
+
+class Megastructure(ChargeableBuilding):
+    def update(self, state, delta_time):
+        super().update(state, delta_time)
+        if self.full:
+            state.status = "won"
 
 
 @dataclass(frozen=True)
@@ -148,7 +167,12 @@ class GeneratorSpec(BuildingSpec):
 
 
 @dataclass(frozen=True)
-class MegaSpec(BuildingSpec):
+class ChargeableSpec(BuildingSpec):
+    capacity: float = 0.0
+
+
+@dataclass(frozen=True)
+class MegaSpec(ChargeableSpec):
     def create(self, kind, x, y):
         return Megastructure(self, kind, x, y)
 
@@ -200,6 +224,9 @@ BUILDING_TYPES = {
         color=(180, 60, 220),
         max_hp=500.0,
         heat=5.0,
+        power_use=20.0,
+        capacity=3000.0,
+        description="Синхронізується з ядром планети: потребує величезного заряду енергії.",
     ),
 }
 

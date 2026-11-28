@@ -28,3 +28,31 @@ class Damageable:
     def damage(self, amount):
         self.hp -= amount
         return self.destroyed
+
+
+class Chargeable:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._charge = 0.0
+
+    @property
+    def capacity(self):
+        raise NotImplementedError
+
+    @property
+    def charge(self):
+        return self._charge
+
+    @charge.setter
+    def charge(self, value):
+        self._charge = max(0.0, min(value, self.capacity))
+
+    @property
+    def full(self):
+        return self._charge >= self.capacity
+
+    def spend(self):
+        if not self.full:
+            return False
+        self.charge = 0.0
+        return True

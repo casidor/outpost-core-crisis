@@ -10,7 +10,7 @@ from src.ui.corrosion_renderer import corrosion_color
 from src.ui.deposit_renderer import deposit_color
 from src.ui.heat_renderer import heat_color
 from src.ui.terrain_renderer import tile_color
-from src.world.buildings import Drill
+from src.world.buildings import ChargeableBuilding, Drill
 from src.world.terrain import TILE_TYPES, is_buildable
 
 TERRAIN_NAMES = {
@@ -133,6 +133,16 @@ class DrillDescriber(BuildingDescriber):
         return lines
 
 
+class ChargeableDescriber(BuildingDescriber):
+    def lines(self, building, world, cell, /):
+        lines = super().lines(building, world, cell)
+        share = building.charge / building.capacity
+        lines.append(f"Заряд: {building.charge:.0f} / {building.capacity:.0f} ({share:.0%})")
+        if building.full:
+            lines.append("Заряджено")
+        return lines
+
+
 class NetworkDescriber(Describer):
     def title(self, cell, /):
         return "Мережа" if cell.network is not None else "Поза мережею"
@@ -198,6 +208,7 @@ CORROSION_DESCRIBER = CorrosionDescriber()
 HEAT_DESCRIBER = HeatDescriber()
 BUILDING_DESCRIBERS = {
     Drill: DrillDescriber(),
+    ChargeableBuilding: ChargeableDescriber(),
 }
 
 

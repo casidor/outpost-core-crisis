@@ -10,9 +10,7 @@ class HeatLayer(Layer):
         self.revision = 0
 
     def rebuild(self, buildings):
-        cells = self._cells
-        for row in cells:
-            row[:] = [0.0] * self.cols
+        cells = [[0.0] * self.cols for _ in range(self.rows)]
         total = 0.0
         for building in buildings:
             heat = building.heat
@@ -22,7 +20,9 @@ class HeatLayer(Layer):
             for x, y, distance in self.cells_around(building.x, building.y, HEAT_RADIUS):
                 cells[y][x] += heat * (1 - distance / (HEAT_RADIUS + 1))
         self.total = total
-        self.revision += 1
+        if cells != self._cells:
+            self._cells = cells
+            self.revision += 1
 
     def occupied(self):
         for y, row in enumerate(self._cells):
