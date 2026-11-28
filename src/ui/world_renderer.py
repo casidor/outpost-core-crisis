@@ -1,4 +1,5 @@
 from src.ui.building_renderer import BuildingRenderer
+from src.ui.core_renderer import CoreRenderer
 from src.ui.corrosion_renderer import CorrosionRenderer
 from src.ui.deposit_renderer import DepositRenderer
 from src.ui.heat_renderer import HeatRenderer
@@ -18,6 +19,7 @@ class WorldRenderer:
         self.building_renderer = BuildingRenderer(world)
         self.network_renderer = NetworkRenderer(world, network)
         self.corrosion_renderer = CorrosionRenderer(world)
+        self.core_renderer = CoreRenderer(world)
         self.heat_renderer = HeatRenderer(world)
         self.highlight_renderer = HighlightRenderer(world)
         self.show_grid = True
@@ -32,6 +34,7 @@ class WorldRenderer:
                 self.building_renderer.refresh_all()
             self.building_renderer.draw()
             self.corrosion_renderer.draw()
+            self.core_renderer.draw()
             if self.show_heat:
                 self.heat_renderer.draw()
             self.network_renderer.draw_preview(tool, hover, zoom)

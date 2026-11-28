@@ -13,8 +13,8 @@ from src.ui.widgets import Blocker, Button
 
 EVENT_NOTICE_TIME = 5.0
 EVENT_TEXTS = {
-    "corrosion_started": lambda x, y: f"Віддалені спостерігачі помітили невідому речовину ({x}, {y})",
-    "corrosion_returned": lambda x, y: f"Невідома речовина з'явилась знову ({x}, {y})",
+    "corrosion_started": lambda x, y: f"Віддалені спостерігачі помітили невідому речовину: формується ядро ({x}, {y})",
+    "corrosion_returned": lambda x, y: f"Сформувалося нове ядро корозії ({x}, {y})",
     "building_destroyed": lambda building: f"Корозія знищила: {building}",
 }
 

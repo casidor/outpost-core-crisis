@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 import arcade
 from arcade.types import Color
 
-from src.game.corrosion_system import DAMAGE_RATE, MATURE_INTENSITY
+from src.balance import Corrosion
 from src.game.state import RESOURCE_NAMES
 from src.ui.corrosion_renderer import corrosion_color
 from src.ui.deposit_renderer import deposit_color
@@ -164,13 +164,16 @@ class CorrosionDescriber(Describer):
 
     def lines(self, intensity, world, cell, /):
         lines = [f"Уражено: {intensity:.0%}"]
-        if intensity >= MATURE_INTENSITY:
-            lines.append("Дозріла: поширюється на сусідів")
-        else:
+        core = world.corrosion.core_at(*cell)
+        if core is not None:
+            lines.append(f"Ядро корозії: {core.hp:.0f}/{core.max_hp:.0f} HP")
+        elif world.corrosion.head_at(*cell):
+            lines.append("Голова щупальця: рухається до найактивнішої споруди")
+        elif intensity < 1.0:
             lines.append("Росте")
         building = world.buildings[cell]
         if building is not None:
-            lines.append(f"Шкода будівлі: {DAMAGE_RATE * intensity:.1f} HP/с")
+            lines.append(f"Шкода будівлі: {Corrosion.DAMAGE_RATE * intensity:.1f} HP/с")
         return lines
 
 

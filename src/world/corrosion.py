@@ -1,13 +1,35 @@
+from src.balance import Corrosion
+from src.world.entity import Damageable, GridEntity
 from src.world.layer import Layer
 
 START_INTENSITY = 0.1
 MAX_INTENSITY = 1.0
 
 
+class CorrosionCore(Damageable, GridEntity):
+    def __init__(self, x, y):
+        super().__init__(x=x, y=y, max_hp=Corrosion.CORE_HP)
+        self.tentacles = []
+
+    def __str__(self):
+        return f"Ядро корозії ({self.x}, {self.y})"
+
+
+class Tentacle:
+    def __init__(self, core):
+        self.core = core
+        self.head = (core.x, core.y)
+        self.cells = set()
+        self.target = None
+        self.travelled = 0.0
+        self.step_timer = 0.0
+
+
 class CorrosionLayer(Layer):
     def __init__(self, cols, rows):
         super().__init__(cols, rows)
         self._infected = set()
+        self.cores = []
 
     def _store(self, x, y, value):
         super()._store(x, y, value)
@@ -29,6 +51,21 @@ class CorrosionLayer(Layer):
 
     def grow(self, x, y, amount):
         self._cells[y][x] = min(MAX_INTENSITY, self._cells[y][x] + amount)
+
+    def add_core(self, core):
+        self.cores.append(core)
+        self.set(core.x, core.y, MAX_INTENSITY)
+
+    def core_at(self, x, y):
+        for core in self.cores:
+            if (core.x, core.y) == (x, y):
+                return core
+        return None
+
+    def head_at(self, x, y):
+        return any(
+            tentacle.head == (x, y) for core in self.cores for tentacle in core.tentacles
+        )
 
     def clean(self, x, y):
         if self.infected(x, y):
