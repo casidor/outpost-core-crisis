@@ -1,16 +1,20 @@
 import arcade
 
 from src.game.network import distance
-from src.ui.layer_renderer import TILE_SIZE, LayerRenderer
+from src.ui.area import Area, cells_in_radius
+from src.ui.layer_renderer import LayerRenderer
 from src.world.buildings import BUILDING_TYPES
 
 LINK_COLOR = arcade.types.Color(120, 220, 255, 220)
 CONNECTION_COLOR = arcade.types.Color(120, 220, 255, 90)
 PREVIEW_LINE_COLOR = arcade.types.Color(255, 255, 255, 140)
-LINK_AREA_FILL = arcade.types.Color(255, 255, 255, 25)
 LINK_AREA_EDGE = arcade.types.Color(255, 255, 255, 140)
 SUPPLY_AREA_FILL = arcade.types.Color(120, 220, 255, 30)
 SUPPLY_AREA_EDGE = arcade.types.Color(120, 220, 255, 130)
+COVERED_FILL = arcade.types.Color(120, 220, 255, 18)
+COVERED_EDGE = arcade.types.Color(120, 220, 255, 60)
+NEW_SUPPLY_FILL = arcade.types.Color(120, 220, 255, 60)
+NEW_SUPPLY_EDGE = arcade.types.Color(120, 220, 255, 170)
 LINK_WIDTH = 2.0
 CONNECTION_WIDTH = 1.0
 EDGE_WIDTH = 1.5
@@ -23,31 +27,6 @@ class _Preview:
         self.y = y
 
 
-def cells_in_radius(world, center_x, center_y, radius):
-    reach = int(radius)
-    for dy in range(-reach, reach + 1):
-        for dx in range(-reach, reach + 1):
-            x, y = center_x + dx, center_y + dy
-            if dx * dx + dy * dy <= radius * radius and world.in_bounds(x, y):
-                yield x, y
-
-
-def outline_points(cells):
-    points = []
-    for x, y in cells:
-        left, bottom = x * TILE_SIZE, y * TILE_SIZE
-        right, top = left + TILE_SIZE, bottom + TILE_SIZE
-        if (x - 1, y) not in cells:
-            points += [(left, bottom), (left, top)]
-        if (x + 1, y) not in cells:
-            points += [(right, bottom), (right, top)]
-        if (x, y - 1) not in cells:
-            points += [(left, bottom), (right, bottom)]
-        if (x, y + 1) not in cells:
-            points += [(left, top), (right, top)]
-    return points
-
-
 class NetworkRenderer(LayerRenderer):
     def __init__(self, world, network):
         super().__init__(world)
@@ -57,9 +36,9 @@ class NetworkRenderer(LayerRenderer):
         self._connections = []
         self._nodes = []
         self._area_key = None
-        self._area_fill = arcade.SpriteList()
-        self._area_edge = []
-        self._area_edge_color = SUPPLY_AREA_EDGE
+        self._coverage = Area()
+        self._new_supply = Area(NEW_SUPPLY_FILL, NEW_SUPPLY_EDGE)
+        self._link_area = Area(edge=LINK_AREA_EDGE)
 
     def _sync(self):
         networks = self.network.networks
@@ -96,33 +75,27 @@ class NetworkRenderer(LayerRenderer):
         key = (self._revision, tool, cell) if is_node else (self._revision, "supply")
         if key != self._area_key:
             self._area_key = key
-            if is_node:
-                cells = set(cells_in_radius(self.world, *cell, spec.link_range))
-                self._build_area(cells, LINK_AREA_FILL, LINK_AREA_EDGE)
-            else:
-                cells = set()
-                for node in self._nodes:
-                    cells.update(
-                        cells_in_radius(self.world, node.x, node.y, node.spec.supply_radius)
-                    )
-                self._build_area(cells, SUPPLY_AREA_FILL, SUPPLY_AREA_EDGE)
-        self._area_fill.draw()
-        if self._area_edge:
-            arcade.draw_lines(self._area_edge, self._area_edge_color, EDGE_WIDTH / zoom)
+            self._build_preview(spec, cell, is_node)
+        line_width = EDGE_WIDTH / zoom
+        self._coverage.draw(line_width)
         if is_node:
+            self._new_supply.draw(line_width)
+            self._link_area.draw(line_width)
             self._draw_future_links(spec, cell, zoom)
 
-    def _build_area(self, cells, fill, edge):
-        self._area_fill = arcade.SpriteList()
-        for x, y in cells:
-            center_x, center_y = self.cell_center(x, y)
-            self._area_fill.append(
-                arcade.SpriteSolidColor(
-                    TILE_SIZE, TILE_SIZE, center_x=center_x, center_y=center_y, color=fill
-                )
+    def _build_preview(self, spec, cell, is_node):
+        covered = set()
+        for node in self._nodes:
+            covered.update(
+                cells_in_radius(self.world, node.x, node.y, node.spec.supply_radius)
             )
-        self._area_edge = outline_points(cells)
-        self._area_edge_color = edge
+        if not is_node:
+            self._coverage.build(covered, SUPPLY_AREA_FILL, SUPPLY_AREA_EDGE)
+            return
+        self._coverage.build(covered, COVERED_FILL, COVERED_EDGE)
+        supply = set(cells_in_radius(self.world, *cell, spec.supply_radius))
+        self._new_supply.build(supply - covered)
+        self._link_area.build(cells_in_radius(self.world, *cell, spec.link_range))
 
     def _draw_future_links(self, spec, cell, zoom):
         preview = _Preview(spec, *cell)

@@ -1,25 +1,28 @@
 import arcade
 from arcade.types import Color
 
+from src.ui.area import Area, cells_in_radius
 from src.ui.layer_renderer import TILE_SIZE, LayerRenderer
 
-RANGE_COLOR = Color(240, 80, 160, 170)
-ZONE_COLOR = Color(240, 80, 160, 70)
-BLOCKED_COLOR = Color(220, 40, 40, 70)
+RANGE_EDGE = Color(240, 80, 160, 170)
+ZONE_FILL = Color(240, 80, 160, 70)
+ZONE_EDGE = Color(255, 150, 220, 200)
+BLOCKED_FILL = Color(220, 40, 40, 70)
+BLOCKED_EDGE = Color(255, 90, 90, 200)
 RING_COLOR = (255, 150, 220)
 RING_TIME = 0.5
 RING_WIDTH = 3.0
 RING_START = 0.3
 
 
-def radius_pixels(cells):
-    return (cells + 0.5) * TILE_SIZE
-
-
 class AimRenderer(LayerRenderer):
     def __init__(self, world):
         super().__init__(world)
         self._rings = []
+        self._range = Area(edge=RANGE_EDGE)
+        self._zone = Area(ZONE_FILL, ZONE_EDGE)
+        self._key = None
+        self._range_for = None
 
     def add_ring(self, x, y, radius):
         self._rings.append([x, y, radius, 0.0])
@@ -35,7 +38,7 @@ class AimRenderer(LayerRenderer):
         for x, y, radius, age in self._rings:
             progress = age / RING_TIME
             center_x, center_y = self.cell_center(x, y)
-            size = radius_pixels(radius) * (RING_START + (1 - RING_START) * progress)
+            size = (radius + 0.5) * TILE_SIZE * (RING_START + (1 - RING_START) * progress)
             color = Color(*RING_COLOR, int(255 * (1 - progress)))
             arcade.draw_circle_outline(center_x, center_y, size, color, RING_WIDTH)
 
@@ -43,13 +46,24 @@ class AimRenderer(LayerRenderer):
         emitter = self.world.buildings.get(*aiming)
         if emitter is None or not emitter.fires_pulse:
             return
-        spec = emitter.spec
-        center_x, center_y = self.cell_center(*aiming)
-        arcade.draw_circle_outline(
-            center_x, center_y, radius_pixels(spec.fire_range), RANGE_COLOR, line_width
-        )
-        if hover is None:
+        self._sync(emitter, aiming, hover)
+        self._range.draw(line_width)
+        if hover is not None:
+            self._zone.draw(line_width)
+
+    def _sync(self, emitter, aiming, hover):
+        key = (aiming, hover)
+        if key == self._key:
             return
-        hover_x, hover_y = self.cell_center(*hover)
-        color = ZONE_COLOR if emitter.in_range(*hover) else BLOCKED_COLOR
-        arcade.draw_circle_filled(hover_x, hover_y, radius_pixels(spec.radius), color)
+        self._key = key
+        if aiming != self._range_for:
+            self._range_for = aiming
+            self._range.build(cells_in_radius(self.world, *aiming, emitter.spec.fire_range))
+        if hover is None:
+            self._zone.clear()
+            return
+        cells = cells_in_radius(self.world, *hover, emitter.spec.radius)
+        if emitter.in_range(*hover):
+            self._zone.build(cells, ZONE_FILL, ZONE_EDGE)
+        else:
+            self._zone.build(cells, BLOCKED_FILL, BLOCKED_EDGE)
