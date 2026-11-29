@@ -2,7 +2,7 @@ import random
 
 from src.game.building_manager import BuildingManager
 from src.game.clock import TICK, Clock
-from src.game.corrosion_system import CorrosionSystem
+from src.game.corrosion import CorrosionSystem
 from src.game.save import load_state
 from src.game.state import GameState
 from src.game.systems import BuildingSystem, HeatSystem, NetworkSystem, ThreatSystem

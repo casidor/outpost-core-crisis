@@ -1,0 +1,66 @@
+import math
+
+from src.balance import Corrosion
+from src.game.corrosion.pathing import PathPlanner
+from src.game.corrosion.spawner import CoreSpawner
+from src.game.corrosion.tentacles import TentacleMover
+from src.game.state import MAX_THREAT
+from src.game.systems import System
+from src.world.corrosion import CorrosionCore, Tentacle
+
+
+class CorrosionSystem(System):
+    def __init__(self, world, builder, rng):
+        self.world = world
+        self.builder = builder
+        self.planner = PathPlanner(world, rng)
+        self.mover = TentacleMover(world, self.planner)
+        self.spawner = CoreSpawner(world, rng, self.spawn_core)
+
+    def update(self, state, delta_time):
+        self.spawner.update(state, delta_time)
+        if not self.world.corrosion.cores:
+            return
+        aggression = Corrosion.BASE_AGGRESSION + state.threat / MAX_THREAT
+        tentacles = list(self._tentacles())
+        self.planner.update(tentacles, delta_time)
+        self.mover.advance(tentacles, aggression * delta_time)
+        self._grow(aggression * delta_time)
+        self._damage(state, delta_time)
+
+    def spawn_core(self, x, y):
+        core = CorrosionCore(x, y)
+        core.tentacles.append(Tentacle(core))
+        self.world.corrosion.add_core(core)
+        self.planner.invalidate()
+        return core
+
+    def apply_pulse(self, x, y, radius, strength, core_damage):
+        corrosion = self.world.corrosion
+        for cell_x, cell_y, _ in corrosion.cells_around(x, y, radius):
+            if corrosion.core_at(cell_x, cell_y) is None:
+                corrosion.weaken(cell_x, cell_y, strength)
+        for core in corrosion.cores:
+            if math.dist((core.x, core.y), (x, y)) <= radius:
+                core.damage(core_damage)
+
+    def _tentacles(self):
+        for core in self.world.corrosion.cores:
+            yield from core.tentacles
+
+    def _grow(self, step):
+        corrosion = self.world.corrosion
+        for x, y, _ in corrosion:
+            corrosion.grow(x, y, Corrosion.GROWTH_RATE * step)
+
+    def _damage(self, state, delta_time):
+        buildings = self.world.buildings
+        for x, y, intensity in self.world.corrosion:
+            building = buildings[x, y]
+            if building is None:
+                continue
+            if building.damage(Corrosion.DAMAGE_RATE * intensity * delta_time):
+                self.builder.destroy(x, y)
+                state.emit("building_destroyed", building)
+                if not state.playing:
+                    return
