@@ -4,11 +4,14 @@ class WorldController:
         self.camera = camera
         self._blocks = blocks
         self.tool = None
+        self.aiming = None
         self.selected_cell = None
         self.hover = None
         self._mouse = None
 
     def update(self):
+        if self.aiming is not None and not self._emitter_exists(self.aiming):
+            self.aiming = None
         if self._mouse is None or self._blocks(*self._mouse):
             self.hover = None
         else:
@@ -25,6 +28,11 @@ class WorldController:
         cell = self.cell_at(x, y)
         if cell is None:
             return ""
+        if self.aiming is not None:
+            ok, reason = self.game.fire_pulse(self.aiming, cell)
+            if ok:
+                self.aiming = None
+            return reason
         if self.tool is None:
             self.selected_cell = cell
             return ""
@@ -37,9 +45,23 @@ class WorldController:
             return x, y
         return None
 
+    @property
+    def busy(self):
+        return self.tool is not None or self.aiming is not None
+
     def select_tool(self, kind):
+        self.aiming = None
         self.tool = None if self.tool == kind else kind
         return self.tool
 
+    def start_aim(self, cell):
+        self.tool = None
+        self.aiming = cell
+
     def clear_tool(self):
         self.tool = None
+        self.aiming = None
+
+    def _emitter_exists(self, cell):
+        building = self.game.state.world.buildings.get(*cell)
+        return building is not None and building.fires_pulse

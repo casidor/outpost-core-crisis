@@ -11,6 +11,7 @@ from src.world.buildings import BUILDING_TYPES
 CATEGORIES = {
     "Видобуток": ["drill_1"],
     "Енергія": ["node", "geothermal"],
+    "Захист": ["pulse"],
     "Ендгейм": ["megastructure"],
 }
 CATEGORY_WIDTH = 120

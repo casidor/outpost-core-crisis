@@ -10,7 +10,7 @@ from src.ui.corrosion_renderer import corrosion_color
 from src.ui.deposit_renderer import deposit_color
 from src.ui.heat_renderer import heat_color
 from src.ui.terrain_renderer import tile_color
-from src.world.buildings import ChargeableBuilding, Drill
+from src.world.buildings import ChargeableBuilding, Drill, PulseEmitter
 from src.world.terrain import TILE_TYPES, is_buildable
 
 TERRAIN_NAMES = {
@@ -143,6 +143,17 @@ class ChargeableDescriber(BuildingDescriber):
         return lines
 
 
+class PulseDescriber(ChargeableDescriber):
+    def lines(self, emitter, world, cell, /):
+        spec = emitter.spec
+        lines = super().lines(emitter, world, cell)
+        lines.append(f"Дальність: {spec.fire_range:g}, зона: {spec.radius}")
+        return lines
+
+    def actions(self, emitter, world, cell, /):
+        return [("Імпульс", "aim"), *super().actions(emitter, world, cell)]
+
+
 class NetworkDescriber(Describer):
     def title(self, cell, /):
         return "Мережа" if cell.network is not None else "Поза мережею"
@@ -209,6 +220,7 @@ HEAT_DESCRIBER = HeatDescriber()
 BUILDING_DESCRIBERS = {
     Drill: DrillDescriber(),
     ChargeableBuilding: ChargeableDescriber(),
+    PulseEmitter: PulseDescriber(),
 }
 
 

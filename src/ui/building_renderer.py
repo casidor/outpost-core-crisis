@@ -10,7 +10,9 @@ DISABLED_BRIGHTNESS = 0.2
 BODY_FPS = 6.0
 DRILL_HEAD_FPS = 12.0
 
-SPRITE_KINDS = {"drill_1": "drill"}
+SPRITE_KINDS = {"drill_1": "drill", "pulse": "node"}
+SPRITE_TINTS = {"pulse": (255, 140, 210)}
+WHITE = (255, 255, 255)
 DRILL = "drill"
 
 
@@ -81,7 +83,8 @@ class BuildingRenderer(SpriteLayerRenderer):
         else:
             sprite.texture = sprites.building(kind, frame % BODY_FRAMES)
         factor = brightness(building)
-        tint = (int(255 * factor),) * 3
+        base = SPRITE_TINTS.get(building.kind, WHITE)
+        tint = tuple(int(channel * factor) for channel in base)
         sprite.color = tint
         head = self._set_head(x, y, is_drill)
         if head is not None:

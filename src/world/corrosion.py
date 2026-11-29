@@ -52,6 +52,12 @@ class CorrosionLayer(Layer):
     def grow(self, x, y, amount):
         self._cells[y][x] = min(MAX_INTENSITY, self._cells[y][x] + amount)
 
+    def weaken(self, x, y, amount):
+        if not self.infected(x, y):
+            return
+        value = self._cells[y][x] - amount
+        self.set(x, y, None if value <= 0 else value)
+
     def add_core(self, core):
         self.cores.append(core)
         self.set(core.x, core.y, MAX_INTENSITY)

@@ -30,6 +30,7 @@ class Interface:
         on_select,
         on_demolish,
         on_toggle,
+        on_aim,
         on_toggle_grid,
         on_toggle_heat,
         on_pause,
@@ -45,7 +46,7 @@ class Interface:
         self.hud = Hud(
             state, clock, network, settings, on_restart, on_toggle_pause, on_set_speed
         )
-        commands = {"demolish": on_demolish, "toggle": on_toggle}
+        commands = {"demolish": on_demolish, "toggle": on_toggle, "aim": on_aim}
         self.inspector = Inspector(state.world, network, commands)
         self.bottom_bar = BottomBar(
             on_select, on_toggle_grid, on_toggle_heat, on_pause, show_grid, show_heat, network

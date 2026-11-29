@@ -39,6 +39,7 @@ class GameView(UIView):
             on_select=self.select_tool,
             on_demolish=self.demolish,
             on_toggle=self.toggle,
+            on_aim=self.aim,
             on_toggle_grid=self.renderer.toggle_grid,
             on_toggle_heat=self.renderer.toggle_heat,
             on_pause=self.open_menu,
@@ -54,6 +55,7 @@ class GameView(UIView):
         for root in self.interface.roots:
             self.add_widget(root)
         self.controller = WorldController(game, self.camera, self.interface.blocks)
+        game.state.subscribe(self._on_game_event)
 
         self.hotkeys = Hotkeys()
         self.hotkeys.bind(arcade.key.ESCAPE, self.escape)
@@ -76,8 +78,9 @@ class GameView(UIView):
 
     def on_draw(self):
         self.clear()
+        controller = self.controller
         self.renderer.draw(
-            self.controller.hover, self.controller.selected_cell, self.controller.tool
+            controller.hover, controller.selected_cell, controller.tool, controller.aiming
         )
         self.ui.draw()
 
@@ -101,7 +104,7 @@ class GameView(UIView):
             self.interface.close_settings()
         elif self.menu_open:
             self.close_menu()
-        elif self.controller.tool is not None:
+        elif self.controller.busy:
             self.clear_tool()
         else:
             self.open_menu()
@@ -156,6 +159,18 @@ class GameView(UIView):
         ok, reason = self.game.toggle(x, y)
         if not ok:
             self.interface.notify(reason)
+
+    def aim(self, x, y):
+        ok, reason = self.game.check_pulse((x, y))
+        if not ok:
+            self.interface.notify(reason)
+            return
+        self.controller.start_aim((x, y))
+        self.interface.set_selected(None)
+
+    def _on_game_event(self, event, *args):
+        if event == "pulse_fired":
+            self.renderer.aim_renderer.add_ring(*args)
 
     def clear_tool(self):
         self.controller.clear_tool()

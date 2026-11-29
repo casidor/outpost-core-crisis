@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 
 from src.world.entity import Chargeable, Damageable, GridEntity
@@ -7,6 +8,7 @@ from src.world.layer import Layer
 class Building(Damageable, GridEntity):
     is_node = False
     is_storage = False
+    fires_pulse = False
     removable = True
     switchable = True
 
@@ -111,6 +113,13 @@ class ChargeableBuilding(Chargeable, Building):
         self.charge += self.spec.power_use * self.power * delta_time
 
 
+class PulseEmitter(ChargeableBuilding):
+    fires_pulse = True
+
+    def in_range(self, x, y):
+        return math.dist((self.x, self.y), (x, y)) <= self.spec.fire_range
+
+
 class Megastructure(ChargeableBuilding):
     def update(self, state, delta_time):
         super().update(state, delta_time)
@@ -172,6 +181,17 @@ class ChargeableSpec(BuildingSpec):
 
 
 @dataclass(frozen=True)
+class PulseSpec(ChargeableSpec):
+    fire_range: float = 12.0
+    radius: int = 3
+    strength: float = 0.8
+    core_damage: float = 150.0
+
+    def create(self, kind, x, y):
+        return PulseEmitter(self, kind, x, y)
+
+
+@dataclass(frozen=True)
 class MegaSpec(ChargeableSpec):
     def create(self, kind, x, y):
         return Megastructure(self, kind, x, y)
@@ -217,6 +237,20 @@ BUILDING_TYPES = {
         heat=3.0,
         rate=5,
         interval=1.0,
+    ),
+    "pulse": PulseSpec(
+        name="Імпульсна установка",
+        cost={"iron": 30, "crystal": 10},
+        color=(240, 80, 160),
+        max_hp=100.0,
+        heat=4.0,
+        power_use=10.0,
+        capacity=600.0,
+        fire_range=12.0,
+        radius=3,
+        strength=0.8,
+        core_damage=150.0,
+        description="Накопичує енергію і випускає імпульс у вибрану зону: випалює корозію та ранить ядро.",
     ),
     "megastructure": MegaSpec(
         name="Мегаструктура",

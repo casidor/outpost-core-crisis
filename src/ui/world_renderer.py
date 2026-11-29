@@ -1,3 +1,4 @@
+from src.ui.aim_renderer import AimRenderer
 from src.ui.building_renderer import BuildingRenderer
 from src.ui.core_renderer import CoreRenderer
 from src.ui.corrosion_renderer import CorrosionRenderer
@@ -22,10 +23,11 @@ class WorldRenderer:
         self.core_renderer = CoreRenderer(world)
         self.heat_renderer = HeatRenderer(world)
         self.highlight_renderer = HighlightRenderer(world)
+        self.aim_renderer = AimRenderer(world)
         self.show_grid = True
         self.show_heat = False
 
-    def draw(self, hover, selected, tool):
+    def draw(self, hover, selected, tool, aiming):
         zoom = self.camera.zoom
         with self.camera.activate():
             self.terrain_renderer.draw()
@@ -41,10 +43,12 @@ class WorldRenderer:
             if self.show_grid:
                 self.terrain_renderer.draw_grid(GRID_LINE_WIDTH / zoom)
             self.highlight_renderer.draw(hover, selected, HIGHLIGHT_LINE_WIDTH / zoom)
+            self.aim_renderer.draw(aiming, hover, HIGHLIGHT_LINE_WIDTH / zoom)
 
     def update(self, delta_time):
         self.building_renderer.update(delta_time)
         self.corrosion_renderer.update(delta_time)
+        self.aim_renderer.update(delta_time)
 
     def toggle_grid(self):
         self.show_grid = not self.show_grid

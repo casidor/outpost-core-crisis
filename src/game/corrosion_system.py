@@ -40,6 +40,15 @@ class CorrosionSystem(System):
         self._heat_revision = None
         return core
 
+    def apply_pulse(self, x, y, radius, strength, core_damage):
+        corrosion = self.world.corrosion
+        for cell_x, cell_y, _ in corrosion.cells_around(x, y, radius):
+            if corrosion.core_at(cell_x, cell_y) is None:
+                corrosion.weaken(cell_x, cell_y, strength)
+        for core in corrosion.cores:
+            if math.dist((core.x, core.y), (x, y)) <= radius:
+                core.damage(core_damage)
+
     def _try_start(self, state, delta_time):
         if self.world.corrosion.cores:
             return
