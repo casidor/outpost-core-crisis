@@ -3,7 +3,7 @@ from functools import partial
 from arcade.gui import UIBoxLayout
 from arcade.types import Color
 
-from src.game.state import RESOURCE_NAMES
+from src.ui.names import RESOURCE_NAMES
 from src.ui.theme import ICON_SIZE, tinted_style
 from src.ui.widgets import Button, Label, Panel
 from src.world.buildings import BUILDING_TYPES

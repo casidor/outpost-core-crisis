@@ -5,7 +5,7 @@ import arcade
 from arcade.types import Color
 
 from src.balance import Corrosion
-from src.game.state import RESOURCE_NAMES
+from src.ui.names import RESOURCE_NAMES
 from src.ui.corrosion_renderer import corrosion_color
 from src.ui.deposit_renderer import deposit_color
 from src.ui.heat_renderer import heat_color

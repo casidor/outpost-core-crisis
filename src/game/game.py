@@ -4,15 +4,10 @@ from src.game.building_manager import BuildingManager
 from src.game.clock import TICK, Clock
 from src.game.corrosion import CorrosionSystem
 from src.game.defense_manager import DefenseManager
+from src.game.network import NetworkSystem
 from src.game.save import load_state
 from src.game.state import GameState
-from src.game.systems import (
-    BuildingSystem,
-    HeatSystem,
-    NetworkSystem,
-    OutcomeSystem,
-    ThreatSystem,
-)
+from src.game.systems import BuildingSystem, HeatSystem, OutcomeSystem, ThreatSystem
 from src.world.world import build_world
 
 

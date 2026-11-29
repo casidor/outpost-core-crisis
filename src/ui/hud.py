@@ -4,7 +4,8 @@ from functools import partial
 from arcade.gui import UIAnchorLayout, UIBoxLayout
 
 from src.game.clock import SPEEDS
-from src.game.state import MAX_THREAT, RESOURCE_NAMES, Status
+from src.game.state import MAX_THREAT, Status
+from src.ui.names import RESOURCE_NAMES
 from src.ui.theme import BAR_HEIGHT, FONT_SIZE_BIG, TEXT_COLOR
 from src.ui.widgets import Button, Label, Panel
 
