@@ -151,17 +151,17 @@ class GameView(UIView):
         self.interface.set_selected(self.controller.select_tool(kind))
 
     def demolish(self, x, y):
-        ok, reason = self.game.demolish(x, y)
+        ok, reason = self.game.builder.demolish(x, y)
         if not ok:
             self.interface.notify(reason)
 
     def toggle(self, x, y):
-        ok, reason = self.game.toggle(x, y)
+        ok, reason = self.game.builder.toggle(x, y)
         if not ok:
             self.interface.notify(reason)
 
     def aim(self, x, y):
-        ok, reason = self.game.check_pulse((x, y))
+        ok, reason = self.game.defense.check_pulse((x, y))
         if not ok:
             self.interface.notify(reason)
             return

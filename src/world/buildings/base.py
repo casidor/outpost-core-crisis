@@ -14,7 +14,6 @@ S = TypeVar("S", bound="BuildingSpec")
 class Building(Damageable, GridEntity, Generic[S]):
     is_node = False
     is_storage = False
-    fires_pulse = False
     removable = True
     switchable = True
     vital = False

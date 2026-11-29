@@ -1,29 +1,25 @@
-from src.world.buildings import BUILDING_TYPES
+from src.game.commands import OK, CommandManager, Result
+from src.world.buildings import BUILDING_TYPES, BuildingSpec
 from src.world.terrain import is_buildable
 
 REFUND_RATE = 0.5
 
 
-def refund(spec):
+def refund(spec: BuildingSpec) -> dict[str, int]:
     return {
         resource: int(amount * REFUND_RATE) for resource, amount in spec.cost.items()
     }
 
 
-class BuildingManager:
-    def __init__(self, state):
-        self.state = state
-
-    def can_build(self, kind, x, y):
-        state = self.state
+class BuildingManager(CommandManager):
+    def can_build(self, kind: str, x: int, y: int) -> Result:
         spec = BUILDING_TYPES.get(kind)
         if spec is None:
             return False, "Невідома споруда"
-        if not state.playing:
-            return False, "Гру завершено"
-        world = state.world
-        if not world.in_bounds(x, y):
-            return False, "Поза полем"
+        ok, reason = self._check_cell(x, y)
+        if not ok:
+            return False, reason
+        world = self.state.world
         if not is_buildable(world.terrain.get(x, y)):
             return False, "Тут не можна будувати"
         if world.buildings.get(x, y) is not None:
@@ -35,11 +31,11 @@ class BuildingManager:
             if deposit is None or deposit.depleted:
                 return False, "Потрібне родовище"
         for resource, amount in spec.cost.items():
-            if state.resources.get(resource, 0) < amount:
+            if self.state.resources.get(resource, 0) < amount:
                 return False, "Не вистачає ресурсів"
-        return True, ""
+        return OK
 
-    def build(self, kind, x, y):
+    def build(self, kind: str, x: int, y: int) -> Result:
         ok, reason = self.can_build(kind, x, y)
         if not ok:
             return False, reason
@@ -47,23 +43,17 @@ class BuildingManager:
         for resource, amount in spec.cost.items():
             self.state.resources[resource] -= amount
         self.state.world.buildings.set(x, y, spec.create(x, y))
-        return True, ""
+        return OK
 
-    def can_demolish(self, x, y):
-        state = self.state
-        if not state.playing:
-            return False, "Гру завершено"
-        world = state.world
-        if not world.in_bounds(x, y):
-            return False, "Поза полем"
-        building = world.buildings.get(x, y)
+    def can_demolish(self, x: int, y: int) -> Result:
+        building, reason = self._building_at(x, y)
         if building is None:
-            return False, "Тут нічого немає"
+            return False, reason
         if not building.removable:
             return False, "Цю споруду не можна знести"
-        return True, ""
+        return OK
 
-    def demolish(self, x, y):
+    def demolish(self, x: int, y: int) -> Result:
         ok, reason = self.can_demolish(x, y)
         if not ok:
             return False, reason
@@ -72,30 +62,22 @@ class BuildingManager:
         for resource, amount in refund(building.spec).items():
             state.resources[resource] = state.resources.get(resource, 0) + amount
         state.world.buildings.set(x, y, None)
-        return True, ""
+        return OK
 
-    def destroy(self, x, y):
+    def destroy(self, x: int, y: int) -> None:
         buildings = self.state.world.buildings
-        building = buildings.get(x, y)
-        if building is None:
-            return
-        buildings.set(x, y, None)
+        if buildings.get(x, y) is not None:
+            buildings.set(x, y, None)
 
-    def can_toggle(self, x, y):
-        state = self.state
-        if not state.playing:
-            return False, "Гру завершено"
-        world = state.world
-        if not world.in_bounds(x, y):
-            return False, "Поза полем"
-        building = world.buildings.get(x, y)
+    def can_toggle(self, x: int, y: int) -> Result:
+        building, reason = self._building_at(x, y)
         if building is None:
-            return False, "Тут нічого немає"
+            return False, reason
         if not building.switchable:
             return False, "Цю споруду не можна вимкнути"
-        return True, ""
+        return OK
 
-    def toggle(self, x, y):
+    def toggle(self, x: int, y: int) -> Result:
         ok, reason = self.can_toggle(x, y)
         if not ok:
             return False, reason
@@ -103,4 +85,4 @@ class BuildingManager:
         building = buildings.get(x, y)
         building.enabled = not building.enabled
         buildings.notify(x, y)
-        return True, ""
+        return OK

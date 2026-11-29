@@ -52,7 +52,7 @@ class AimRenderer(LayerRenderer):
         self, aiming: tuple[int, int], hover: tuple[int, int] | None, line_width: float
     ) -> None:
         emitter = self.world.buildings.get(*aiming)
-        if emitter is None or not emitter.fires_pulse:
+        if not isinstance(emitter, PulseEmitter):
             return
         self._sync(emitter, aiming, hover)
         self._range.draw(line_width)

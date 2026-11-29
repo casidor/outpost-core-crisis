@@ -76,8 +76,6 @@ class ChargeableBuilding(Chargeable, Building[C]):
 
 
 class PulseEmitter(ChargeableBuilding[PulseSpec]):
-    fires_pulse = True
-
     def in_range(self, x, y):
         return math.dist((self.x, self.y), (x, y)) <= self.spec.fire_range
 

@@ -1,3 +1,6 @@
+from src.world.buildings import PulseEmitter
+
+
 class WorldController:
     def __init__(self, game, camera, blocks):
         self.game = game
@@ -29,14 +32,14 @@ class WorldController:
         if cell is None:
             return ""
         if self.aiming is not None:
-            ok, reason = self.game.fire_pulse(self.aiming, cell)
+            ok, reason = self.game.defense.fire_pulse(self.aiming, cell)
             if ok:
                 self.aiming = None
             return reason
         if self.tool is None:
             self.selected_cell = cell
             return ""
-        ok, reason = self.game.build(self.tool, *cell)
+        ok, reason = self.game.builder.build(self.tool, *cell)
         return "" if ok else reason
 
     def cell_at(self, screen_x, screen_y):
@@ -64,4 +67,4 @@ class WorldController:
 
     def _emitter_exists(self, cell):
         building = self.game.state.world.buildings.get(*cell)
-        return building is not None and building.fires_pulse
+        return isinstance(building, PulseEmitter)
