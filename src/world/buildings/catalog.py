@@ -8,8 +8,9 @@ from src.world.buildings.types import (
     PulseEmitter,
 )
 
-BUILDING_TYPES = {
-    "command_center": BuildingSpec(
+_SPECS = (
+    BuildingSpec(
+        kind="command_center",
         name="Командний центр",
         cost={},
         color=(70, 130, 220),
@@ -21,7 +22,8 @@ BUILDING_TYPES = {
         supply_radius=5.0,
         description="Серце аванпосту: сховище, вузол мережі й резервне живлення.",
     ),
-    "node": BuildingSpec(
+    BuildingSpec(
+        kind="node",
         name="Вузол",
         cost={"iron": 5},
         color=(120, 200, 255),
@@ -32,7 +34,8 @@ BUILDING_TYPES = {
         supply_radius=4.0,
         description="Передає енергію й ресурси: з'єднується з вузлами поруч і живить будівлі в радіусі.",
     ),
-    "geothermal": BuildingSpec(
+    BuildingSpec(
+        kind="geothermal",
         name="Геотермальний генератор",
         cost={"iron": 15},
         color=(230, 90, 40),
@@ -42,7 +45,8 @@ BUILDING_TYPES = {
         heat=2.0,
         description="Відбирає енергію з електромагнітного поля планети.",
     ),
-    "drill_1": DrillSpec(
+    DrillSpec(
+        kind="drill_1",
         name="Бур",
         cost={"iron": 10},
         color=(255, 140, 0),
@@ -53,7 +57,8 @@ BUILDING_TYPES = {
         rate=5,
         interval=1.0,
     ),
-    "pulse": PulseSpec(
+    PulseSpec(
+        kind="pulse",
         name="Імпульсна установка",
         cost={"iron": 30, "crystal": 10},
         color=(240, 80, 160),
@@ -68,7 +73,8 @@ BUILDING_TYPES = {
         core_damage=150.0,
         description="Накопичує енергію і випускає імпульс у вибрану зону: випалює корозію та ранить ядро.",
     ),
-    "megastructure": ChargeableSpec(
+    ChargeableSpec(
+        kind="megastructure",
         name="Мегаструктура",
         cost={"iron": 40, "crystal": 20},
         color=(180, 60, 220),
@@ -79,4 +85,6 @@ BUILDING_TYPES = {
         capacity=3000.0,
         description="Синхронізується з ядром планети: потребує величезного заряду енергії.",
     ),
-}
+)
+
+BUILDING_TYPES = {spec.kind: spec for spec in _SPECS}

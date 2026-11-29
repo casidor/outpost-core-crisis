@@ -112,7 +112,7 @@ def _read_buildings(lines, cols, rows):
     for line in lines:
         x, y, kind, *flags = line.split()
         x, y = int(x), int(y)
-        building = BUILDING_TYPES[kind].create(kind, x, y)
+        building = BUILDING_TYPES[kind].create(x, y)
         building.enabled = DISABLED_FLAG not in flags
         buildings.set(x, y, building)
     return buildings

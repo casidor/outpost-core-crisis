@@ -43,7 +43,7 @@ class Game:
     def toggle(self, x, y):
         return self.builder.toggle(x, y)
 
-    def check_pulse(self, emitter_cell):
+    def check_pulse(self, emitter_cell: tuple[int, int]) -> tuple[bool, str]:
         if not self.state.playing:
             return False, "Гру завершено"
         emitter = self.state.world.buildings.get(*emitter_cell)
@@ -55,7 +55,9 @@ class Game:
             return False, "Ще заряджається"
         return True, ""
 
-    def fire_pulse(self, emitter_cell, target_cell):
+    def fire_pulse(
+        self, emitter_cell: tuple[int, int], target_cell: tuple[int, int]
+    ) -> tuple[bool, str]:
         ok, reason = self.check_pulse(emitter_cell)
         if not ok:
             return False, reason

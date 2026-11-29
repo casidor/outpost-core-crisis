@@ -1,10 +1,14 @@
 import math
+from typing import TypeVar
 
 from src.world.buildings.base import Building
+from src.world.buildings.specs import BuildingSpec, ChargeableSpec, DrillSpec, PulseSpec
 from src.world.entity import Chargeable
 
+C = TypeVar("C", bound=ChargeableSpec)
 
-class Node(Building):
+
+class Node(Building[BuildingSpec]):
     is_node = True
 
 
@@ -17,13 +21,13 @@ class CommandCenter(Node):
         state.status = "lost"
 
 
-class Generator(Building):
+class Generator(Building[BuildingSpec]):
     pass
 
 
-class Drill(Building):
-    def __init__(self, spec, kind, x, y):
-        super().__init__(spec, kind, x, y)
+class Drill(Building[DrillSpec]):
+    def __init__(self, spec: DrillSpec, x: int, y: int) -> None:
+        super().__init__(spec, x, y)
         self._timer = 0.0
 
     @property
@@ -51,9 +55,9 @@ class Drill(Building):
                 state.resources[kind] = state.resources.get(kind, 0) + taken
 
 
-class ChargeableBuilding(Chargeable, Building):
+class ChargeableBuilding(Chargeable, Building[C]):
     @property
-    def capacity(self):
+    def capacity(self) -> float:
         return self.spec.capacity
 
     @property
@@ -68,14 +72,14 @@ class ChargeableBuilding(Chargeable, Building):
         self.charge += self.spec.power_use * self.power * delta_time
 
 
-class PulseEmitter(ChargeableBuilding):
+class PulseEmitter(ChargeableBuilding[PulseSpec]):
     fires_pulse = True
 
     def in_range(self, x, y):
         return math.dist((self.x, self.y), (x, y)) <= self.spec.fire_range
 
 
-class Megastructure(ChargeableBuilding):
+class Megastructure(ChargeableBuilding[ChargeableSpec]):
     def update(self, state, delta_time):
         super().update(state, delta_time)
         if self.full:

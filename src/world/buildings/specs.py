@@ -5,10 +5,11 @@ from src.world.buildings.base import Building
 
 @dataclass(frozen=True)
 class BuildingSpec:
+    kind: str
     name: str
     cost: dict
     color: tuple
-    building_class: type = Building
+    building_class: type[Building] = Building
     requires_deposit: bool = False
     max_hp: float = 100.0
     heat: float = 0.0
@@ -18,8 +19,8 @@ class BuildingSpec:
     supply_radius: float = 0.0
     description: str = ""
 
-    def create(self, kind, x, y):
-        return self.building_class(self, kind, x, y)
+    def create(self, x: int, y: int) -> Building:
+        return self.building_class(self, x, y)
 
 
 @dataclass(frozen=True)

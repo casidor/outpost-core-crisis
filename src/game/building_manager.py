@@ -46,7 +46,7 @@ class BuildingManager:
         spec = BUILDING_TYPES[kind]
         for resource, amount in spec.cost.items():
             self.state.resources[resource] -= amount
-        self.state.world.buildings.set(x, y, spec.create(kind, x, y))
+        self.state.world.buildings.set(x, y, spec.create(x, y))
         return True, ""
 
     def can_demolish(self, x, y):

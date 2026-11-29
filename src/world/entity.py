@@ -40,7 +40,7 @@ class Chargeable(ABC):
 
     @property
     @abstractmethod
-    def capacity(self): ...
+    def capacity(self) -> float: ...
 
     @property
     def charge(self):

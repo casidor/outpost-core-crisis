@@ -40,4 +40,4 @@ def _place_command_center(deposits, buildings, x, y):
     if deposits.get(x, y) is not None:
         deposits.set(x, y, None)
     kind = "command_center"
-    buildings.set(x, y, BUILDING_TYPES[kind].create(kind, x, y))
+    buildings.set(x, y, BUILDING_TYPES[kind].create(x, y))

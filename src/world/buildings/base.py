@@ -1,20 +1,32 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Generic, TypeVar
+
 from src.world.entity import Damageable, GridEntity
 
+if TYPE_CHECKING:
+    from src.world.buildings.specs import BuildingSpec
 
-class Building(Damageable, GridEntity):
+S = TypeVar("S", bound="BuildingSpec")
+
+
+class Building(Damageable, GridEntity, Generic[S]):
     is_node = False
     is_storage = False
     fires_pulse = False
     removable = True
     switchable = True
 
-    def __init__(self, spec, kind, x, y):
+    def __init__(self, spec: S, x: int, y: int) -> None:
         super().__init__(x=x, y=y, max_hp=spec.max_hp)
         self.spec = spec
-        self.kind = kind
         self.enabled = True
         self.network = None
         self.power = 0.0
+
+    @property
+    def kind(self) -> str:
+        return self.spec.kind
 
     @property
     def power_output(self):
