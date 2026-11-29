@@ -33,29 +33,38 @@ class Area:
         self.fill = fill
         self.edge = edge
         self._sprites = arcade.SpriteList()
+        self._by_cell = {}
         self._outline = []
 
     def build(self, cells, fill=None, edge=None):
         cells = set(cells)
-        self.fill = fill or self.fill
+        if fill is not None and fill != self.fill:
+            self.fill = fill
+            for sprite in self._by_cell.values():
+                sprite.color = fill
         self.edge = edge or self.edge
-        self._sprites = arcade.SpriteList()
-        if self.fill is not None:
-            for x, y in cells:
-                self._sprites.append(
-                    arcade.SpriteSolidColor(
-                        TILE_SIZE,
-                        TILE_SIZE,
-                        center_x=x * TILE_SIZE + TILE_SIZE / 2,
-                        center_y=y * TILE_SIZE + TILE_SIZE / 2,
-                        color=self.fill,
-                    )
-                )
+        self._sync_sprites(cells if self.fill is not None else set())
         self._outline = outline_points(cells) if self.edge is not None else []
 
     def clear(self):
-        self._sprites = arcade.SpriteList()
+        self._sync_sprites(set())
         self._outline = []
+
+    def _sync_sprites(self, cells):
+        for cell in [cell for cell in self._by_cell if cell not in cells]:
+            self._by_cell.pop(cell).remove_from_sprite_lists()
+        for x, y in cells:
+            if (x, y) in self._by_cell:
+                continue
+            sprite = arcade.SpriteSolidColor(
+                TILE_SIZE,
+                TILE_SIZE,
+                center_x=x * TILE_SIZE + TILE_SIZE / 2,
+                center_y=y * TILE_SIZE + TILE_SIZE / 2,
+                color=self.fill,
+            )
+            self._sprites.append(sprite)
+            self._by_cell[(x, y)] = sprite
 
     def draw(self, line_width):
         self._sprites.draw()

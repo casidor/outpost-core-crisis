@@ -50,6 +50,9 @@ class CorrosionLayer(Layer):
     def infected(self, x, y):
         return (x, y) in self._infected
 
+    def infected_cells(self) -> set[tuple[int, int]]:
+        return set(self._infected)
+
     def intensity(self, x, y):
         value = self.get(x, y)
         return 0.0 if value is None else value

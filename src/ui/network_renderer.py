@@ -35,7 +35,9 @@ class NetworkRenderer(LayerRenderer):
         self._links = []
         self._connections = []
         self._nodes = []
-        self._area_key = None
+        self._coverage_key = None
+        self._hover_key = None
+        self._covered = set()
         self._coverage = Area()
         self._new_supply = Area(NEW_SUPPLY_FILL, NEW_SUPPLY_EDGE)
         self._link_area = Area(edge=LINK_AREA_EDGE)
@@ -72,10 +74,16 @@ class NetworkRenderer(LayerRenderer):
             return
         spec = BUILDING_TYPES[tool]
         is_node = spec.link_range > 0
-        key = (self._revision, tool, cell) if is_node else (self._revision, "supply")
-        if key != self._area_key:
-            self._area_key = key
-            self._build_preview(spec, cell, is_node)
+        coverage_key = (self._revision, is_node)
+        if coverage_key != self._coverage_key:
+            self._coverage_key = coverage_key
+            self._hover_key = None
+            self._build_coverage(is_node)
+        if is_node:
+            hover_key = (self._revision, tool, cell)
+            if hover_key != self._hover_key:
+                self._hover_key = hover_key
+                self._build_node_areas(spec, cell)
         line_width = EDGE_WIDTH / zoom
         self._coverage.draw(line_width)
         if is_node:
@@ -83,18 +91,21 @@ class NetworkRenderer(LayerRenderer):
             self._link_area.draw(line_width)
             self._draw_future_links(spec, cell, zoom)
 
-    def _build_preview(self, spec, cell, is_node):
+    def _build_coverage(self, is_node):
         covered = set()
         for node in self._nodes:
             covered.update(
                 cells_in_radius(self.world, node.x, node.y, node.spec.supply_radius)
             )
-        if not is_node:
+        self._covered = covered
+        if is_node:
+            self._coverage.build(covered, COVERED_FILL, COVERED_EDGE)
+        else:
             self._coverage.build(covered, SUPPLY_AREA_FILL, SUPPLY_AREA_EDGE)
-            return
-        self._coverage.build(covered, COVERED_FILL, COVERED_EDGE)
+
+    def _build_node_areas(self, spec, cell):
         supply = set(cells_in_radius(self.world, *cell, spec.supply_radius))
-        self._new_supply.build(supply - covered)
+        self._new_supply.build(supply - self._covered)
         self._link_area.build(cells_in_radius(self.world, *cell, spec.link_range))
 
     def _draw_future_links(self, spec, cell, zoom):

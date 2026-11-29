@@ -26,6 +26,10 @@ class ShieldField:
         self._rebuild(shields)
         return True
 
+    @property
+    def cover(self) -> dict[Cell, Shield]:
+        return self._cover
+
     def covering(self, cell: Cell) -> Shield | None:
         return self._cover.get(cell)
 

@@ -22,6 +22,7 @@ class PathPlanner:
         self._heat_revision = None
         self._refresh_left = 0.0
         self._noise = smooth_noise(world.cols, world.rows, rng, NOISE_SCALE)
+        self._grids = None
 
     def invalidate(self):
         self._heat_revision = None
@@ -63,28 +64,51 @@ class PathPlanner:
         return heat
 
     def _build_path_map(self, start):
+        open_cells, base_cost, infected_cost = self._static_grids()
+        cols, rows = self.world.cols, self.world.rows
+        infected = self.world.corrosion.infected_cells()
+        cover = self.shields.cover
         distances = {start: 0.0}
         queue = [(0.0, start)]
         while queue:
             distance, (x, y) = heapq.heappop(queue)
             if distance > distances[(x, y)]:
                 continue
+            inside = (x, y) in cover
             for dx, dy in NEIGHBORS:
-                cell = (x + dx, y + dy)
-                if not passable(self.world, *cell):
+                nx, ny = x + dx, y + dy
+                if not (0 <= nx < cols and 0 <= ny < rows and open_cells[ny][nx]):
                     continue
-                candidate = distance + self._cost(*cell)
-                if self.shields.crossing((x, y), cell) is not None:
+                cell = (nx, ny)
+                cost = infected_cost[ny][nx] if cell in infected else base_cost[ny][nx]
+                candidate = distance + cost
+                if (cell in cover) != inside:
                     candidate += Corrosion.SHIELD_COST
                 if candidate < distances.get(cell, math.inf):
                     distances[cell] = candidate
                     heapq.heappush(queue, (candidate, cell))
         return distances
 
-    def _cost(self, x, y):
-        noise = Corrosion.PATH_NOISE * self._noise[y][x]
-        if self.world.corrosion.infected(x, y):
-            return Corrosion.INFECTED_COST + noise
-        if self.world.deposits[x, y] is not None:
-            return Corrosion.DEPOSIT_COST + noise
-        return Corrosion.GROUND_COST + noise
+    def _static_grids(self):
+        if self._grids is None:
+            world = self.world
+            open_cells = []
+            base_cost = []
+            infected_cost = []
+            for y in range(world.rows):
+                open_row, base_row, infected_row = [], [], []
+                for x in range(world.cols):
+                    noise = Corrosion.PATH_NOISE * self._noise[y][x]
+                    ground = (
+                        Corrosion.DEPOSIT_COST
+                        if world.deposits[x, y] is not None
+                        else Corrosion.GROUND_COST
+                    )
+                    open_row.append(passable(world, x, y))
+                    base_row.append(ground + noise)
+                    infected_row.append(Corrosion.INFECTED_COST + noise)
+                open_cells.append(open_row)
+                base_cost.append(base_row)
+                infected_cost.append(infected_row)
+            self._grids = (open_cells, base_cost, infected_cost)
+        return self._grids
