@@ -1,9 +1,14 @@
+from __future__ import annotations
+
 import math
-from typing import TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 from src.world.buildings.base import Building
 from src.world.buildings.specs import BuildingSpec, ChargeableSpec, DrillSpec, PulseSpec
 from src.world.entity import Chargeable
+
+if TYPE_CHECKING:
+    from src.world.world import World
 
 C = TypeVar("C", bound=ChargeableSpec)
 
@@ -38,19 +43,19 @@ class Drill(Building[DrillSpec]):
             return "Немає енергії"
         return None
 
-    def update(self, state, delta_time):
+    def update(self, world: World, delta_time: float) -> dict[str, int]:
         if self.idle_reason is not None:
-            return
+            return {}
         spec = self.spec
+        produced: dict[str, int] = {}
         self._timer += delta_time * self.power
         while self._timer >= spec.interval:
             self._timer -= spec.interval
-            deposits = state.world.deposits
-            deposit = deposits.get(self.x, self.y)
+            deposit = world.deposits.get(self.x, self.y)
             if deposit is not None:
-                taken = deposits.extract(self.x, self.y, spec.rate)
-                kind = deposit.kind
-                state.resources[kind] = state.resources.get(kind, 0) + taken
+                taken = world.deposits.extract(self.x, self.y, spec.rate)
+                produced[deposit.kind] = produced.get(deposit.kind, 0) + taken
+        return produced
 
 
 class ChargeableBuilding(Chargeable, Building[C]):
@@ -64,10 +69,10 @@ class ChargeableBuilding(Chargeable, Building[C]):
             return 0.0
         return super().power_use
 
-    def update(self, state, delta_time):
-        if self.network is None or self.full:
-            return
-        self.charge += self.spec.power_use * self.power * delta_time
+    def update(self, world: World, delta_time: float) -> dict[str, int]:
+        if self.network is not None and not self.full:
+            self.charge += self.spec.power_use * self.power * delta_time
+        return {}
 
 
 class PulseEmitter(ChargeableBuilding[PulseSpec]):

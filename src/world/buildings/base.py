@@ -6,6 +6,7 @@ from src.world.entity import Damageable, GridEntity
 
 if TYPE_CHECKING:
     from src.world.buildings.specs import BuildingSpec
+    from src.world.world import World
 
 S = TypeVar("S", bound="BuildingSpec")
 
@@ -53,8 +54,8 @@ class Building(Damageable, GridEntity, Generic[S]):
     def objective_complete(self) -> bool:
         return False
 
-    def update(self, state, delta_time):
-        pass
+    def update(self, world: World, delta_time: float) -> dict[str, int]:
+        return {}
 
     def __str__(self):
         return f"{self.spec.name} ({self.x}, {self.y})"
