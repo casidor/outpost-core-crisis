@@ -1,7 +1,13 @@
 from src.world.buildings.base import Building
 from src.world.buildings.catalog import BUILDING_TYPES
 from src.world.buildings.layer import BuildingLayer
-from src.world.buildings.specs import BuildingSpec, ChargeableSpec, DrillSpec, PulseSpec
+from src.world.buildings.specs import (
+    BuildingSpec,
+    ChargeableSpec,
+    DrillSpec,
+    PulseSpec,
+    ShieldSpec,
+)
 from src.world.buildings.types import (
     ChargeableBuilding,
     CommandCenter,
@@ -10,6 +16,7 @@ from src.world.buildings.types import (
     Megastructure,
     Node,
     PulseEmitter,
+    Shield,
 )
 
 __all__ = [
@@ -27,4 +34,6 @@ __all__ = [
     "Node",
     "PulseEmitter",
     "PulseSpec",
+    "Shield",
+    "ShieldSpec",
 ]

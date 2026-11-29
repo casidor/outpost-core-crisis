@@ -4,7 +4,13 @@ import math
 from typing import TYPE_CHECKING, TypeVar
 
 from src.world.buildings.base import Building
-from src.world.buildings.specs import BuildingSpec, ChargeableSpec, DrillSpec, PulseSpec
+from src.world.buildings.specs import (
+    BuildingSpec,
+    ChargeableSpec,
+    DrillSpec,
+    PulseSpec,
+    ShieldSpec,
+)
 from src.world.entity import Chargeable
 
 if TYPE_CHECKING:
@@ -78,6 +84,40 @@ class ChargeableBuilding(Chargeable, Building[C]):
 class PulseEmitter(ChargeableBuilding[PulseSpec]):
     def in_range(self, x, y):
         return math.dist((self.x, self.y), (x, y)) <= self.spec.fire_range
+
+
+class Shield(ChargeableBuilding[ShieldSpec]):
+    def __init__(self, spec: ShieldSpec, x: int, y: int) -> None:
+        super().__init__(spec, x, y)
+        self.broken = True
+        self.cooldown_left = 0.0
+
+    @property
+    def active(self) -> bool:
+        return self.operational and not self.broken
+
+    @property
+    def power_use(self) -> float:
+        if self.cooldown_left > 0:
+            return 0.0
+        return super().power_use
+
+    def update(self, world: World, delta_time: float) -> dict[str, int]:
+        if self.cooldown_left > 0:
+            self.cooldown_left = max(0.0, self.cooldown_left - delta_time)
+            return {}
+        super().update(world, delta_time)
+        if self.broken and self.full:
+            self.broken = False
+        return {}
+
+    def absorb(self, amount: float) -> None:
+        if not self.active:
+            return
+        self.charge -= amount
+        if self.charge <= 0:
+            self.broken = True
+            self.cooldown_left = self.spec.cooldown
 
 
 class Megastructure(ChargeableBuilding[ChargeableSpec]):

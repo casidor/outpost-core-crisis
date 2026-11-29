@@ -1,4 +1,10 @@
-from src.world.buildings.specs import BuildingSpec, ChargeableSpec, DrillSpec, PulseSpec
+from src.world.buildings.specs import (
+    BuildingSpec,
+    ChargeableSpec,
+    DrillSpec,
+    PulseSpec,
+    ShieldSpec,
+)
 from src.world.buildings.types import (
     CommandCenter,
     Drill,
@@ -6,6 +12,7 @@ from src.world.buildings.types import (
     Megastructure,
     Node,
     PulseEmitter,
+    Shield,
 )
 
 _SPECS = (
@@ -72,6 +79,20 @@ _SPECS = (
         strength=0.8,
         core_damage=150.0,
         description="Накопичує енергію і випускає імпульс у вибрану зону: випалює корозію та ранить ядро.",
+    ),
+    ShieldSpec(
+        kind="shield",
+        name="Купольний генератор",
+        cost={"iron": 25, "crystal": 15},
+        color=(90, 180, 255),
+        building_class=Shield,
+        max_hp=120.0,
+        heat=3.0,
+        power_use=10.0,
+        capacity=300.0,
+        radius=4,
+        cooldown=10.0,
+        description="Тримає купол, крізь який корозія не проходить ні ззовні, ні зсередини.",
     ),
     ChargeableSpec(
         kind="megastructure",

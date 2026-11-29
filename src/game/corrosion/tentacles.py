@@ -5,9 +5,10 @@ from src.game.corrosion.pathing import NEIGHBORS, passable
 
 
 class TentacleMover:
-    def __init__(self, world, planner):
+    def __init__(self, world, planner, shields):
         self.world = world
         self.planner = planner
+        self.shields = shields
 
     def advance(self, tentacles, step):
         for tentacle in tentacles:
@@ -38,6 +39,10 @@ class TentacleMover:
             return False
         dx, dy = direction
         head_x, head_y = x + dx, y + dy
+        shield = self.shields.crossing((x, y), (head_x, head_y))
+        if shield is not None:
+            shield.absorb(Corrosion.SHIELD_HIT_DAMAGE)
+            return False
         tentacle.head = (head_x, head_y)
         tentacle.travelled += here - closest
         self._infect(tentacle, head_x, head_y)
@@ -57,6 +62,8 @@ class TentacleMover:
         for offset in range(1, side + 1):
             cell_x, cell_y = x + side_x * offset, y + side_y * offset
             if not passable(self.world, cell_x, cell_y):
+                return
+            if self.shields.crossing((x, y), (cell_x, cell_y)) is not None:
                 return
             self._infect(tentacle, cell_x, cell_y)
 

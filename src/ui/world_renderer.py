@@ -6,6 +6,7 @@ from src.ui.deposit_renderer import DepositRenderer
 from src.ui.heat_renderer import HeatRenderer
 from src.ui.highlight_renderer import HighlightRenderer
 from src.ui.network_renderer import NetworkRenderer
+from src.ui.shield_renderer import ShieldRenderer
 from src.ui.terrain_renderer import TerrainRenderer
 
 GRID_LINE_WIDTH = 1.0
@@ -24,6 +25,7 @@ class WorldRenderer:
         self.heat_renderer = HeatRenderer(world)
         self.highlight_renderer = HighlightRenderer(world)
         self.aim_renderer = AimRenderer(world)
+        self.shield_renderer = ShieldRenderer(world)
         self.show_grid = True
         self.show_heat = False
 
@@ -37,6 +39,7 @@ class WorldRenderer:
             self.building_renderer.draw()
             self.corrosion_renderer.draw()
             self.core_renderer.draw()
+            self.shield_renderer.draw(HIGHLIGHT_LINE_WIDTH / zoom)
             if self.show_heat:
                 self.heat_renderer.draw()
             self.network_renderer.draw_preview(tool, hover, zoom)

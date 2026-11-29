@@ -10,8 +10,8 @@ DISABLED_BRIGHTNESS = 0.2
 BODY_FPS = 6.0
 DRILL_HEAD_FPS = 12.0
 
-SPRITE_KINDS = {"drill_1": "drill", "pulse": "node"}
-SPRITE_TINTS = {"pulse": (255, 140, 210)}
+SPRITE_KINDS = {"drill_1": "drill", "pulse": "node", "shield": "node"}
+SPRITE_TINTS = {"pulse": (255, 140, 210), "shield": (150, 230, 255)}
 WHITE = (255, 255, 255)
 RUIN_TINT = (90, 75, 70)
 DRILL = "drill"

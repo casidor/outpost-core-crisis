@@ -11,7 +11,7 @@ from src.ui.corrosion_renderer import corrosion_color
 from src.ui.deposit_renderer import deposit_color
 from src.ui.heat_renderer import heat_color
 from src.ui.terrain_renderer import tile_color
-from src.world.buildings import ChargeableBuilding, Drill, PulseEmitter
+from src.world.buildings import ChargeableBuilding, Drill, PulseEmitter, Shield
 from src.world.terrain import TILE_TYPES, is_buildable
 
 TERRAIN_NAMES = {
@@ -91,14 +91,15 @@ class BuildingDescriber(Describer):
         )
         lines = [f"Вартість: {cost}"] if cost else []
         if building.ruined:
-            return lines + ["Зруйновано: не працює, доки її не відновлено"]
+            restore = cost_text(restore_cost(building.spec))
+            return lines + ["Зруйновано: не працює", f"Відновлення: {restore}"]
         lines.append(f"Міцність: {building.hp:.0f} / {building.max_hp:.0f}")
         return lines + power_lines(building)
 
     def actions(self, building, world, cell, /):
         actions = []
         if building.ruined:
-            actions.append((f"Відновити ({cost_text(restore_cost(building.spec))})", "restore"))
+            actions.append(("Відновити", "restore"))
         elif building.switchable:
             actions.append(("Вимкнути" if building.enabled else "Увімкнути", "toggle"))
         if building.removable:
@@ -145,6 +146,8 @@ class DrillDescriber(BuildingDescriber):
 class ChargeableDescriber(BuildingDescriber):
     def lines(self, building, world, cell, /):
         lines = super().lines(building, world, cell)
+        if building.ruined:
+            return lines
         share = building.charge / building.capacity
         lines.append(f"Заряд: {building.charge:.0f} / {building.capacity:.0f} ({share:.0%})")
         if building.full:
@@ -156,11 +159,31 @@ class PulseDescriber(ChargeableDescriber):
     def lines(self, emitter, world, cell, /):
         spec = emitter.spec
         lines = super().lines(emitter, world, cell)
-        lines.append(f"Дальність: {spec.fire_range:g}, зона: {spec.radius}")
+        if not emitter.ruined:
+            lines.append(f"Дальність: {spec.fire_range:g}, зона: {spec.radius}")
         return lines
 
     def actions(self, emitter, world, cell, /):
-        return [("Імпульс", "aim"), *super().actions(emitter, world, cell)]
+        actions = super().actions(emitter, world, cell)
+        if emitter.ruined:
+            return actions
+        return [("Імпульс", "aim"), *actions]
+
+
+class ShieldDescriber(BuildingDescriber):
+    def lines(self, shield, world, cell, /):
+        lines = super().lines(shield, world, cell)
+        if shield.ruined:
+            return lines
+        lines.append(f"Міцність купола: {shield.charge:.0f} / {shield.capacity:.0f}")
+        if shield.cooldown_left > 0:
+            lines.append(f"Пробито: пауза {shield.cooldown_left:.0f} с")
+        elif shield.broken:
+            lines.append(f"Заряджається: {shield.charge / shield.capacity:.0%}")
+        elif shield.active:
+            lines.append("Купол активний")
+        lines.append(f"Радіус: {shield.spec.radius}")
+        return lines
 
 
 class NetworkDescriber(Describer):
@@ -232,6 +255,7 @@ BUILDING_DESCRIBERS = {
     Drill: DrillDescriber(),
     ChargeableBuilding: ChargeableDescriber(),
     PulseEmitter: PulseDescriber(),
+    Shield: ShieldDescriber(),
 }
 
 

@@ -15,6 +15,10 @@ class Corrosion:
     TARGET_TOLERANCE: Final = 0.1
     WITHER_RATE: Final = 0.15
     REGROW_DELAY: Final = 15.0
+    SHIELD_COST: Final = 50.0
+    SHIELD_HIT_DAMAGE: Final = 20.0
+    SHIELD_CONTACT_RATE: Final = 2.0
+    SHIELDED_TARGET_FACTOR: Final = 0.5
     GROUND_COST: Final = 1.0
     DEPOSIT_COST: Final = 2.0
     INFECTED_COST: Final = 0.5

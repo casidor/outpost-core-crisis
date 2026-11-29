@@ -15,8 +15,9 @@ def passable(world, x, y):
 
 
 class PathPlanner:
-    def __init__(self, world, rng):
+    def __init__(self, world, rng, shields):
         self.world = world
+        self.shields = shields
         self._maps = {}
         self._heat_revision = None
         self._refresh_left = 0.0
@@ -45,7 +46,7 @@ class PathPlanner:
     def _choose_target(self, head):
         heat = self.world.heat
         scored = [
-            (heat[x, y], (x, y))
+            (self._score(heat[x, y], (x, y)), (x, y))
             for x, y, building in self.world.buildings
             if not building.ruined
         ]
@@ -55,6 +56,11 @@ class PathPlanner:
         threshold = hottest * (1 - Corrosion.TARGET_TOLERANCE)
         candidates = [cell for value, cell in scored if value >= threshold]
         return min(candidates, key=lambda cell: math.dist(head, cell))
+
+    def _score(self, heat, cell):
+        if self.shields.covering(cell) is not None:
+            return heat * Corrosion.SHIELDED_TARGET_FACTOR
+        return heat
 
     def _build_path_map(self, start):
         distances = {start: 0.0}
@@ -68,6 +74,8 @@ class PathPlanner:
                 if not passable(self.world, *cell):
                     continue
                 candidate = distance + self._cost(*cell)
+                if self.shields.crossing((x, y), cell) is not None:
+                    candidate += Corrosion.SHIELD_COST
                 if candidate < distances.get(cell, math.inf):
                     distances[cell] = candidate
                     heapq.heappush(queue, (candidate, cell))

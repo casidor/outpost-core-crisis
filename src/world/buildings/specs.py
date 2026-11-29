@@ -35,6 +35,12 @@ class ChargeableSpec(BuildingSpec):
 
 
 @dataclass(frozen=True)
+class ShieldSpec(ChargeableSpec):
+    radius: int = 4
+    cooldown: float = 10.0
+
+
+@dataclass(frozen=True)
 class PulseSpec(ChargeableSpec):
     fire_range: float = 12.0
     radius: int = 3
