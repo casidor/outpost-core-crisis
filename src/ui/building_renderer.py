@@ -29,7 +29,7 @@ def brightness(building):
 def activity(building):
     if not building.enabled:
         return 0.0
-    if getattr(building, "idle_reason", None) is not None:
+    if building.idle_reason is not None:
         return 0.0
     if building.network is None and not building.is_node:
         return 0.0

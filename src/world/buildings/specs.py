@@ -1,0 +1,41 @@
+from dataclasses import dataclass
+
+from src.world.buildings.base import Building
+
+
+@dataclass(frozen=True)
+class BuildingSpec:
+    name: str
+    cost: dict
+    color: tuple
+    building_class: type = Building
+    requires_deposit: bool = False
+    max_hp: float = 100.0
+    heat: float = 0.0
+    power_use: float = 0.0
+    power_output: float = 0.0
+    link_range: float = 0.0
+    supply_radius: float = 0.0
+    description: str = ""
+
+    def create(self, kind, x, y):
+        return self.building_class(self, kind, x, y)
+
+
+@dataclass(frozen=True)
+class DrillSpec(BuildingSpec):
+    rate: int = 5
+    interval: float = 1.0
+
+
+@dataclass(frozen=True)
+class ChargeableSpec(BuildingSpec):
+    capacity: float = 0.0
+
+
+@dataclass(frozen=True)
+class PulseSpec(ChargeableSpec):
+    fire_range: float = 12.0
+    radius: int = 3
+    strength: float = 0.8
+    core_damage: float = 150.0

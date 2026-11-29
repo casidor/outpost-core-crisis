@@ -1,3 +1,6 @@
+from abc import ABC, abstractmethod
+
+
 class GridEntity:
     def __init__(self, *, x, y):
         self.x = x
@@ -30,14 +33,14 @@ class Damageable:
         return self.destroyed
 
 
-class Chargeable:
+class Chargeable(ABC):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._charge = 0.0
 
     @property
-    def capacity(self):
-        raise NotImplementedError
+    @abstractmethod
+    def capacity(self): ...
 
     @property
     def charge(self):
