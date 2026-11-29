@@ -11,6 +11,9 @@ class TentacleMover:
 
     def advance(self, tentacles, step):
         for tentacle in tentacles:
+            if tentacle.regrow_timer > 0:
+                tentacle.regrow_timer -= step
+                continue
             tentacle.step_timer += step
             while tentacle.step_timer >= Corrosion.TENTACLE_STEP:
                 tentacle.step_timer -= Corrosion.TENTACLE_STEP

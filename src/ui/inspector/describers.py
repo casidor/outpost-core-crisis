@@ -190,6 +190,8 @@ class CorrosionDescriber(Describer):
             lines.append(f"Ядро корозії: {core.hp:.0f}/{core.max_hp:.0f} HP")
         elif world.corrosion.head_at(*cell):
             lines.append("Голова щупальця: рухається до найактивнішої споруди")
+        elif world.corrosion.withering(*cell):
+            lines.append("Відмирає")
         elif intensity < 1.0:
             lines.append("Росте")
         building = world.buildings[cell]

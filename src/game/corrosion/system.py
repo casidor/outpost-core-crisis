@@ -1,6 +1,7 @@
 import math
 
 from src.balance import Corrosion
+from src.game.corrosion.decay import CorrosionDecay
 from src.game.corrosion.pathing import PathPlanner
 from src.game.corrosion.spawner import CoreSpawner
 from src.game.corrosion.tentacles import TentacleMover
@@ -16,16 +17,18 @@ class CorrosionSystem(System):
         self.planner = PathPlanner(world, rng)
         self.mover = TentacleMover(world, self.planner)
         self.spawner = CoreSpawner(world, rng, self.spawn_core)
+        self.decay = CorrosionDecay(world)
 
     def update(self, state, delta_time):
         self.spawner.update(state, delta_time)
-        if not self.world.corrosion.cores:
-            return
-        aggression = Corrosion.BASE_AGGRESSION + state.threat / MAX_THREAT
-        tentacles = list(self._tentacles())
-        self.planner.update(tentacles, delta_time)
-        self.mover.advance(tentacles, aggression * delta_time)
-        self._grow(aggression * delta_time)
+        self.decay.reap(state)
+        if self.world.corrosion.cores:
+            aggression = Corrosion.BASE_AGGRESSION + state.threat / MAX_THREAT
+            tentacles = list(self._tentacles())
+            self.planner.update(tentacles, delta_time)
+            self.mover.advance(tentacles, aggression * delta_time)
+            self._grow(aggression * delta_time)
+        self.decay.update(delta_time)
         self._damage(state, delta_time)
 
     def spawn_core(self, x, y):
@@ -43,6 +46,7 @@ class CorrosionSystem(System):
         for core in corrosion.cores:
             if math.dist((core.x, core.y), (x, y)) <= radius:
                 core.damage(core_damage)
+        self.decay.check_cuts(list(self._tentacles()))
 
     def _tentacles(self):
         for core in self.world.corrosion.cores:
@@ -50,7 +54,7 @@ class CorrosionSystem(System):
 
     def _grow(self, step):
         corrosion = self.world.corrosion
-        for x, y, _ in corrosion:
+        for x, y, _ in corrosion.growing():
             corrosion.grow(x, y, Corrosion.GROWTH_RATE * step)
 
     def _damage(self, state, delta_time):
