@@ -66,5 +66,3 @@ class CorrosionSystem(System):
             if building.damage(Corrosion.DAMAGE_RATE * intensity * delta_time):
                 self.builder.destroy(x, y)
                 state.emit("building_destroyed", building)
-                if not state.playing:
-                    return

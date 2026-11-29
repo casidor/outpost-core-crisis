@@ -16,9 +16,7 @@ class CommandCenter(Node):
     is_storage = True
     removable = False
     switchable = False
-
-    def on_destroyed(self, state):
-        state.status = "lost"
+    vital = True
 
 
 class Generator(Building[BuildingSpec]):
@@ -80,7 +78,6 @@ class PulseEmitter(ChargeableBuilding[PulseSpec]):
 
 
 class Megastructure(ChargeableBuilding[ChargeableSpec]):
-    def update(self, state, delta_time):
-        super().update(state, delta_time)
-        if self.full:
-            state.status = "won"
+    @property
+    def objective_complete(self) -> bool:
+        return self.full

@@ -71,6 +71,15 @@ class BuildingSystem(System):
                 building.update(state, delta_time)
 
 
+class OutcomeSystem(System):
+    def update(self, state, delta_time):
+        buildings = [building for _, _, building in state.world.buildings]
+        if not any(building.vital for building in buildings):
+            state.lose()
+        elif any(building.objective_complete for building in buildings):
+            state.win()
+
+
 class ThreatSystem(System):
     def update(self, state, delta_time):
         state.threat_rate = state.world.heat.total * HEAT_THREAT_RATE

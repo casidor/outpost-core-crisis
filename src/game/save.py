@@ -1,4 +1,4 @@
-from src.game.state import GameState
+from src.game.state import GameState, Status
 from src.world.buildings import BUILDING_TYPES, BuildingLayer
 from src.world.deposits import Deposit, DepositLayer
 from src.world.terrain import SYMBOL_TILES, TILE_SYMBOLS, TerrainLayer
@@ -16,7 +16,7 @@ def _header_lines(state):
         "seed": state.world.seed,
         "elapsed": state.elapsed,
         "threat": state.threat,
-        "status": state.status,
+        "status": state.status.value,
         "resources": resources,
     }
     return [f"{key}={value}" for key, value in header.items()]
@@ -139,5 +139,5 @@ def load_state(path):
     state.resources = _read_resources(header.get("resources", ""))
     state.elapsed = float(header.get("elapsed", 0.0))
     state.threat = float(header.get("threat", 0.0))
-    state.status = header.get("status", "playing")
+    state.status = Status(header.get("status", Status.PLAYING.value))
     return state

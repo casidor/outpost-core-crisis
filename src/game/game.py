@@ -5,7 +5,13 @@ from src.game.clock import TICK, Clock
 from src.game.corrosion import CorrosionSystem
 from src.game.save import load_state
 from src.game.state import GameState
-from src.game.systems import BuildingSystem, HeatSystem, NetworkSystem, ThreatSystem
+from src.game.systems import (
+    BuildingSystem,
+    HeatSystem,
+    NetworkSystem,
+    OutcomeSystem,
+    ThreatSystem,
+)
 from src.world.world import build_world
 
 
@@ -24,6 +30,7 @@ class Game:
             HeatSystem(state.world),
             self.corrosion,
             ThreatSystem(),
+            OutcomeSystem(),
         ]
 
     @classmethod

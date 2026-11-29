@@ -80,7 +80,6 @@ class BuildingManager:
         if building is None:
             return
         buildings.set(x, y, None)
-        building.on_destroyed(self.state)
 
     def can_toggle(self, x, y):
         state = self.state

@@ -16,6 +16,7 @@ class Building(Damageable, GridEntity, Generic[S]):
     fires_pulse = False
     removable = True
     switchable = True
+    vital = False
 
     def __init__(self, spec: S, x: int, y: int) -> None:
         super().__init__(x=x, y=y, max_hp=spec.max_hp)
@@ -48,10 +49,11 @@ class Building(Damageable, GridEntity, Generic[S]):
     def idle_reason(self) -> str | None:
         return None
 
-    def update(self, state, delta_time):
-        pass
+    @property
+    def objective_complete(self) -> bool:
+        return False
 
-    def on_destroyed(self, state):
+    def update(self, state, delta_time):
         pass
 
     def __str__(self):
