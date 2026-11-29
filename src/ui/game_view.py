@@ -40,6 +40,7 @@ class GameView(UIView):
             on_demolish=self.demolish,
             on_toggle=self.toggle,
             on_aim=self.aim,
+            on_restore=self.restore,
             on_toggle_grid=self.renderer.toggle_grid,
             on_toggle_heat=self.renderer.toggle_heat,
             on_pause=self.open_menu,
@@ -157,6 +158,11 @@ class GameView(UIView):
 
     def toggle(self, x, y):
         ok, reason = self.game.builder.toggle(x, y)
+        if not ok:
+            self.interface.notify(reason)
+
+    def restore(self, x, y):
+        ok, reason = self.game.builder.restore(x, y)
         if not ok:
             self.interface.notify(reason)
 

@@ -44,7 +44,11 @@ class PathPlanner:
 
     def _choose_target(self, head):
         heat = self.world.heat
-        scored = [(heat[x, y], (x, y)) for x, y, _ in self.world.buildings]
+        scored = [
+            (heat[x, y], (x, y))
+            for x, y, building in self.world.buildings
+            if not building.ruined
+        ]
         if not scored:
             return None
         hottest = max(value for value, _ in scored)

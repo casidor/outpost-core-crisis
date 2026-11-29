@@ -11,9 +11,8 @@ from src.world.corrosion import CorrosionCore, Tentacle
 
 
 class CorrosionSystem(System):
-    def __init__(self, world, builder, rng):
+    def __init__(self, world, rng):
         self.world = world
-        self.builder = builder
         self.planner = PathPlanner(world, rng)
         self.mover = TentacleMover(world, self.planner)
         self.spawner = CoreSpawner(world, rng, self.spawn_core)
@@ -61,8 +60,8 @@ class CorrosionSystem(System):
         buildings = self.world.buildings
         for x, y, intensity in self.world.corrosion:
             building = buildings[x, y]
-            if building is None:
+            if building is None or building.ruined:
                 continue
             if building.damage(Corrosion.DAMAGE_RATE * intensity * delta_time):
-                self.builder.destroy(x, y)
-                state.emit("building_destroyed", building)
+                buildings.notify(x, y)
+                state.emit("building_ruined", building)

@@ -89,7 +89,7 @@ def nearest_supplier(building, nodes):
 
 
 def find_networks(buildings):
-    nodes = [building for building in buildings if building.is_node and building.enabled]
+    nodes = [building for building in buildings if building.is_node and building.operational]
     networks = [Network(component) for component in _components(nodes)]
     network_of = {node: network for network in networks for node in network.nodes}
     for building in buildings:

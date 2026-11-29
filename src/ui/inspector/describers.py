@@ -5,6 +5,7 @@ import arcade
 from arcade.types import Color
 
 from src.balance import Corrosion
+from src.game.building_manager import restore_cost
 from src.ui.names import RESOURCE_NAMES
 from src.ui.corrosion_renderer import corrosion_color
 from src.ui.deposit_renderer import deposit_color
@@ -89,16 +90,24 @@ class BuildingDescriber(Describer):
             for resource, amount in building.spec.cost.items()
         )
         lines = [f"Вартість: {cost}"] if cost else []
+        if building.ruined:
+            return lines + ["Зруйновано: не працює, доки її не відновлено"]
         lines.append(f"Міцність: {building.hp:.0f} / {building.max_hp:.0f}")
         return lines + power_lines(building)
 
     def actions(self, building, world, cell, /):
         actions = []
-        if building.switchable:
+        if building.ruined:
+            actions.append((f"Відновити ({cost_text(restore_cost(building.spec))})", "restore"))
+        elif building.switchable:
             actions.append(("Вимкнути" if building.enabled else "Увімкнути", "toggle"))
         if building.removable:
             actions.append(("Знести", "demolish"))
         return actions
+
+
+def cost_text(cost):
+    return ", ".join(f"{amount} {RESOURCE_NAMES[resource]}" for resource, amount in cost.items())
 
 
 def power_lines(building):

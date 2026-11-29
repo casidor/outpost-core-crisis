@@ -17,6 +17,8 @@ class DefenseManager(CommandManager):
             return False, reason
         if not isinstance(emitter, PulseEmitter):
             return False, "Це не імпульсна установка"
+        if emitter.ruined:
+            return False, "Установку зруйновано"
         if not emitter.enabled:
             return False, "Установку вимкнено"
         if not emitter.full:

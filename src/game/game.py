@@ -17,9 +17,7 @@ class Game:
         self.clock = Clock()
         self.builder = BuildingManager(state)
         self.network = NetworkSystem(state.world)
-        self.corrosion = CorrosionSystem(
-            state.world, self.builder, random.Random(state.world.seed)
-        )
+        self.corrosion = CorrosionSystem(state.world, random.Random(state.world.seed))
         self.defense = DefenseManager(state, self.corrosion)
         self.systems = [
             self.network,

@@ -4,7 +4,7 @@ from src.game.systems.base import System
 class BuildingSystem(System):
     def update(self, state, delta_time):
         for _, _, building in state.world.buildings.occupied():
-            if building.enabled:
+            if building.operational:
                 self._store(state, building.update(state.world, delta_time))
 
     def _store(self, state, produced: dict[str, int]) -> None:

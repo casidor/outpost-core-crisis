@@ -3,12 +3,19 @@ from src.world.buildings import BUILDING_TYPES, BuildingSpec
 from src.world.terrain import is_buildable
 
 REFUND_RATE = 0.5
+RESTORE_RATE = 0.5
+
+
+def _share(spec: BuildingSpec, rate: float) -> dict[str, int]:
+    return {resource: int(amount * rate) for resource, amount in spec.cost.items()}
 
 
 def refund(spec: BuildingSpec) -> dict[str, int]:
-    return {
-        resource: int(amount * REFUND_RATE) for resource, amount in spec.cost.items()
-    }
+    return _share(spec, REFUND_RATE)
+
+
+def restore_cost(spec: BuildingSpec) -> dict[str, int]:
+    return _share(spec, RESTORE_RATE)
 
 
 class BuildingManager(CommandManager):
@@ -59,15 +66,36 @@ class BuildingManager(CommandManager):
             return False, reason
         state = self.state
         building = state.world.buildings.get(x, y)
-        for resource, amount in refund(building.spec).items():
-            state.resources[resource] = state.resources.get(resource, 0) + amount
+        if not building.ruined:
+            for resource, amount in refund(building.spec).items():
+                state.resources[resource] = state.resources.get(resource, 0) + amount
         state.world.buildings.set(x, y, None)
         return OK
 
-    def destroy(self, x: int, y: int) -> None:
+    def can_restore(self, x: int, y: int) -> Result:
+        building, reason = self._building_at(x, y)
+        if building is None:
+            return False, reason
+        if not building.ruined:
+            return False, "Споруда не зруйнована"
+        if self.state.world.corrosion.infected(x, y):
+            return False, "Спершу очистіть клітинку від корозії"
+        for resource, amount in restore_cost(building.spec).items():
+            if self.state.resources.get(resource, 0) < amount:
+                return False, "Не вистачає ресурсів"
+        return OK
+
+    def restore(self, x: int, y: int) -> Result:
+        ok, reason = self.can_restore(x, y)
+        if not ok:
+            return False, reason
         buildings = self.state.world.buildings
-        if buildings.get(x, y) is not None:
-            buildings.set(x, y, None)
+        building = buildings.get(x, y)
+        for resource, amount in restore_cost(building.spec).items():
+            self.state.resources[resource] -= amount
+        building.hp = building.max_hp
+        buildings.notify(x, y)
+        return OK
 
     def can_toggle(self, x: int, y: int) -> Result:
         building, reason = self._building_at(x, y)
@@ -75,6 +103,8 @@ class BuildingManager(CommandManager):
             return False, reason
         if not building.switchable:
             return False, "Цю споруду не можна вимкнути"
+        if building.ruined:
+            return False, "Споруда зруйнована"
         return OK
 
     def toggle(self, x: int, y: int) -> Result:

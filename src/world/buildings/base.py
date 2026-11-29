@@ -30,16 +30,24 @@ class Building(Damageable, GridEntity, Generic[S]):
         return self.spec.kind
 
     @property
-    def power_output(self):
-        return self.spec.power_output if self.enabled else 0.0
+    def ruined(self) -> bool:
+        return self.destroyed
 
     @property
-    def power_use(self):
-        return self.spec.power_use if self.enabled else 0.0
+    def operational(self) -> bool:
+        return self.enabled and not self.ruined
 
     @property
-    def heat(self):
-        if not self.enabled:
+    def power_output(self) -> float:
+        return self.spec.power_output if self.operational else 0.0
+
+    @property
+    def power_use(self) -> float:
+        return self.spec.power_use if self.operational else 0.0
+
+    @property
+    def heat(self) -> float:
+        if not self.operational:
             return 0.0
         if self.spec.power_use > 0:
             return self.spec.heat * self.power

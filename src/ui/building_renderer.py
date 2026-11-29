@@ -13,10 +13,13 @@ DRILL_HEAD_FPS = 12.0
 SPRITE_KINDS = {"drill_1": "drill", "pulse": "node"}
 SPRITE_TINTS = {"pulse": (255, 140, 210)}
 WHITE = (255, 255, 255)
+RUIN_TINT = (90, 75, 70)
 DRILL = "drill"
 
 
 def brightness(building):
+    if building.ruined:
+        return 1.0
     if not building.enabled:
         return DISABLED_BRIGHTNESS
     if building.network is None and not building.is_node:
@@ -27,7 +30,7 @@ def brightness(building):
 
 
 def activity(building):
-    if not building.enabled:
+    if not building.operational:
         return 0.0
     if building.idle_reason is not None:
         return 0.0
@@ -83,7 +86,7 @@ class BuildingRenderer(SpriteLayerRenderer):
         else:
             sprite.texture = sprites.building(kind, frame % BODY_FRAMES)
         factor = brightness(building)
-        base = SPRITE_TINTS.get(building.kind, WHITE)
+        base = RUIN_TINT if building.ruined else SPRITE_TINTS.get(building.kind, WHITE)
         tint = tuple(int(channel * factor) for channel in base)
         sprite.color = tint
         head = self._set_head(x, y, is_drill)

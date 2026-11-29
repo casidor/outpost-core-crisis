@@ -15,7 +15,7 @@ EVENT_NOTICE_TIME = 5.0
 EVENT_TEXTS = {
     "corrosion_started": lambda x, y: f"Віддалені спостерігачі помітили невідому речовину: формується ядро ({x}, {y})",
     "corrosion_returned": lambda x, y: f"Сформувалося нове ядро корозії ({x}, {y})",
-    "building_destroyed": lambda building: f"Корозія знищила: {building}",
+    "building_ruined": lambda building: f"Корозія зруйнувала: {building}",
     "core_destroyed": lambda core: f"Ядро корозії знищено ({core.x}, {core.y})",
 }
 
@@ -32,6 +32,7 @@ class Interface:
         on_demolish,
         on_toggle,
         on_aim,
+        on_restore,
         on_toggle_grid,
         on_toggle_heat,
         on_pause,
@@ -47,7 +48,12 @@ class Interface:
         self.hud = Hud(
             state, clock, network, settings, on_restart, on_toggle_pause, on_set_speed
         )
-        commands = {"demolish": on_demolish, "toggle": on_toggle, "aim": on_aim}
+        commands = {
+            "demolish": on_demolish,
+            "toggle": on_toggle,
+            "aim": on_aim,
+            "restore": on_restore,
+        }
         self.inspector = Inspector(state.world, network, commands)
         self.bottom_bar = BottomBar(
             on_select, on_toggle_grid, on_toggle_heat, on_pause, show_grid, show_heat, network
