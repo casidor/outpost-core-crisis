@@ -214,5 +214,5 @@ class GameView(UIView):
 
     def restart(self):
         self.window.show_view(
-            GameView(Game.new(), self.on_menu, self.settings, self.music)
+            GameView(Game.new(self.settings.telemetry), self.on_menu, self.settings, self.music)
         )

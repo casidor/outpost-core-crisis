@@ -9,6 +9,7 @@ class Settings:
     music_enabled: bool = True
     music_volume: float = 0.5
     show_fps: bool = False
+    telemetry: bool = False
 
     @classmethod
     def load(cls, path=SETTINGS_PATH):

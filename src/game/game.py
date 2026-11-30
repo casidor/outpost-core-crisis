@@ -14,11 +14,12 @@ from src.game.systems import (
     ProcessingSystem,
     ThreatSystem,
 )
+from src.game.telemetry import Telemetry
 from src.world.world import build_world
 
 
 class Game:
-    def __init__(self, state):
+    def __init__(self, state, telemetry: bool = False):
         self.state = state
         self.clock = Clock()
         self.builder = BuildingManager(state)
@@ -34,10 +35,11 @@ class Game:
             ThreatSystem(),
             OutcomeSystem(),
         ]
+        self.telemetry = Telemetry(self.network) if telemetry else None
 
     @classmethod
-    def new(cls):
-        return cls(GameState(build_world()))
+    def new(cls, telemetry: bool = False):
+        return cls(GameState(build_world()), telemetry)
 
     @classmethod
     def from_save(cls, path):
@@ -55,4 +57,6 @@ class Game:
         for system in self.systems:
             system.update(state, TICK)
             if not state.playing:
-                return
+                break
+        if self.telemetry is not None:
+            self.telemetry.update(state, TICK)

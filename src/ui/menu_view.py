@@ -58,7 +58,7 @@ class MenuView(UIView):
         return super().on_key_press(symbol, modifiers)
 
     def new_game(self):
-        self.start(Game.new())
+        self.start(Game.new(self.settings.telemetry))
 
     def load_game(self):
         try:
