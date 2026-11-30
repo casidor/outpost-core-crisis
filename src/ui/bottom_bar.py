@@ -24,8 +24,8 @@ def heat_text(show_heat):
     return f"Тепло: {'так' if show_heat else 'ні'}"
 
 
-def bar_button(text, handler):
-    return Button(text, handler, BAR_BUTTON_WIDTH, BAR_BUTTON_HEIGHT)
+def bar_button(text, handler, accent="orange"):
+    return Button(text, handler, BAR_BUTTON_WIDTH, BAR_BUTTON_HEIGHT, accent=accent)
 
 
 class BottomBar:
@@ -55,8 +55,8 @@ class BottomBar:
         }
         self._section_buttons = {
             "build": bar_button("Будівництво", partial(self._toggle, "build")),
-            "energy": bar_button("Енергія", partial(self._toggle, "energy")),
-            "view": bar_button("Вигляд", partial(self._toggle, "view")),
+            "energy": bar_button("Енергія", partial(self._toggle, "energy"), "blue"),
+            "view": bar_button("Вигляд", partial(self._toggle, "view"), "gold"),
         }
         self.menu_button = bar_button("Меню", on_menu)
 

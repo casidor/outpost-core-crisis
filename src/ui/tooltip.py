@@ -1,9 +1,9 @@
 from arcade.gui import UIAnchorLayout, UIBoxLayout
 
-from src.ui.theme import BORDER_COLOR, PANEL_COLOR
+from src.ui import ui_atlas
 from src.ui.widgets import Label
 
-PADDING = 4
+PADDING = 10
 GAP = 4
 
 
@@ -12,8 +12,7 @@ class Tooltip:
         self.label = Label(" ")
         self.box = UIBoxLayout(children=[self.label])
         self.box.with_padding(all=PADDING)
-        self.box.with_background(color=PANEL_COLOR)
-        self.box.with_border(color=BORDER_COLOR, width=1)
+        self.box.with_background(texture=ui_atlas.panel(None))
         self.box.visible = False
         self.root = UIAnchorLayout()
         self.root.add(self.box)

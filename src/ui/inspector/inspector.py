@@ -49,6 +49,7 @@ class Inspector:
             [UISpace(width=WIDTH, height=0), tabs, header, self.lines, self.actions],
             space=8,
             align="left",
+            accent="orange",
         )
         self.panel.visible = False
 

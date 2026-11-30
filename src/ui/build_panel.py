@@ -1,10 +1,11 @@
 from functools import partial
 
 from arcade.gui import UIBoxLayout
-from arcade.types import Color
 
+from src.ui import sprites
+from src.ui.building_renderer import SPRITE_KINDS
 from src.ui.names import building_name, format_cost
-from src.ui.theme import ICON_SIZE, tinted_style
+from src.ui.theme import ICON_SIZE
 from src.ui.widgets import Button, Label, Panel
 from src.world.buildings import BUILDING_TYPES
 
@@ -26,11 +27,11 @@ def spec_text(spec):
 
 def icon_button(spec, handler):
     return Button(
-        building_name(spec.kind)[0],
+        "",
         handler,
         ICON_SIZE,
         ICON_SIZE,
-        style=tinted_style(Color(*spec.color)),
+        image=sprites.building(SPRITE_KINDS.get(spec.kind, spec.kind), 0),
         tooltip=spec_text(spec),
     )
 
@@ -55,7 +56,7 @@ class BuildPanel:
         self.icons = UIBoxLayout(vertical=False, space_between=6)
         body = UIBoxLayout(vertical=False, space_between=8, children=[categories, self.icons])
 
-        self.panel = Panel([body, self.info], space=8)
+        self.panel = Panel([body, self.info], space=8, accent="orange")
         self.panel.visible = False
 
         self.category = next(iter(CATEGORIES))

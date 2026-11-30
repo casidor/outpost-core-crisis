@@ -29,6 +29,7 @@ class EnergyPanel:
             [UISpace(width=WIDTH, height=0), Label("Енергія"), self.rows],
             space=8,
             align="left",
+            accent="blue",
         )
         self.panel.visible = False
 

@@ -1,10 +1,11 @@
-import arcade
 from functools import partial
 
+import arcade
 from arcade.gui import UIAnchorLayout, UIBoxLayout
 
 from src.game.clock import SPEEDS
 from src.game.state import MAX_THREAT, Status
+from src.ui import ui_atlas
 from src.ui.names import resource_name
 from src.ui.theme import BAR_HEIGHT, FONT_SIZE_BIG, TEXT_COLOR
 from src.ui.widgets import Button, Label, Panel
@@ -34,20 +35,28 @@ class Hud:
 
         self.resource_labels: dict[str, Label] = {}
         self.energy = Label()
-        self.resources_panel = Panel([Label("Ресурси"), self.energy])
+        self.resources_panel = Panel([Label("Ресурси"), self.energy], accent="gold")
 
         self.threat = Label()
         self.time = Label()
         self.pause_button = Button(
-            "II", on_toggle_pause, TIME_BUTTON_SIZE, TIME_BUTTON_SIZE, tooltip="Пауза (Space)"
+            "",
+            on_toggle_pause,
+            TIME_BUTTON_SIZE,
+            TIME_BUTTON_SIZE,
+            tooltip="Пауза (Space)",
+            accent="violet",
+            image=ui_atlas.icon("pause", TEXT_COLOR),
         )
         self.speed_buttons = {
             speed: Button(
-                str(speed),
+                "",
                 partial(on_set_speed, speed),
                 TIME_BUTTON_SIZE,
                 TIME_BUTTON_SIZE,
                 tooltip=f"Швидкість ×{multiplier:g} ({speed})",
+                accent="violet",
+                image=ui_atlas.icon(f"speed{speed}", TEXT_COLOR),
             )
             for speed, multiplier in SPEEDS.items()
         }
@@ -56,7 +65,9 @@ class Hud:
             space_between=TIME_SPACE,
             children=[self.pause_button, *self.speed_buttons.values()],
         )
-        self.status_panel = Panel([Label("Стан"), self.threat, self.time, time_controls])
+        self.status_panel = Panel(
+            [Label("Стан"), self.threat, self.time, time_controls], accent="violet"
+        )
 
         self.message = Label(size=FONT_SIZE_BIG)
         self.restart_button = Button("Заново", on_restart, RESTART_WIDTH, RESTART_HEIGHT)

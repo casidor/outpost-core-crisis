@@ -57,9 +57,9 @@ class BuildingRenderer(SpriteLayerRenderer):
         center_x, center_y = self.cell_center(x, y)
         return arcade.Sprite(center_x=center_x, center_y=center_y)
 
-    def on_cell_changed(self, x, y, building):
-        super().on_cell_changed(x, y, building)
-        if building is None:
+    def on_cell_changed(self, x, y, value):
+        super().on_cell_changed(x, y, value)
+        if value is None:
             self._clock.pop((x, y), None)
             self._set_head(x, y, False)
 
@@ -91,8 +91,8 @@ class BuildingRenderer(SpriteLayerRenderer):
             sprite.texture = sprites.building(DRILL, 0)
         else:
             sprite.texture = sprites.building(kind, frame % BODY_FRAMES)
-        factor = brightness(building)
-        tint = tuple(int(channel * factor) for channel in WHITE)
+        level = int(255 * brightness(building))
+        tint = (level, level, level)
         sprite.color = tint
         head = self._set_head(x, y, is_drill)
         if head is not None:
