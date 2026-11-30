@@ -8,6 +8,7 @@ from src.world.buildings.specs import (
     BuildingSpec,
     ChargeableSpec,
     DrillSpec,
+    ProcessorSpec,
     PulseSpec,
     RepairStationSpec,
     ShieldSpec,
@@ -18,6 +19,16 @@ if TYPE_CHECKING:
     from src.world.world import World
 
 C = TypeVar("C", bound=ChargeableSpec)
+
+
+def supply_reason(building: Building) -> str | None:
+    if building.network is None:
+        return "Немає підключення до мережі"
+    if not building.network.has_storage:
+        return "Немає зв'язку зі сховищем"
+    if building.power <= 0:
+        return "Немає енергії"
+    return None
 
 
 class Node(Building[BuildingSpec]):
@@ -42,13 +53,7 @@ class Drill(Building[DrillSpec]):
 
     @property
     def idle_reason(self) -> str | None:
-        if self.network is None:
-            return "Немає підключення до мережі"
-        if not self.network.has_storage:
-            return "Немає зв'язку зі сховищем"
-        if self.power <= 0:
-            return "Немає енергії"
-        return None
+        return supply_reason(self)
 
     def update(self, world: World, delta_time: float) -> dict[str, int]:
         if self.idle_reason is not None:
@@ -63,6 +68,41 @@ class Drill(Building[DrillSpec]):
                 taken = world.deposits.extract(self.x, self.y, spec.rate)
                 produced[deposit.kind] = produced.get(deposit.kind, 0) + taken
         return produced
+
+
+class Processor(Building[ProcessorSpec]):
+    def __init__(self, spec: ProcessorSpec, x: int, y: int) -> None:
+        super().__init__(spec, x, y)
+        self.working = False
+        self.progress = 0.0
+        self.waiting: str | None = None
+
+    @property
+    def idle_reason(self) -> str | None:
+        return supply_reason(self)
+
+    @property
+    def power_use(self) -> float:
+        return super().power_use if self.working else 0.0
+
+    @property
+    def heat(self) -> float:
+        return super().heat if self.working else 0.0
+
+    def start(self) -> None:
+        self.working = True
+        self.progress = 0.0
+        self.waiting = None
+
+    def update(self, world: World, delta_time: float) -> dict[str, int]:
+        if not self.working or self.idle_reason is not None:
+            return {}
+        self.progress += delta_time * self.power / self.spec.duration
+        if self.progress < 1.0:
+            return {}
+        self.working = False
+        self.progress = 0.0
+        return dict(self.spec.outputs)
 
 
 class RepairStation(Building[RepairStationSpec]):

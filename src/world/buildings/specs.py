@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.world.buildings.base import Building
 
@@ -25,6 +25,13 @@ class BuildingSpec:
 class DrillSpec(BuildingSpec):
     rate: int = 5
     interval: float = 1.0
+
+
+@dataclass(frozen=True)
+class ProcessorSpec(BuildingSpec):
+    inputs: dict[str, int] = field(default_factory=dict)
+    outputs: dict[str, int] = field(default_factory=dict)
+    duration: float = 1.0
 
 
 @dataclass(frozen=True)

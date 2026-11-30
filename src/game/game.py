@@ -7,7 +7,13 @@ from src.game.defense_manager import DefenseManager
 from src.game.network import NetworkSystem
 from src.game.save import load_state
 from src.game.state import GameState
-from src.game.systems import BuildingSystem, HeatSystem, OutcomeSystem, ThreatSystem
+from src.game.systems import (
+    BuildingSystem,
+    HeatSystem,
+    OutcomeSystem,
+    ProcessingSystem,
+    ThreatSystem,
+)
 from src.world.world import build_world
 
 
@@ -21,6 +27,7 @@ class Game:
         self.defense = DefenseManager(state, self.corrosion)
         self.systems = [
             self.network,
+            ProcessingSystem(),
             BuildingSystem(),
             HeatSystem(state.world),
             self.corrosion,

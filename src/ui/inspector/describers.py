@@ -11,7 +11,14 @@ from src.ui.deposit_renderer import deposit_color
 from src.ui.heat_renderer import heat_color
 from src.ui.names import building_name, format_cost, resource_name
 from src.ui.terrain_renderer import tile_color
-from src.world.buildings import ChargeableBuilding, Drill, PulseEmitter, RepairStation, Shield
+from src.world.buildings import (
+    ChargeableBuilding,
+    Drill,
+    Processor,
+    PulseEmitter,
+    RepairStation,
+    Shield,
+)
 from src.world.terrain import TILE_TYPES, is_buildable
 
 TERRAIN_NAMES = {
@@ -133,6 +140,35 @@ class DrillDescriber(BuildingDescriber):
             lines.append("Простоює: родовище вичерпано")
         elif drill.idle_reason is not None:
             lines.append(f"Простоює: {drill.idle_reason.lower()}")
+        return lines
+
+
+WAITING_TEXTS = {
+    "target": "Простоює: ціль виробництва виконано",
+    "inputs": "Простоює: бракує сировини",
+}
+
+
+def recipe_text(spec):
+    inputs = " + ".join(f"{amount} {resource_name(kind)}" for kind, amount in spec.inputs.items())
+    outputs = " + ".join(f"{amount} {resource_name(kind)}" for kind, amount in spec.outputs.items())
+    return f"{inputs} → {outputs} за {spec.duration:g} с"
+
+
+class ProcessorDescriber(BuildingDescriber):
+    def lines(self, processor, world, cell, /):
+        lines = super().lines(processor, world, cell)
+        if processor.ruined:
+            return lines
+        lines.append(f"Рецепт: {recipe_text(processor.spec)}")
+        if not processor.enabled:
+            return lines
+        if processor.idle_reason is not None:
+            lines.append(f"Простоює: {processor.idle_reason.lower()}")
+        elif processor.working:
+            lines.append(f"Обробка: {processor.progress:.0%}")
+        elif processor.waiting in WAITING_TEXTS:
+            lines.append(WAITING_TEXTS[processor.waiting])
         return lines
 
 
@@ -260,6 +296,7 @@ CORROSION_DESCRIBER = CorrosionDescriber()
 HEAT_DESCRIBER = HeatDescriber()
 BUILDING_DESCRIBERS = {
     Drill: DrillDescriber(),
+    Processor: ProcessorDescriber(),
     ChargeableBuilding: ChargeableDescriber(),
     PulseEmitter: PulseDescriber(),
     Shield: ShieldDescriber(),

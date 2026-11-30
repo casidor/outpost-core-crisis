@@ -15,11 +15,19 @@ SPRITE_KINDS = {
     "pulse": "node",
     "shield": "node",
     "repair_station": "node",
+    "smelter": "node",
+    "wire_mill": "node",
+    "assembler": "node",
+    "quantum_lab": "node",
 }
 SPRITE_TINTS = {
     "pulse": (255, 140, 210),
     "shield": (150, 230, 255),
     "repair_station": (150, 255, 170),
+    "smelter": (255, 170, 90),
+    "wire_mill": (240, 170, 120),
+    "assembler": (255, 225, 120),
+    "quantum_lab": (200, 150, 255),
 }
 WHITE = (255, 255, 255)
 RUIN_TINT = (90, 75, 70)

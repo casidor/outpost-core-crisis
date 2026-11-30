@@ -1,10 +1,12 @@
 from enum import Enum
 
+from src.game.production import ProductionStats
 from src.game.stock import Stock
 from src.world.observable import Observable
 
 MAX_THREAT = 100.0
 START_RESOURCES = {"iron": 20, "crystal": 0}
+DEFAULT_TARGETS = {"steel": 50, "wire": 50, "electronics": 50, "quantum_core": 2}
 
 
 class Status(Enum):
@@ -18,6 +20,8 @@ class GameState(Observable):
         super().__init__()
         self.world = world
         self.stock = Stock(START_RESOURCES)
+        self.targets = dict(DEFAULT_TARGETS)
+        self.production = ProductionStats()
         self.elapsed = 0.0
         self.threat = 0.0
         self.threat_rate = 0.0
