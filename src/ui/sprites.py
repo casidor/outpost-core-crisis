@@ -61,6 +61,18 @@ def drill_head(frame):
     return _sheet("buildings")[layout.drill_head_index(frame)]
 
 
+def ruin(kind):
+    return _sheet("ruins")[layout.ruin_index(kind)]
+
+
+def corrosion_core(frame):
+    return _sheet("cores")[layout.core_index(frame)]
+
+
+def tentacle_head(frame):
+    return _sheet("cores")[layout.tentacle_head_index(frame)]
+
+
 def blob_mask(occupied, x, y):
     mask = 0
     for bit, dx, dy in _CARDINALS:

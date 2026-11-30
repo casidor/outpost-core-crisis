@@ -1,21 +1,39 @@
 import arcade
 
-from src.ui.layer_renderer import TILE_SIZE, LayerRenderer
+from src.ui import sprites
+from src.ui.layer_renderer import LayerRenderer
+from src.ui.sprite_layout import CORE_FRAMES
 
-CORE_COLOR = (60, 10, 80)
-CORE_OUTLINE = (200, 90, 240)
-CORE_RADIUS = TILE_SIZE * 0.6
-OUTLINE_WIDTH = 2.0
-HEAD_COLOR = (230, 120, 255)
-HEAD_RADIUS = TILE_SIZE * 0.25
+CORE_FPS = 4.0
+HEAD_FPS = 8.0
 
 
 class CoreRenderer(LayerRenderer):
+    def __init__(self, world):
+        super().__init__(world)
+        self._sprites = arcade.SpriteList()
+        self._time = 0.0
+
+    def update(self, delta_time):
+        self._time += delta_time
+
     def draw(self):
+        core_frame = int(self._time * CORE_FPS) % CORE_FRAMES
+        head_frame = int(self._time * HEAD_FPS) % CORE_FRAMES
+        items = []
         for core in self.world.corrosion.cores:
-            x, y = self.cell_center(core.x, core.y)
-            arcade.draw_circle_filled(x, y, CORE_RADIUS, CORE_COLOR)
-            arcade.draw_circle_outline(x, y, CORE_RADIUS, CORE_OUTLINE, OUTLINE_WIDTH)
+            items.append((sprites.corrosion_core(core_frame), core.x, core.y))
             for tentacle in core.tentacles:
-                head_x, head_y = self.cell_center(*tentacle.head)
-                arcade.draw_circle_filled(head_x, head_y, HEAD_RADIUS, HEAD_COLOR)
+                if tentacle.head != (core.x, core.y):
+                    items.append((sprites.tentacle_head(head_frame), *tentacle.head))
+        self._sync(items)
+        self._sprites.draw(pixelated=True)
+
+    def _sync(self, items):
+        while len(self._sprites) < len(items):
+            self._sprites.append(arcade.Sprite())
+        while len(self._sprites) > len(items):
+            self._sprites.pop()
+        for sprite, (texture, x, y) in zip(self._sprites, items):
+            sprite.texture = texture
+            sprite.position = self.cell_center(x, y)

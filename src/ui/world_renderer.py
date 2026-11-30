@@ -54,6 +54,7 @@ class WorldRenderer:
     def update(self, delta_time):
         self.building_renderer.update(delta_time)
         self.corrosion_renderer.update(delta_time)
+        self.core_renderer.update(delta_time)
         self.aim_renderer.update(delta_time)
 
     def toggle_grid(self):

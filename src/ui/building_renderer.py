@@ -3,6 +3,7 @@ import arcade
 from src.ui import sprites
 from src.ui.layer_renderer import SpriteLayerRenderer
 from src.ui.sprite_layout import BODY_FRAMES, DRILL_HEAD_FRAMES
+from src.world.buildings import Processor
 
 UNPOWERED_BRIGHTNESS = 0.4
 DISABLED_BRIGHTNESS = 0.2
@@ -10,27 +11,8 @@ DISABLED_BRIGHTNESS = 0.2
 BODY_FPS = 6.0
 DRILL_HEAD_FPS = 12.0
 
-SPRITE_KINDS = {
-    "drill_1": "drill",
-    "pulse": "node",
-    "shield": "node",
-    "repair_station": "node",
-    "smelter": "node",
-    "wire_mill": "node",
-    "assembler": "node",
-    "quantum_lab": "node",
-}
-SPRITE_TINTS = {
-    "pulse": (255, 140, 210),
-    "shield": (150, 230, 255),
-    "repair_station": (150, 255, 170),
-    "smelter": (255, 170, 90),
-    "wire_mill": (240, 170, 120),
-    "assembler": (255, 225, 120),
-    "quantum_lab": (200, 150, 255),
-}
+SPRITE_KINDS = {"drill_1": "drill"}
 WHITE = (255, 255, 255)
-RUIN_TINT = (90, 75, 70)
 DRILL = "drill"
 
 
@@ -50,6 +32,8 @@ def activity(building):
     if not building.operational:
         return 0.0
     if building.idle_reason is not None:
+        return 0.0
+    if isinstance(building, Processor) and not building.working:
         return 0.0
     if building.network is None and not building.is_node:
         return 0.0
@@ -96,6 +80,11 @@ class BuildingRenderer(SpriteLayerRenderer):
     def update_sprite(self, sprite, building):
         x, y = self.cell_of(sprite)
         kind = sprite_kind(building)
+        if building.ruined:
+            sprite.texture = sprites.ruin(kind)
+            sprite.color = WHITE
+            self._set_head(x, y, False)
+            return
         is_drill = kind == DRILL
         frame = int(self._clock.get((x, y), 0.0))
         if is_drill:
@@ -103,8 +92,7 @@ class BuildingRenderer(SpriteLayerRenderer):
         else:
             sprite.texture = sprites.building(kind, frame % BODY_FRAMES)
         factor = brightness(building)
-        base = RUIN_TINT if building.ruined else SPRITE_TINTS.get(building.kind, WHITE)
-        tint = tuple(int(channel * factor) for channel in base)
+        tint = tuple(int(channel * factor) for channel in WHITE)
         sprite.color = tint
         head = self._set_head(x, y, is_drill)
         if head is not None:

@@ -5,7 +5,9 @@ SHEETS = {
     "rocks": (48, 768),
     "corrosion": (64, 2048),
     "deposits": (6, 24),
-    "buildings": (8, 48),
+    "buildings": (8, 104),
+    "cores": (8, 16),
+    "ruins": (12, 12),
 }
 
 GROUND_VARIANTS = 3
@@ -15,6 +17,7 @@ CORROSION_VARIANTS = 2
 ORE_VARIANTS = 3
 BODY_FRAMES = 4
 DRILL_HEAD_FRAMES = 8
+CORE_FRAMES = 4
 
 DEPOSIT_OFFSETS = {"iron": 0, "crystal": 6, "copper": 12, "coal": 18}
 BUILDING_ROWS = {
@@ -23,8 +26,31 @@ BUILDING_ROWS = {
     "geothermal": 2,
     "megastructure": 3,
     "drill": 4,
+    "pulse": 6,
+    "shield": 7,
+    "repair_station": 8,
+    "smelter": 9,
+    "wire_mill": 10,
+    "assembler": 11,
+    "quantum_lab": 12,
 }
 DRILL_HEAD_ROW = 5
+CORE_ROW = 0
+RUIN_COLUMNS = {
+    "command_center": 0,
+    "node": 1,
+    "geothermal": 2,
+    "megastructure": 3,
+    "drill": 4,
+    "pulse": 5,
+    "shield": 6,
+    "repair_station": 7,
+    "smelter": 8,
+    "wire_mill": 9,
+    "assembler": 10,
+    "quantum_lab": 11,
+}
+TENTACLE_HEAD_ROW = 1
 BUILDING_COLUMNS = SHEETS["buildings"][0]
 
 
@@ -54,3 +80,15 @@ def building_index(kind, frame):
 
 def drill_head_index(frame):
     return DRILL_HEAD_ROW * BUILDING_COLUMNS + frame
+
+
+def core_index(frame):
+    return CORE_ROW * SHEETS["cores"][0] + frame
+
+
+def tentacle_head_index(frame):
+    return TENTACLE_HEAD_ROW * SHEETS["cores"][0] + frame
+
+
+def ruin_index(kind):
+    return RUIN_COLUMNS[kind]
