@@ -101,7 +101,7 @@ class Hud:
         self._update_energy()
 
     def _update_resources(self):
-        resources = self.state.resources
+        resources = self.state.stock.amounts
         for kind in RESOURCES:
             if kind not in resources:
                 continue

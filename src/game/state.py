@@ -1,5 +1,6 @@
 from enum import Enum
 
+from src.game.stock import Stock
 from src.world.observable import Observable
 
 MAX_THREAT = 100.0
@@ -16,7 +17,7 @@ class GameState(Observable):
     def __init__(self, world):
         super().__init__()
         self.world = world
-        self.resources = dict(START_RESOURCES)
+        self.stock = Stock(START_RESOURCES)
         self.elapsed = 0.0
         self.threat = 0.0
         self.threat_rate = 0.0

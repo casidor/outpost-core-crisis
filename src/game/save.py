@@ -1,4 +1,5 @@
 from src.game.state import GameState, Status
+from src.game.stock import Stock
 from src.world.buildings import BUILDING_TYPES, BuildingLayer
 from src.world.deposits import Deposit, DepositLayer
 from src.world.terrain import SYMBOL_TILES, TILE_SYMBOLS, TerrainLayer
@@ -10,7 +11,7 @@ DISABLED_FLAG = "off"
 
 
 def _header_lines(state):
-    resources = ",".join(f"{kind}:{amount}" for kind, amount in state.resources.items())
+    resources = ",".join(f"{kind}:{amount}" for kind, amount in state.stock.amounts.items())
     header = {
         "version": SAVE_VERSION,
         "seed": state.world.seed,
@@ -136,7 +137,7 @@ def load_state(path):
         int(header.get("seed", 0)),
     )
     state = GameState(world)
-    state.resources = _read_resources(header.get("resources", ""))
+    state.stock = Stock(_read_resources(header.get("resources", "")))
     state.elapsed = float(header.get("elapsed", 0.0))
     state.threat = float(header.get("threat", 0.0))
     state.status = Status(header.get("status", Status.PLAYING.value))

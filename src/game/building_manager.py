@@ -37,9 +37,8 @@ class BuildingManager(CommandManager):
             deposit = world.deposits.get(x, y)
             if deposit is None or deposit.depleted:
                 return False, "Потрібне родовище"
-        for resource, amount in spec.cost.items():
-            if self.state.resources.get(resource, 0) < amount:
-                return False, "Не вистачає ресурсів"
+        if not self.state.stock.has(spec.cost):
+            return False, "Не вистачає ресурсів"
         return OK
 
     def build(self, kind: str, x: int, y: int) -> Result:
@@ -47,8 +46,7 @@ class BuildingManager(CommandManager):
         if not ok:
             return False, reason
         spec = BUILDING_TYPES[kind]
-        for resource, amount in spec.cost.items():
-            self.state.resources[resource] -= amount
+        self.state.stock.take(spec.cost)
         self.state.world.buildings.set(x, y, spec.create(x, y))
         return OK
 
@@ -67,8 +65,7 @@ class BuildingManager(CommandManager):
         state = self.state
         building = state.world.buildings.get(x, y)
         if not building.ruined:
-            for resource, amount in refund(building.spec).items():
-                state.resources[resource] = state.resources.get(resource, 0) + amount
+            state.stock.add(refund(building.spec))
         state.world.buildings.set(x, y, None)
         return OK
 
@@ -80,9 +77,8 @@ class BuildingManager(CommandManager):
             return False, "Споруда не зруйнована"
         if self.state.world.corrosion.infected(x, y):
             return False, "Спершу очистіть клітинку від корозії"
-        for resource, amount in restore_cost(building.spec).items():
-            if self.state.resources.get(resource, 0) < amount:
-                return False, "Не вистачає ресурсів"
+        if not self.state.stock.has(restore_cost(building.spec)):
+            return False, "Не вистачає ресурсів"
         return OK
 
     def restore(self, x: int, y: int) -> Result:
@@ -91,8 +87,7 @@ class BuildingManager(CommandManager):
             return False, reason
         buildings = self.state.world.buildings
         building = buildings.get(x, y)
-        for resource, amount in restore_cost(building.spec).items():
-            self.state.resources[resource] -= amount
+        self.state.stock.take(restore_cost(building.spec))
         building.hp = building.max_hp
         buildings.notify(x, y)
         return OK
