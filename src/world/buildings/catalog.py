@@ -58,12 +58,12 @@ _SPECS = (
         requires_deposit=True,
         power_use=2.0,
         heat=3.0,
-        rate=5,
-        interval=1.0,
+        rate=1,
+        interval=2.0,
     ),
     ProcessorSpec(
         kind="smelter",
-        cost={"iron": 20},
+        cost={"iron": 25},
         color=(235, 130, 40),
         building_class=Processor,
         max_hp=120.0,
@@ -75,7 +75,7 @@ _SPECS = (
     ),
     ProcessorSpec(
         kind="wire_mill",
-        cost={"iron": 15},
+        cost={"iron": 20, "copper": 10},
         color=(215, 130, 70),
         building_class=Processor,
         max_hp=100.0,
@@ -87,7 +87,7 @@ _SPECS = (
     ),
     ProcessorSpec(
         kind="assembler",
-        cost={"iron": 25, "crystal": 5},
+        cost={"steel": 20, "wire": 20},
         color=(230, 190, 80),
         building_class=Processor,
         max_hp=100.0,
@@ -99,7 +99,7 @@ _SPECS = (
     ),
     ProcessorSpec(
         kind="quantum_lab",
-        cost={"iron": 40, "crystal": 20},
+        cost={"steel": 40, "electronics": 30, "crystal": 20},
         color=(150, 90, 230),
         building_class=Processor,
         max_hp=150.0,
@@ -111,7 +111,7 @@ _SPECS = (
     ),
     PulseSpec(
         kind="pulse",
-        cost={"iron": 30, "crystal": 10},
+        cost={"steel": 30, "electronics": 15},
         color=(240, 80, 160),
         building_class=PulseEmitter,
         max_hp=100.0,
@@ -125,7 +125,7 @@ _SPECS = (
     ),
     ShieldSpec(
         kind="shield",
-        cost={"iron": 25, "crystal": 15},
+        cost={"steel": 25, "electronics": 20, "crystal": 10},
         color=(90, 180, 255),
         building_class=Shield,
         max_hp=120.0,
@@ -137,7 +137,7 @@ _SPECS = (
     ),
     RepairStationSpec(
         kind="repair_station",
-        cost={"iron": 20, "crystal": 5},
+        cost={"steel": 15, "wire": 10},
         color=(110, 220, 140),
         building_class=RepairStation,
         max_hp=80.0,
@@ -149,7 +149,7 @@ _SPECS = (
     ),
     ChargeableSpec(
         kind="megastructure",
-        cost={"iron": 40, "crystal": 20},
+        cost={"steel": 150, "electronics": 80, "quantum_core": 3},
         color=(180, 60, 220),
         building_class=Megastructure,
         max_hp=500.0,

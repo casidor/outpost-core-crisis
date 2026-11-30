@@ -1,7 +1,7 @@
 from src.game.state import MAX_THREAT
 from src.game.systems.base import System
 
-HEAT_THREAT_RATE = 0.01
+HEAT_THREAT_RATE = 0.005
 
 
 class ThreatSystem(System):
