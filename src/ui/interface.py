@@ -6,6 +6,7 @@ from src.ui.bottom_bar import BottomBar
 from src.ui.hover_info import HoverInfo
 from src.ui.hud import Hud
 from src.ui.inspector.inspector import Inspector
+from src.ui.names import building_name
 from src.ui.pause_menu import PauseMenu
 from src.ui.settings_menu import SettingsMenu
 from src.ui.tooltip import Tooltip
@@ -15,7 +16,9 @@ EVENT_NOTICE_TIME = 5.0
 EVENT_TEXTS = {
     "corrosion_started": lambda x, y: f"Віддалені спостерігачі помітили невідому речовину: формується ядро ({x}, {y})",
     "corrosion_returned": lambda x, y: f"Сформувалося нове ядро корозії ({x}, {y})",
-    "building_ruined": lambda building: f"Корозія зруйнувала: {building}",
+    "building_ruined": lambda building: (
+        f"Корозія зруйнувала: {building_name(building.spec.kind)} ({building.x}, {building.y})"
+    ),
     "core_destroyed": lambda core: f"Ядро корозії знищено ({core.x}, {core.y})",
 }
 

@@ -6,10 +6,10 @@ from arcade.types import Color
 
 from src.balance import Corrosion
 from src.game.building_manager import restore_cost
-from src.ui.names import RESOURCE_NAMES
 from src.ui.corrosion_renderer import corrosion_color
 from src.ui.deposit_renderer import deposit_color
 from src.ui.heat_renderer import heat_color
+from src.ui.names import building_name, format_cost, resource_name
 from src.ui.terrain_renderer import tile_color
 from src.world.buildings import ChargeableBuilding, Drill, PulseEmitter, RepairStation, Shield
 from src.world.terrain import TILE_TYPES, is_buildable
@@ -65,7 +65,7 @@ class TerrainDescriber(Describer):
 
 class DepositDescriber(Describer):
     def title(self, deposit, /):
-        return RESOURCE_NAMES.get(deposit.kind, deposit.kind)
+        return resource_name(deposit.kind)
 
     def color(self, deposit, /):
         return deposit_color(deposit)
@@ -79,19 +79,16 @@ class DepositDescriber(Describer):
 
 class BuildingDescriber(Describer):
     def title(self, building, /):
-        return building.spec.name
+        return building_name(building.spec.kind)
 
     def color(self, building, /):
         return Color(*building.spec.color)
 
     def lines(self, building, world, cell, /):
-        cost = ", ".join(
-            f"{amount} {RESOURCE_NAMES[resource]}"
-            for resource, amount in building.spec.cost.items()
-        )
+        cost = format_cost(building.spec.cost)
         lines = [f"Вартість: {cost}"] if cost else []
         if building.ruined:
-            restore = cost_text(restore_cost(building.spec))
+            restore = format_cost(restore_cost(building.spec))
             return lines + ["Зруйновано: не працює", f"Відновлення: {restore}"]
         lines.append(f"Міцність: {building.hp:.0f} / {building.max_hp:.0f}")
         return lines + power_lines(building)
@@ -105,10 +102,6 @@ class BuildingDescriber(Describer):
         if building.removable:
             actions.append(("Знести", "demolish"))
         return actions
-
-
-def cost_text(cost):
-    return ", ".join(f"{amount} {RESOURCE_NAMES[resource]}" for resource, amount in cost.items())
 
 
 def power_lines(building):
@@ -214,7 +207,7 @@ class NetworkDescriber(Describer):
         supplier = cell.supplier
         buildings = len(network.members) - len(network.nodes)
         return [
-            f"Від: {supplier.spec.name} ({supplier.x}, {supplier.y})",
+            f"Від: {building_name(supplier.spec.kind)} ({supplier.x}, {supplier.y})",
             f"Вироблено: {network.produced:g} / спожито: {network.consumed:g}",
             f"Живлення: {network.supply:.0%}",
             f"Вузлів: {len(network.nodes)}, будівель: {buildings}",

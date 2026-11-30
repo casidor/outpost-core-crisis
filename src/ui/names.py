@@ -1,1 +1,49 @@
-RESOURCE_NAMES = {"iron": "Залізо", "crystal": "Кристал"}
+from collections.abc import Mapping
+
+RESOURCE_NAMES = {
+    "iron": "Залізна руда",
+    "copper": "Мідна руда",
+    "crystal": "Кристали",
+    "coal": "Вугілля",
+    "steel": "Сталь",
+    "wire": "Дріт",
+    "electronics": "Електроніка",
+    "quantum_core": "Квантове ядро",
+}
+
+BUILDING_NAMES = {
+    "command_center": "Командний центр",
+    "node": "Вузол",
+    "geothermal": "Геотермальний генератор",
+    "drill_1": "Бур",
+    "pulse": "Імпульсна установка",
+    "shield": "Купольний генератор",
+    "repair_station": "Ремонтна станція",
+    "megastructure": "Мегаструктура",
+}
+
+BUILDING_DESCRIPTIONS = {
+    "command_center": "Серце аванпосту: сховище, вузол мережі й резервне живлення.",
+    "node": "Передає енергію й ресурси: з'єднується з вузлами поруч і живить будівлі в радіусі.",
+    "geothermal": "Відбирає енергію з електромагнітного поля планети.",
+    "pulse": "Накопичує енергію і випускає імпульс у вибрану зону: випалює корозію та ранить ядро.",
+    "shield": "Тримає купол, крізь який корозія не проходить ні ззовні, ні зсередини.",
+    "repair_station": "Поступово лагодить пошкоджені споруди поруч. Руїни не відновлює.",
+    "megastructure": "Синхронізується з ядром планети: потребує величезного заряду енергії.",
+}
+
+
+def resource_name(kind: str) -> str:
+    return RESOURCE_NAMES.get(kind, kind)
+
+
+def building_name(kind: str) -> str:
+    return BUILDING_NAMES.get(kind, kind)
+
+
+def building_description(kind: str) -> str:
+    return BUILDING_DESCRIPTIONS.get(kind, "")
+
+
+def format_cost(cost: Mapping[str, int]) -> str:
+    return ", ".join(f"{amount} {resource_name(kind)}" for kind, amount in cost.items())

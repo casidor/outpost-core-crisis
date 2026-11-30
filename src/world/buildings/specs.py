@@ -6,7 +6,6 @@ from src.world.buildings.base import Building
 @dataclass(frozen=True)
 class BuildingSpec:
     kind: str
-    name: str
     cost: dict
     color: tuple
     building_class: type[Building] = Building
@@ -17,7 +16,6 @@ class BuildingSpec:
     power_output: float = 0.0
     link_range: float = 0.0
     supply_radius: float = 0.0
-    description: str = ""
 
     def create(self, x: int, y: int) -> Building:
         return self.building_class(self, x, y)

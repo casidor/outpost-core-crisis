@@ -3,7 +3,7 @@ from functools import partial
 from arcade.gui import UIBoxLayout
 from arcade.types import Color
 
-from src.ui.names import RESOURCE_NAMES
+from src.ui.names import building_name, format_cost
 from src.ui.theme import ICON_SIZE, tinted_style
 from src.ui.widgets import Button, Label, Panel
 from src.world.buildings import BUILDING_TYPES
@@ -20,15 +20,12 @@ INFO_DEFAULT = "Оберіть споруду"
 
 
 def spec_text(spec):
-    cost = ", ".join(
-        f"{amount} {RESOURCE_NAMES[resource]}" for resource, amount in spec.cost.items()
-    )
-    return f"{spec.name} ({cost})"
+    return f"{building_name(spec.kind)} ({format_cost(spec.cost)})"
 
 
 def icon_button(spec, handler):
     return Button(
-        spec.name[0],
+        building_name(spec.kind)[0],
         handler,
         ICON_SIZE,
         ICON_SIZE,

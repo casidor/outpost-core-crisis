@@ -5,9 +5,10 @@ from arcade.gui import UIAnchorLayout, UIBoxLayout
 
 from src.game.clock import SPEEDS
 from src.game.state import MAX_THREAT, Status
-from src.ui.names import RESOURCE_NAMES
+from src.ui.names import resource_name
 from src.ui.theme import BAR_HEIGHT, FONT_SIZE_BIG, TEXT_COLOR
 from src.ui.widgets import Button, Label, Panel
+from src.world.resources import RESOURCES
 
 EDGE = 4
 FPS_OFFSET = 110
@@ -31,11 +32,9 @@ class Hud:
         self._energy_deficit = None
         self.settings = settings
 
-        self.resource_labels = {kind: Label() for kind in RESOURCE_NAMES}
+        self.resource_labels: dict[str, Label] = {}
         self.energy = Label()
-        self.resources_panel = Panel(
-            [Label("Ресурси"), *self.resource_labels.values(), self.energy]
-        )
+        self.resources_panel = Panel([Label("Ресурси"), self.energy])
 
         self.threat = Label()
         self.time = Label()
@@ -88,9 +87,7 @@ class Hud:
             self._notice_left -= delta_time
             if self._notice_left <= 0:
                 self.notice.set_text("")
-        for kind, label in self.resource_labels.items():
-            amount = self.state.resources.get(kind, 0)
-            label.set_text(f"{RESOURCE_NAMES[kind]}: {amount}")
+        self._update_resources()
         self.time.set_text(f"Час: {self.state.elapsed:.0f}")
         threat = self.state.threat / MAX_THREAT
         self.threat.set_text(f"Загроза: {threat:.0%} (+{self.state.threat_rate:.2f}%/с)")
@@ -102,6 +99,23 @@ class Hud:
         self.fps.set_text(f"FPS: {fps:.0f}" if self.settings.show_fps else "")
         self._update_time_controls()
         self._update_energy()
+
+    def _update_resources(self):
+        resources = self.state.resources
+        for kind in RESOURCES:
+            if kind not in resources:
+                continue
+            label = self.resource_labels.get(kind)
+            if label is None:
+                label = self._add_resource_label(kind)
+            label.set_text(f"{resource_name(kind)}: {resources[kind]}")
+
+    def _add_resource_label(self, kind):
+        label = Label()
+        self.resource_labels[kind] = label
+        order = [known for known in RESOURCES if known in self.resource_labels]
+        self.resources_panel.add(label, index=1 + order.index(kind))
+        return label
 
     def _update_energy(self):
         networks = self.network.networks

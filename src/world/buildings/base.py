@@ -65,7 +65,7 @@ class Building(Damageable, GridEntity, Generic[S]):
         return {}
 
     def __str__(self):
-        return f"{self.spec.name} ({self.x}, {self.y})"
+        return f"{self.spec.kind} ({self.x}, {self.y})"
 
     def __repr__(self):
         return f"{type(self).__name__}({self.kind} at {self.x}, {self.y})"
