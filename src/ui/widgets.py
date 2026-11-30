@@ -3,6 +3,7 @@ from arcade.gui import (
     UIAnchorLayout,
     UIBoxLayout,
     UILabel,
+    UISlider,
     UISpace,
     UITextureButton,
     UIWidget,
@@ -14,8 +15,10 @@ from src.ui.theme import (
     DIVIDER_COLOR,
     FONT_NAME,
     FONT_SIZE,
+    GOLD,
     OUTLINE_COLOR,
     TEXT_COLOR,
+    WELL_COLOR,
     button_style,
 )
 
@@ -180,3 +183,41 @@ def fixed_cell(widget, width, anchor_x="left", height=None):
     cell = UIAnchorLayout(width=width, height=height or widget.height, size_hint=None)
     cell.add(widget, anchor_x=anchor_x)
     return cell
+
+
+class Slider(UISlider):
+    KNOB_WIDTH = 10
+    KNOB_HEIGHT = 24
+    TRACK_HEIGHT = 10
+
+    def __init__(self, width, value=0, min_value=0, max_value=100, step=None, color=GOLD):
+        super().__init__(
+            value=value,
+            min_value=min_value,
+            max_value=max_value,
+            step=step,
+            width=width,
+            height=self.KNOB_HEIGHT,
+        )
+        self.color = color
+        self._cursor_width = self.KNOB_WIDTH // 2
+
+    def _render_track(self, surface):
+        bottom = (self.content_height - self.TRACK_HEIGHT) // 2
+        width = self.content_width
+        arcade.draw_lbwh_rectangle_filled(0, bottom, width, self.TRACK_HEIGHT, OUTLINE_COLOR)
+        arcade.draw_lbwh_rectangle_filled(
+            2, bottom + 2, width - 4, self.TRACK_HEIGHT - 4, WELL_COLOR
+        )
+        fill = self._thumb_x - self.content_rect.left - 2
+        if fill > 0:
+            arcade.draw_lbwh_rectangle_filled(2, bottom + 2, fill, self.TRACK_HEIGHT - 4, self.color)
+
+    def _render_steps(self, surface):
+        pass
+
+    def _render_thumb(self, surface):
+        x = round(self._thumb_x - self.content_rect.left - self._cursor_width)
+        y = (self.content_height - self.KNOB_HEIGHT) // 2
+        rect = arcade.LBWH(x, y, self.KNOB_WIDTH, self.KNOB_HEIGHT)
+        arcade.draw_texture_rect(ui_atlas.texture("knob"), rect, pixelated=True)

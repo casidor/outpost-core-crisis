@@ -1,11 +1,10 @@
-from arcade.gui import UIAnchorLayout, UISlider
+from arcade.gui import UIAnchorLayout
 
-from src.ui.theme import FONT_SIZE_BIG, slider_style
-from src.ui.widgets import Button, Label, Panel
+from src.ui.theme import FONT_SIZE_BIG
+from src.ui.widgets import Button, Label, Panel, Slider
 
 BUTTON_WIDTH = 260
 BUTTON_HEIGHT = 44
-SLIDER_HEIGHT = 24
 VOLUME_STEPS = 100
 
 
@@ -24,14 +23,7 @@ class SettingsMenu:
 
         self.music_button = Button("", self._toggle_music, BUTTON_WIDTH, BUTTON_HEIGHT)
         self.volume_label = Label(volume_text(music.volume))
-        self.volume_slider = UISlider(
-            value=music.volume * VOLUME_STEPS,
-            min_value=0,
-            max_value=VOLUME_STEPS,
-            width=BUTTON_WIDTH,
-            height=SLIDER_HEIGHT,
-            style=slider_style(),
-        )
+        self.volume_slider = Slider(BUTTON_WIDTH, music.volume * VOLUME_STEPS, 0, VOLUME_STEPS)
         self.volume_slider.event("on_change")(self._change_volume)
         self.fps_button = Button("", self._toggle_fps, BUTTON_WIDTH, BUTTON_HEIGHT)
         back_button = Button("Назад", on_back, BUTTON_WIDTH, BUTTON_HEIGHT)

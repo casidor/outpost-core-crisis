@@ -50,6 +50,7 @@ class GameView(UIView):
             on_restart=self.restart,
             on_toggle_pause=game.clock.toggle_pause,
             on_set_speed=game.clock.set_speed,
+            on_set_target=game.state.set_target,
             settings=settings,
             music=music,
         )
@@ -64,7 +65,8 @@ class GameView(UIView):
         self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active)
         self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished)
         self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.active)
-        for key, section in ((arcade.key.B, "build"), (arcade.key.E, "energy")):
+        sections = ((arcade.key.B, "build"), (arcade.key.E, "energy"), (arcade.key.P, "production"))
+        for key, section in sections:
             self.hotkeys.bind(key, partial(self.interface.toggle_section, section), when=self.active)
         for key, speed in ((arcade.key.KEY_1, 1), (arcade.key.KEY_2, 2), (arcade.key.KEY_3, 3)):
             self.hotkeys.bind(key, partial(game.clock.set_speed, speed), when=self.active)

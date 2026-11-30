@@ -7,11 +7,13 @@ class ProductionStats:
     pending: dict[str, int] = field(default_factory=dict)
     working: dict[str, int] = field(default_factory=dict)
     starved: dict[str, int] = field(default_factory=dict)
+    satisfied: dict[str, int] = field(default_factory=dict)
 
     def clear(self) -> None:
         self.pending.clear()
         self.working.clear()
         self.starved.clear()
+        self.satisfied.clear()
 
     def add_job(self, outputs: Mapping[str, int]) -> None:
         for kind, amount in outputs.items():
@@ -21,3 +23,7 @@ class ProductionStats:
     def add_starved(self, outputs: Mapping[str, int]) -> None:
         for kind in outputs:
             self.starved[kind] = self.starved.get(kind, 0) + 1
+
+    def add_satisfied(self, outputs: Mapping[str, int]) -> None:
+        for kind in outputs:
+            self.satisfied[kind] = self.satisfied.get(kind, 0) + 1

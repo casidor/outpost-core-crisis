@@ -29,6 +29,7 @@ class ProcessingSystem(System):
             for kind in spec.outputs
         ):
             processor.waiting = "target"
+            stats.add_satisfied(spec.outputs)
             return
         if not state.stock.take(spec.inputs):
             processor.waiting = "inputs"

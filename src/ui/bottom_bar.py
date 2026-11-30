@@ -5,7 +5,8 @@ from arcade.gui import UIAnchorLayout, UIBoxLayout
 from src.ui import ui_atlas
 from src.ui.build_panel import BuildPanel
 from src.ui.energy_panel import EnergyPanel
-from src.ui.theme import BAR_HEIGHT, BLUE, DIM_TEXT_COLOR, ORANGE, RED
+from src.ui.production_panel import ProductionPanel
+from src.ui.theme import BAR_HEIGHT, BLUE, DIM_TEXT_COLOR, GOLD, ORANGE, RED
 from src.ui.widgets import Bar, Button
 
 BAR_BUTTON_WIDTH = 160
@@ -18,6 +19,7 @@ PANEL_GAP = 4
 SECTIONS = {
     "build": ("Будівництво", "hammer", ORANGE, "orange", "B"),
     "energy": ("Енергія", "bolt", BLUE, "blue", "E"),
+    "production": ("Виробництво", "gear", GOLD, "gold", "P"),
 }
 
 
@@ -26,14 +28,18 @@ def heat_icon(enabled):
 
 
 class BottomBar:
-    def __init__(self, on_select, on_clear, on_toggle_heat, on_menu, show_heat, network, stock):
+    def __init__(
+        self, on_select, on_clear, on_toggle_heat, on_menu, show_heat, network, state, on_set_target
+    ):
         self._on_toggle_heat = on_toggle_heat
-        self.build_panel = BuildPanel(on_select, on_clear, stock)
+        self.build_panel = BuildPanel(on_select, on_clear, state.stock)
         self.energy_panel = EnergyPanel(network)
+        self.production_panel = ProductionPanel(state, on_set_target)
 
         self._panels = {
             "build": self.build_panel.panel,
             "energy": self.energy_panel.panel,
+            "production": self.production_panel.panel,
         }
         self._section_buttons = {
             name: Button(
@@ -103,6 +109,7 @@ class BottomBar:
     def update(self):
         self.energy_panel.update()
         self.build_panel.update()
+        self.production_panel.update()
 
     def _toggle_heat(self):
         enabled = self._on_toggle_heat()
@@ -117,3 +124,4 @@ class BottomBar:
         for button in (*self._section_buttons.values(), self.heat_button, self.menu_button):
             button.disabled = not enabled
         self.build_panel.set_enabled(enabled)
+        self.production_panel.set_enabled(enabled)

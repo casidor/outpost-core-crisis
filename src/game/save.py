@@ -19,6 +19,7 @@ def _header_lines(state):
         "threat": state.threat,
         "status": state.status.value,
         "resources": resources,
+        "targets": ",".join(f"{kind}:{amount}" for kind, amount in state.targets.items()),
     }
     return [f"{key}={value}" for key, value in header.items()]
 
@@ -138,6 +139,7 @@ def load_state(path):
     )
     state = GameState(world)
     state.stock = Stock(_read_resources(header.get("resources", "")))
+    state.targets.update(_read_resources(header.get("targets", "")))
     state.elapsed = float(header.get("elapsed", 0.0))
     state.threat = float(header.get("threat", 0.0))
     state.status = Status(header.get("status", Status.PLAYING.value))

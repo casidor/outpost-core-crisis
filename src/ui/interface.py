@@ -45,6 +45,7 @@ class Interface:
         on_restart,
         on_toggle_pause,
         on_set_speed,
+        on_set_target,
         settings,
         music,
     ):
@@ -59,7 +60,14 @@ class Interface:
         }
         self.inspector = Inspector(state.world, network, commands, on_deselect)
         self.bottom_bar = BottomBar(
-            on_select, on_clear_tool, on_toggle_heat, on_pause, show_heat, network, state.stock
+            on_select,
+            on_clear_tool,
+            on_toggle_heat,
+            on_pause,
+            show_heat,
+            network,
+            state,
+            on_set_target,
         )
         self.pause_menu = PauseMenu(on_resume, on_save, self.open_settings, on_menu)
         self.settings_menu = SettingsMenu(settings, music, self.close_settings)

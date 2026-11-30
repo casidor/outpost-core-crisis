@@ -7,6 +7,7 @@ from src.world.observable import Observable
 MAX_THREAT = 100.0
 START_RESOURCES = {"iron": 20}
 DEFAULT_TARGETS = {"steel": 50, "wire": 50, "electronics": 50, "quantum_core": 2}
+MAX_TARGET = 200
 
 
 class Status(Enum):
@@ -26,6 +27,9 @@ class GameState(Observable):
         self.threat = 0.0
         self.threat_rate = 0.0
         self.status = Status.PLAYING
+
+    def set_target(self, kind: str, amount: int) -> None:
+        self.targets[kind] = max(0, min(MAX_TARGET, int(amount)))
 
     @property
     def playing(self) -> bool:
