@@ -15,7 +15,7 @@ def network_rows(index, network):
     buildings = len(network.members) - len(network.nodes)
     storage = "є" if network.has_storage else "немає"
     return [
-        f"Мережа {index}: {network.produced:g} / {network.consumed:g} ({network.supply:.0%})",
+        f"Мережа {index}: {network.consumed:g} / {network.produced:g} ({network.supply:.0%})",
         f"   вузлів {len(network.nodes)}, будівель {buildings}, сховище {storage}",
     ]
 

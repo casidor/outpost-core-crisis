@@ -301,7 +301,7 @@ class NetworkDescriber(Describer):
         buildings = len(network.members) - len(network.nodes)
         return [
             f"Від: {building_name(supplier.spec.kind)} ({supplier.x}, {supplier.y})",
-            f"Вироблено: {network.produced:g} / спожито: {network.consumed:g}",
+            f"Спожито: {network.consumed:g} / вироблено: {network.produced:g}",
             f"Живлення: {network.supply:.0%}",
             f"Вузлів: {len(network.nodes)}, будівель: {buildings}",
             "Сховище: є" if network.has_storage else "Сховище: немає",

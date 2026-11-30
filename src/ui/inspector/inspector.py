@@ -5,7 +5,7 @@ from arcade.gui import UIAnchorLayout, UIBoxLayout, UISpace
 from src.ui import ui_atlas
 from src.ui.inspector.describers import TABS, Gauge
 from src.ui.theme import BAR_HEIGHT, DIM_TEXT_COLOR, FONT_SIZE
-from src.ui.widgets import Button, Label, Meter, Panel, Portrait
+from src.ui.widgets import Button, Label, Meter, Panel, Portrait, fixed_cell
 
 WIDTH = 280
 EDGE = 4
@@ -20,12 +20,6 @@ ACTION_WIDTH = 120
 ACTION_HEIGHT = 30
 TITLE_SIZE = FONT_SIZE + 3
 REFRESH_INTERVAL = 0.25
-
-
-def fixed_cell(widget, width, anchor_x):
-    cell = UIAnchorLayout(width=width, height=widget.height, size_hint=None)
-    cell.add(widget, anchor_x=anchor_x)
-    return cell
 
 
 class GaugeRow:

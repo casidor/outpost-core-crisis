@@ -1,4 +1,8 @@
+from src.world.resources import RESOURCES
+
 TILE_SIZE = 32
+ITEM_SIZE = 24
+ITEM_COLUMNS = {kind: index for index, kind in enumerate(RESOURCES)}
 
 SHEETS = {
     "terrain": (6, 6),
@@ -92,3 +96,7 @@ def tentacle_head_index(frame):
 
 def ruin_index(kind):
     return RUIN_COLUMNS[kind]
+
+
+def item_index(kind):
+    return ITEM_COLUMNS[kind]

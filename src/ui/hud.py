@@ -1,26 +1,67 @@
 from functools import partial
 
 import arcade
-from arcade.gui import UIAnchorLayout, UIBoxLayout
+from arcade.gui import UIAnchorLayout, UIBoxLayout, UIImage
 
 from src.game.clock import SPEEDS
 from src.game.state import MAX_THREAT, Status
-from src.ui import ui_atlas
+from src.ui import sprites, ui_atlas
 from src.ui.names import resource_name
-from src.ui.theme import BAR_HEIGHT, FONT_SIZE_BIG, TEXT_COLOR
-from src.ui.widgets import Button, Label, Panel
+from src.ui.sprite_layout import ITEM_SIZE
+from src.ui.theme import (
+    BLUE,
+    DIM_TEXT_COLOR,
+    FONT_SIZE,
+    FONT_SIZE_BIG,
+    GOLD,
+    RED,
+    TEXT_COLOR,
+    VIOLET,
+)
+from src.ui.widgets import Button, Divider, Label, Meter, Panel
 from src.world.resources import RESOURCES
 
 EDGE = 4
-FPS_OFFSET = 110
-NOTICE_OFFSET = 10
-MESSAGES = {Status.WON: "ПЕРЕМОГА", Status.LOST: "ПОРАЗКА"}
+GAP = 4
+STATUS_SPACE = 8
+RESOURCES_WIDTH = 170
+STATUS_WIDTH = 220
+ROW_HEIGHT = ITEM_SIZE + 2
+HEADER_HEIGHT = 22
+COLLAPSE_SIZE = 22
+ENERGY_METER_WIDTH = 74
+METER_HEIGHT = 10
+SMALL_FONT = FONT_SIZE - 2
+FPS_OFFSET = 104
 NOTICE_TIME = 2.0
+MESSAGES = {Status.WON: "ПЕРЕМОГА", Status.LOST: "ПОРАЗКА"}
 RESTART_WIDTH = 200
 RESTART_HEIGHT = 40
-DEFICIT_COLOR = arcade.color.SALMON
 TIME_BUTTON_SIZE = 28
-TIME_SPACE = 4
+
+
+def clock_text(seconds):
+    minutes, seconds = divmod(int(seconds), 60)
+    return f"{minutes:02d}:{seconds:02d}"
+
+
+class ResourceRow:
+    def __init__(self, kind):
+        self.amount = Label("0")
+        self.pending = Label("", color=DIM_TEXT_COLOR, size=SMALL_FONT)
+        left = UIBoxLayout(
+            vertical=False,
+            space_between=GAP,
+            children=[UIImage(texture=sprites.item(kind), width=ITEM_SIZE, height=ITEM_SIZE), self.pending],
+        )
+        self.row = UIAnchorLayout(width=RESOURCES_WIDTH, height=ROW_HEIGHT, size_hint=None)
+        self.row.add(left, anchor_x="left")
+        self.row.add(self.amount, anchor_x="right")
+        self.tooltip = resource_name(kind)
+
+    def update(self, amount, pending):
+        self.amount.set_text(str(amount))
+        self.pending.set_text(f"+{pending}" if pending else "")
 
 
 class Hud:
@@ -30,15 +71,79 @@ class Hud:
         self.state = state
         self.clock = clock
         self.network = network
-        self._energy_deficit = None
         self.settings = settings
+        self._notice_left = 0.0
+        self._collapsed = False
 
-        self.resource_labels: dict[str, Label] = {}
-        self.energy = Label()
-        self.resources_panel = Panel([Label("Ресурси"), self.energy], accent="gold")
+        self._build_resources()
+        self._build_status(on_toggle_pause, on_set_speed)
 
-        self.threat = Label()
-        self.time = Label()
+        self.message = Label(size=FONT_SIZE_BIG)
+        self.restart_button = Button("Заново", on_restart, RESTART_WIDTH, RESTART_HEIGHT)
+        self.message_panel = Panel([self.message, self.restart_button], space=20, padding=30)
+        self.message_panel.visible = False
+
+        self.notice = Label(" ")
+        self.notice_panel = Panel([self.notice], padding=10, accent="orange")
+        self.notice_panel.visible = False
+
+        self.fps = Label(color=arcade.color.LIGHT_GREEN)
+
+        self.root = UIAnchorLayout()
+        self.root.add(self.resources_panel, anchor_x="left", anchor_y="top", align_x=EDGE, align_y=-EDGE)
+        self.root.add(self.status_panel, anchor_x="right", anchor_y="top", align_x=-EDGE, align_y=-EDGE)
+        self.root.add(self.notice_panel, anchor_x="center", anchor_y="top", align_y=-EDGE)
+        self.root.add(self.message_panel, anchor_x="center", anchor_y="center")
+        self.root.add(self.fps, anchor_x="right", anchor_y="top", align_x=-EDGE, align_y=-FPS_OFFSET)
+
+    def _build_resources(self):
+        self.collapse_button = Button(
+            "",
+            self.toggle_collapsed,
+            COLLAPSE_SIZE,
+            COLLAPSE_SIZE,
+            tooltip="Згорнути",
+            image=ui_atlas.icon("collapse", DIM_TEXT_COLOR),
+        )
+        header = UIAnchorLayout(width=RESOURCES_WIDTH, height=HEADER_HEIGHT, size_hint=None)
+        header.add(Label("Ресурси", color=GOLD), anchor_x="left")
+        header.add(self.collapse_button, anchor_x="right")
+
+        self._resource_rows: dict[str, ResourceRow] = {}
+        self.raw_rows = UIBoxLayout(vertical=True, space_between=0)
+        self.processed_rows = UIBoxLayout(vertical=True, space_between=0)
+        self.divider = Divider(RESOURCES_WIDTH)
+
+        self.energy_meter = Meter(ENERGY_METER_WIDTH, METER_HEIGHT, BLUE)
+        self.energy_text = Label("", size=SMALL_FONT)
+        self.energy_icon = UIImage(texture=ui_atlas.icon("bolt", BLUE), width=18, height=18)
+        energy = UIBoxLayout(
+            vertical=False,
+            space_between=GAP,
+            children=[self.energy_icon, self.energy_meter],
+        )
+        energy_row = UIAnchorLayout(width=RESOURCES_WIDTH, height=HEADER_HEIGHT, size_hint=None)
+        energy_row.add(energy, anchor_x="left")
+        energy_row.add(self.energy_text, anchor_x="right")
+
+        self.body = UIBoxLayout(
+            vertical=True,
+            space_between=GAP,
+            children=[self.raw_rows, self.processed_rows, energy_row],
+        )
+        self.resources_panel = Panel([header, self.body], space=GAP, accent="gold")
+
+    def _build_status(self, on_toggle_pause, on_set_speed):
+        self.threat_value = Label("")
+        self.threat_rate = Label("", color=DIM_TEXT_COLOR, size=SMALL_FONT)
+        values = UIBoxLayout(
+            vertical=False, space_between=8, children=[self.threat_rate, self.threat_value]
+        )
+        header = UIAnchorLayout(width=STATUS_WIDTH, height=HEADER_HEIGHT, size_hint=None)
+        header.add(Label("Загроза", color=VIOLET), anchor_x="left")
+        header.add(values, anchor_x="right")
+        self.threat_meter = Meter(STATUS_WIDTH, METER_HEIGHT, VIOLET)
+
         self.pause_button = Button(
             "",
             on_toggle_pause,
@@ -60,94 +165,107 @@ class Hud:
             )
             for speed, multiplier in SPEEDS.items()
         }
-        time_controls = UIBoxLayout(
+        controls = UIBoxLayout(
             vertical=False,
-            space_between=TIME_SPACE,
+            space_between=GAP,
             children=[self.pause_button, *self.speed_buttons.values()],
         )
+        self.time = Label("", color=DIM_TEXT_COLOR)
+        time_row = UIAnchorLayout(width=STATUS_WIDTH, height=TIME_BUTTON_SIZE, size_hint=None)
+        time_row.add(controls, anchor_x="left")
+        time_row.add(self.time, anchor_x="right")
+
         self.status_panel = Panel(
-            [Label("Стан"), self.threat, self.time, time_controls], accent="violet"
-        )
-
-        self.message = Label(size=FONT_SIZE_BIG)
-        self.restart_button = Button("Заново", on_restart, RESTART_WIDTH, RESTART_HEIGHT)
-        self.message_panel = Panel(
-            [self.message, self.restart_button], space=20, padding=30
-        )
-        self.message_panel.visible = False
-
-        self.fps = Label(color=arcade.color.LIGHT_GREEN)
-        self.notice = Label(color=arcade.color.ORANGE)
-        self._notice_left = 0.0
-
-        self.root = UIAnchorLayout()
-        self.root.add(self.resources_panel, anchor_x="left", anchor_y="top", align_x=EDGE, align_y=-EDGE)
-        self.root.add(self.status_panel, anchor_x="right", anchor_y="top", align_x=-EDGE, align_y=-EDGE)
-        self.root.add(self.message_panel, anchor_x="center", anchor_y="center")
-        self.root.add(self.fps, anchor_x="right", anchor_y="top", align_x=-EDGE, align_y=-FPS_OFFSET)
-        self.root.add(
-            self.notice, anchor_x="center", anchor_y="bottom", align_y=BAR_HEIGHT + NOTICE_OFFSET
+            [header, self.threat_meter, time_row],
+            space=STATUS_SPACE,
+            accent="violet",
         )
 
     def toggle_fps(self):
         self.settings.show_fps = not self.settings.show_fps
         self.settings.save()
 
+    def toggle_collapsed(self):
+        self._collapsed = not self._collapsed
+        if self._collapsed:
+            self.resources_panel.remove(self.body)
+        else:
+            self.resources_panel.add(self.body)
+        self.collapse_button.tooltip = "Розгорнути" if self._collapsed else "Згорнути"
+
     def update(self, fps, delta_time):
-        if self._notice_left > 0:
-            self._notice_left -= delta_time
-            if self._notice_left <= 0:
-                self.notice.set_text("")
+        self._update_notice(delta_time)
         self._update_resources()
-        self.time.set_text(f"Час: {self.state.elapsed:.0f}")
-        threat = self.state.threat / MAX_THREAT
-        self.threat.set_text(f"Загроза: {threat:.0%} (+{self.state.threat_rate:.2f}%/с)")
+        self._update_energy()
+        self._update_status()
 
         message = MESSAGES.get(self.state.status, "")
         self.message.set_text(message)
         self.message_panel.visible = bool(message)
-
         self.fps.set_text(f"FPS: {fps:.0f}" if self.settings.show_fps else "")
-        self._update_time_controls()
-        self._update_energy()
+
+    def _update_notice(self, delta_time):
+        if self._notice_left <= 0:
+            return
+        self._notice_left -= delta_time
+        if self._notice_left <= 0:
+            self.notice_panel.visible = False
 
     def _update_resources(self):
-        resources = self.state.stock.amounts
-        for kind in RESOURCES:
-            if kind not in resources:
+        amounts = self.state.stock.amounts
+        pending = self.state.production.pending
+        for kind, spec in RESOURCES.items():
+            if kind not in amounts:
                 continue
-            label = self.resource_labels.get(kind)
-            if label is None:
-                label = self._add_resource_label(kind)
-            label.set_text(f"{resource_name(kind)}: {resources[kind]}")
+            row = self._resource_rows.get(kind)
+            if row is None:
+                row = self._add_resource_row(kind, spec.raw)
+            row.update(amounts[kind], pending.get(kind, 0))
 
-    def _add_resource_label(self, kind):
-        label = Label()
-        self.resource_labels[kind] = label
-        order = [known for known in RESOURCES if known in self.resource_labels]
-        self.resources_panel.add(label, index=1 + order.index(kind))
-        return label
+    def _add_resource_row(self, kind, raw):
+        row = ResourceRow(kind)
+        self._resource_rows[kind] = row
+        group = self.raw_rows if raw else self.processed_rows
+        shown = [
+            known
+            for known, spec in RESOURCES.items()
+            if known in self._resource_rows and spec.raw == raw
+        ]
+        group.add(row.row, index=shown.index(kind))
+        if not raw and len(self.processed_rows.children) == 1:
+            self.processed_rows.add(self.divider, index=0)
+        return row
 
     def _update_energy(self):
         networks = self.network.networks
         produced = sum(network.produced for network in networks)
         consumed = sum(network.consumed for network in networks)
-        self.energy.set_text(f"Енергія: {produced:g} / {consumed:g}")
         deficit = any(network.supply < 1 for network in networks)
-        if deficit != self._energy_deficit:
-            self._energy_deficit = deficit
-            self.energy.update_font(font_color=DEFICIT_COLOR if deficit else TEXT_COLOR)
+        color = RED if deficit else BLUE
+        self.energy_meter.color = color
+        self.energy_meter.value = consumed / produced if produced else float(consumed > 0)
+        self.energy_meter.trigger_render()
+        self.energy_icon.texture = ui_atlas.icon("bolt", color)
+        self.energy_text.set_text(f"{consumed:g}/{produced:g}")
+        self.energy_text.update_font(font_color=RED if deficit else TEXT_COLOR)
 
-    def _update_time_controls(self):
+    def _update_status(self):
+        threat = self.state.threat / MAX_THREAT
+        self.threat_value.set_text(f"{threat:.0%}")
+        self.threat_meter.value = threat
+        self.threat_rate.set_text(f"+{self.state.threat_rate:.2f}%/с")
+        self.time.set_text(clock_text(self.state.elapsed))
         clock = self.clock
         self.pause_button.selected = clock.paused
         for speed, button in self.speed_buttons.items():
             button.selected = not clock.paused and clock.speed == speed
 
     def set_enabled(self, enabled):
-        for button in (self.pause_button, *self.speed_buttons.values()):
+        for button in (self.pause_button, *self.speed_buttons.values(), self.collapse_button):
             button.disabled = not enabled
 
-    def notify(self, text, duration=NOTICE_TIME):
+    def notify(self, text, duration=NOTICE_TIME, accent="orange"):
         self.notice.set_text(text)
+        self.notice_panel.with_background(texture=ui_atlas.panel(accent))
+        self.notice_panel.visible = True
         self._notice_left = duration

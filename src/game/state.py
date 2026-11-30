@@ -5,7 +5,7 @@ from src.game.stock import Stock
 from src.world.observable import Observable
 
 MAX_THREAT = 100.0
-START_RESOURCES = {"iron": 20, "crystal": 0}
+START_RESOURCES = {"iron": 20}
 DEFAULT_TARGETS = {"steel": 50, "wire": 50, "electronics": 50, "quantum_core": 2}
 
 

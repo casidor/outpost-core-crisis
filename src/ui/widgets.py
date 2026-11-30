@@ -1,9 +1,17 @@
 import arcade
-from arcade.gui import UIAnchorLayout, UIBoxLayout, UILabel, UITextureButton, UIWidget
+from arcade.gui import (
+    UIAnchorLayout,
+    UIBoxLayout,
+    UILabel,
+    UISpace,
+    UITextureButton,
+    UIWidget,
+)
 
 from src.ui import ui_atlas
 from src.ui.theme import (
     BAR_COLOR,
+    DIVIDER_COLOR,
     FONT_NAME,
     FONT_SIZE,
     OUTLINE_COLOR,
@@ -160,3 +168,15 @@ class Portrait(UIWidget):
             surface.draw_texture(inset, inset, size, size, self._texture)
         elif self._color is not None:
             arcade.draw_lbwh_rectangle_filled(inset, inset, size, size, self._color)
+
+
+class Divider(UISpace):
+    def __init__(self, width, height=2, **kwargs):
+        super().__init__(width=width, height=height, **kwargs)
+        self.with_background(color=DIVIDER_COLOR)
+
+
+def fixed_cell(widget, width, anchor_x="left", height=None):
+    cell = UIAnchorLayout(width=width, height=height or widget.height, size_hint=None)
+    cell.add(widget, anchor_x=anchor_x)
+    return cell

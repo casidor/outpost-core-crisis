@@ -37,6 +37,19 @@ def _sheet(name):
     return textures
 
 
+def item(kind):
+    textures = _sheets.get("items")
+    if textures is None:
+        textures = arcade.SpriteSheet(ASSET_DIR / "items.png").get_texture_grid(
+            size=(layout.ITEM_SIZE, layout.ITEM_SIZE),
+            columns=len(layout.ITEM_COLUMNS),
+            count=len(layout.ITEM_COLUMNS),
+            hit_box_algorithm=arcade.hitbox.algo_bounding_box,
+        )
+        _sheets["items"] = textures
+    return textures[layout.item_index(kind)]
+
+
 def ground(variant):
     return _sheet("terrain")[layout.ground_index(variant)]
 

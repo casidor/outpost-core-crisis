@@ -68,7 +68,7 @@ class Interface:
     def _on_game_event(self, event, *args):
         text = EVENT_TEXTS.get(event)
         if text is not None:
-            self.hud.notify(text(*args), EVENT_NOTICE_TIME)
+            self.hud.notify(text(*args), EVENT_NOTICE_TIME, accent="violet")
 
     @property
     def roots(self):
