@@ -36,6 +36,7 @@ class GameView(UIView):
             game.network,
             self.renderer.show_heat,
             on_select=self.select_tool,
+            on_clear_tool=self.clear_tool,
             on_demolish=self.demolish,
             on_toggle=self.toggle,
             on_aim=self.aim,
@@ -63,6 +64,8 @@ class GameView(UIView):
         self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active)
         self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished)
         self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.active)
+        for key, section in ((arcade.key.B, "build"), (arcade.key.E, "energy")):
+            self.hotkeys.bind(key, partial(self.interface.toggle_section, section), when=self.active)
         for key, speed in ((arcade.key.KEY_1, 1), (arcade.key.KEY_2, 2), (arcade.key.KEY_3, 3)):
             self.hotkeys.bind(key, partial(game.clock.set_speed, speed), when=self.active)
 
@@ -108,6 +111,8 @@ class GameView(UIView):
             self.clear_tool()
         elif self.controller.selected_cell is not None:
             self.deselect()
+        elif self.interface.panel_open:
+            self.interface.close_panels()
         else:
             self.open_menu()
 

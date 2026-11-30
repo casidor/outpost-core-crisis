@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import arcade
+from PIL import Image
 
 from src.ui import sprite_layout as layout
 
@@ -101,3 +102,20 @@ def variant(x, y, count):
     h = (x * 73856093) ^ (y * 19349663)
     h = (h ^ (h >> 13)) * 1274126177
     return (h ^ (h >> 16)) % count
+
+
+_icons: dict[tuple[str, int], arcade.Texture] = {}
+
+
+def building_icon(kind, scale=2):
+    key = (kind, scale)
+    texture = _icons.get(key)
+    if texture is None:
+        image = building(kind, 0).image.copy()
+        if kind == "drill":
+            image.alpha_composite(drill_head(0).image)
+        size = layout.TILE_SIZE * scale
+        image = image.resize((size, size), Image.Resampling.NEAREST)
+        texture = arcade.Texture(image, hash=f"building_icon:{kind}:{scale}")
+        _icons[key] = texture
+    return texture

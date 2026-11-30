@@ -1,13 +1,14 @@
 from functools import partial
 
-from arcade.gui import UIBoxLayout
+from arcade.gui import UIAnchorLayout, UIBoxLayout, UIImage, UISpace
 
-from src.ui import sprites
+from src.ui import sprites, ui_atlas
 from src.ui.building_renderer import SPRITE_KINDS
-from src.ui.names import building_name, format_cost
-from src.ui.theme import ICON_SIZE
+from src.ui.names import building_description, building_name
+from src.ui.sprite_layout import ITEM_SIZE
+from src.ui.theme import BLUE, DIM_TEXT_COLOR, FONT_SIZE, ORANGE, RED, TEXT_COLOR
 from src.ui.widgets import Button, Label, Panel
-from src.world.buildings import BUILDING_TYPES
+from src.world.buildings import BUILDING_TYPES, ProcessorSpec
 
 CATEGORIES = {
     "Видобуток": ["drill_1"],
@@ -16,47 +17,75 @@ CATEGORIES = {
     "Захист": ["pulse", "shield", "repair_station"],
     "Ендгейм": ["megastructure"],
 }
-CATEGORY_WIDTH = 120
-CATEGORY_HEIGHT = 32
-INFO_DEFAULT = "Оберіть споруду"
+WIDTH = 340
+GAP = 4
+CATEGORY_HEIGHT = 26
+CATEGORY_CHAR_WIDTH = 8
+CATEGORY_PADDING = 14
+SLOT_SIZE = 76
+CARD_HEIGHT = 150
+SMALL_FONT = FONT_SIZE - 2
+TITLE_SIZE = FONT_SIZE + 3
+ICON = 18
 
 
-def spec_text(spec):
-    return f"{building_name(spec.kind)} ({format_cost(spec.cost)})"
+def category_width(name):
+    return len(name) * CATEGORY_CHAR_WIDTH + CATEGORY_PADDING
 
 
-def icon_button(spec, handler):
-    return Button(
-        "",
-        handler,
-        ICON_SIZE,
-        ICON_SIZE,
-        image=sprites.building(SPRITE_KINDS.get(spec.kind, spec.kind), 0),
-        tooltip=spec_text(spec),
-    )
+def amounts_row(amounts, stock=None):
+    children = []
+    for kind, amount in amounts.items():
+        lacking = stock is not None and stock.get(kind) < amount
+        children.append(UIImage(texture=sprites.item(kind), width=ITEM_SIZE, height=ITEM_SIZE))
+        children.append(Label(str(amount), color=RED if lacking else TEXT_COLOR))
+    return children
 
 
 class BuildPanel:
-    def __init__(self, on_select):
-        self.info = Label(INFO_DEFAULT)
+    def __init__(self, on_select, on_clear, stock):
+        self.stock = stock
+        self._on_clear = on_clear
+        self._selected = None
+        self._card_key = None
 
         self._category_buttons = {
-            name: Button(name, partial(self._show_category, name), CATEGORY_WIDTH, CATEGORY_HEIGHT)
+            name: Button(
+                name,
+                partial(self._show_category, name),
+                category_width(name),
+                CATEGORY_HEIGHT,
+                size=SMALL_FONT,
+            )
             for name in CATEGORIES
         }
         self._buttons = {
-            kind: icon_button(BUILDING_TYPES[kind], partial(on_select, kind))
+            kind: Button(
+                "",
+                partial(on_select, kind),
+                SLOT_SIZE,
+                SLOT_SIZE,
+                tooltip=building_name(kind),
+                image=sprites.building_icon(SPRITE_KINDS.get(kind, kind)),
+            )
             for kinds in CATEGORIES.values()
             for kind in kinds
         }
 
         categories = UIBoxLayout(
-            vertical=True, space_between=4, children=self._category_buttons.values()
+            vertical=False, space_between=2, children=self._category_buttons.values()
         )
-        self.icons = UIBoxLayout(vertical=False, space_between=6)
-        body = UIBoxLayout(vertical=False, space_between=8, children=[categories, self.icons])
+        self.slots = UIBoxLayout(vertical=False, space_between=GAP)
+        self.card = UIBoxLayout(vertical=True, space_between=6, align="left")
+        card_area = UIAnchorLayout(width=WIDTH, height=CARD_HEIGHT, size_hint=None)
+        card_area.add(self.card, anchor_x="left", anchor_y="top")
 
-        self.panel = Panel([body, self.info], space=8, accent="orange")
+        self.panel = Panel(
+            [UISpace(width=WIDTH, height=0), categories, self.slots, card_area],
+            space=8,
+            align="left",
+            accent="orange",
+        )
         self.panel.visible = False
 
         self.category = next(iter(CATEGORIES))
@@ -64,19 +93,68 @@ class BuildPanel:
 
     def _show_category(self, name):
         self.category = name
-        self.icons.clear()
+        if self._selected is not None and self._selected not in CATEGORIES[name]:
+            self._on_clear()
+        self.slots.clear()
         for kind in CATEGORIES[name]:
-            self.icons.add(self._buttons[kind])
+            self.slots.add(self._buttons[kind])
         for category, button in self._category_buttons.items():
             button.selected = category == name
+        self._show_card(self.shown_kind)
+
+    @property
+    def shown_kind(self):
+        return self._selected or CATEGORIES[self.category][0]
+
+    def update(self):
+        if self.panel.visible:
+            self._show_card(self.shown_kind)
+
+    def _show_card(self, kind):
+        cost = BUILDING_TYPES[kind].cost
+        lacking = tuple(self.stock.get(resource) < amount for resource, amount in cost.items())
+        key = (kind, lacking)
+        if key == self._card_key:
+            return
+        self._card_key = key
+        self.card.clear()
+        spec = BUILDING_TYPES[kind]
+        self.card.add(Label(building_name(kind), color=ORANGE, size=TITLE_SIZE))
+
+        stats = amounts_row(spec.cost, self.stock)
+        if spec.power_use > 0:
+            stats += self._power(f"−{spec.power_use:g}")
+        if spec.power_output > 0:
+            stats += self._power(f"+{spec.power_output:g}")
+        if stats:
+            self.card.add(UIBoxLayout(vertical=False, space_between=GAP, children=stats))
+
+        description = building_description(kind)
+        if description:
+            self.card.add(Label(description, color=DIM_TEXT_COLOR, width=WIDTH, multiline=True))
+
+        if isinstance(spec, ProcessorSpec):
+            recipe = [
+                *amounts_row(spec.inputs),
+                Label("→", color=DIM_TEXT_COLOR),
+                *amounts_row(spec.outputs),
+                Label(f"за {spec.duration:g} с", color=DIM_TEXT_COLOR),
+            ]
+            self.card.add(UIBoxLayout(vertical=False, space_between=GAP, children=recipe))
+
+    @staticmethod
+    def _power(text):
+        return [
+            UISpace(width=8, height=0),
+            UIImage(texture=ui_atlas.icon("bolt", BLUE), width=ICON, height=ICON),
+            Label(text),
+        ]
 
     def set_selected(self, selected_kind):
+        self._selected = selected_kind
         for kind, button in self._buttons.items():
             button.selected = kind == selected_kind
-        if selected_kind is None:
-            self.info.set_text(INFO_DEFAULT)
-        else:
-            self.info.set_text(spec_text(BUILDING_TYPES[selected_kind]))
+        self._show_card(self.shown_kind)
 
     def set_enabled(self, enabled):
         for button in (*self._buttons.values(), *self._category_buttons.values()):

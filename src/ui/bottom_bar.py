@@ -16,8 +16,8 @@ BAR_SPACE = 4
 PANEL_GAP = 4
 
 SECTIONS = {
-    "build": ("Будівництво", "hammer", ORANGE, "orange"),
-    "energy": ("Енергія", "bolt", BLUE, "blue"),
+    "build": ("Будівництво", "hammer", ORANGE, "orange", "B"),
+    "energy": ("Енергія", "bolt", BLUE, "blue", "E"),
 }
 
 
@@ -26,9 +26,9 @@ def heat_icon(enabled):
 
 
 class BottomBar:
-    def __init__(self, on_select, on_toggle_heat, on_menu, show_heat, network):
+    def __init__(self, on_select, on_clear, on_toggle_heat, on_menu, show_heat, network, stock):
         self._on_toggle_heat = on_toggle_heat
-        self.build_panel = BuildPanel(on_select)
+        self.build_panel = BuildPanel(on_select, on_clear, stock)
         self.energy_panel = EnergyPanel(network)
 
         self._panels = {
@@ -38,13 +38,14 @@ class BottomBar:
         self._section_buttons = {
             name: Button(
                 text,
-                partial(self._toggle, name),
+                partial(self.toggle, name),
                 BAR_BUTTON_WIDTH,
                 BAR_BUTTON_HEIGHT,
+                tooltip=f"{text} ({key})",
                 accent=accent,
                 image=ui_atlas.icon(icon, color),
             )
-            for name, (text, icon, color, accent) in SECTIONS.items()
+            for name, (text, icon, color, accent, key) in SECTIONS.items()
         }
         self.heat_button = Button(
             "",
@@ -85,13 +86,23 @@ class BottomBar:
                 align_y=BAR_HEIGHT + PANEL_GAP,
             )
 
-    def _toggle(self, section):
+    def toggle(self, section):
         for name, panel in self._panels.items():
             panel.visible = (name == section) and not panel.visible
             self._section_buttons[name].selected = panel.visible
 
+    @property
+    def panel_open(self):
+        return any(panel.visible for panel in self._panels.values())
+
+    def close_panels(self):
+        for name, panel in self._panels.items():
+            panel.visible = False
+            self._section_buttons[name].selected = False
+
     def update(self):
         self.energy_panel.update()
+        self.build_panel.update()
 
     def _toggle_heat(self):
         enabled = self._on_toggle_heat()

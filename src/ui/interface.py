@@ -31,6 +31,7 @@ class Interface:
         network,
         show_heat,
         on_select,
+        on_clear_tool,
         on_demolish,
         on_toggle,
         on_aim,
@@ -57,7 +58,9 @@ class Interface:
             "restore": on_restore,
         }
         self.inspector = Inspector(state.world, network, commands, on_deselect)
-        self.bottom_bar = BottomBar(on_select, on_toggle_heat, on_pause, show_heat, network)
+        self.bottom_bar = BottomBar(
+            on_select, on_clear_tool, on_toggle_heat, on_pause, show_heat, network, state.stock
+        )
         self.pause_menu = PauseMenu(on_resume, on_save, self.open_settings, on_menu)
         self.settings_menu = SettingsMenu(settings, music, self.close_settings)
         self.tooltip = Tooltip()
@@ -139,6 +142,16 @@ class Interface:
 
     def close_inspector(self):
         self.inspector.close()
+
+    def toggle_section(self, section):
+        self.bottom_bar.toggle(section)
+
+    @property
+    def panel_open(self):
+        return self.bottom_bar.panel_open
+
+    def close_panels(self):
+        self.bottom_bar.close_panels()
 
     @property
     def settings_open(self):
