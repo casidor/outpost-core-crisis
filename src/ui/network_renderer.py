@@ -104,9 +104,10 @@ class NetworkRenderer(LayerRenderer):
             self._coverage.build(covered, SUPPLY_AREA_FILL, SUPPLY_AREA_EDGE)
 
     def _build_node_areas(self, spec, cell):
-        supply = set(cells_in_radius(self.world, *cell, spec.supply_radius))
+        x, y = cell
+        supply = set(cells_in_radius(self.world, x, y, spec.supply_radius))
         self._new_supply.build(supply - self._covered)
-        self._link_area.build(cells_in_radius(self.world, *cell, spec.link_range))
+        self._link_area.build(cells_in_radius(self.world, x, y, spec.link_range))
 
     def _draw_future_links(self, spec, cell, zoom):
         preview = _Preview(spec, *cell)

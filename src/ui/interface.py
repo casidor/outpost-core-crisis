@@ -29,14 +29,13 @@ class Interface:
         state,
         clock,
         network,
-        show_grid,
         show_heat,
         on_select,
         on_demolish,
         on_toggle,
         on_aim,
         on_restore,
-        on_toggle_grid,
+        on_deselect,
         on_toggle_heat,
         on_pause,
         on_resume,
@@ -57,10 +56,8 @@ class Interface:
             "aim": on_aim,
             "restore": on_restore,
         }
-        self.inspector = Inspector(state.world, network, commands)
-        self.bottom_bar = BottomBar(
-            on_select, on_toggle_grid, on_toggle_heat, on_pause, show_grid, show_heat, network
-        )
+        self.inspector = Inspector(state.world, network, commands, on_deselect)
+        self.bottom_bar = BottomBar(on_select, on_toggle_heat, on_pause, show_heat, network)
         self.pause_menu = PauseMenu(on_resume, on_save, self.open_settings, on_menu)
         self.settings_menu = SettingsMenu(settings, music, self.close_settings)
         self.tooltip = Tooltip()
@@ -139,6 +136,9 @@ class Interface:
 
     def inspect(self, cell):
         self.inspector.inspect(cell)
+
+    def close_inspector(self):
+        self.inspector.close()
 
     @property
     def settings_open(self):

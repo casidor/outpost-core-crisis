@@ -136,3 +136,27 @@ class Meter(UIWidget):
         fill = inner * self._value
         if fill >= 1:
             arcade.draw_lbwh_rectangle_filled(2, 2, fill, self.content_height - 4, self.color)
+
+
+class Portrait(UIWidget):
+    def __init__(self, size, **kwargs):
+        super().__init__(width=size, height=size, **kwargs)
+        self._texture = None
+        self._color = None
+        self.with_background(texture=ui_atlas.well())
+
+    def show(self, texture, color):
+        if texture is self._texture and color == self._color:
+            return
+        self._texture = texture
+        self._color = color
+        self.trigger_render()
+
+    def do_render(self, surface):
+        self.prepare_render(surface)
+        inset = 4
+        size = self.content_width - 2 * inset
+        if self._texture is not None:
+            surface.draw_texture(inset, inset, size, size, self._texture)
+        elif self._color is not None:
+            arcade.draw_lbwh_rectangle_filled(inset, inset, size, size, self._color)

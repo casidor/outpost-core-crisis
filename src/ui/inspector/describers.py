@@ -6,11 +6,14 @@ from arcade.types import Color
 
 from src.balance import Corrosion
 from src.game.building_manager import restore_cost
+from src.ui import sprites
+from src.ui.building_renderer import SPRITE_KINDS
 from src.ui.corrosion_renderer import corrosion_color
-from src.ui.deposit_renderer import deposit_color
+from src.ui.deposit_renderer import deposit_color, deposit_texture
 from src.ui.heat_renderer import heat_color
 from src.ui.names import building_name, format_cost, resource_name
 from src.ui.terrain_renderer import tile_color
+from src.ui.theme import BLUE, GREEN, ORANGE, VIOLET
 from src.world.buildings import (
     ChargeableBuilding,
     Drill,
@@ -29,10 +32,20 @@ DEFAULT_COLOR = arcade.color.GRAY
 NETWORK_COLOR = Color(120, 220, 255)
 
 
+@dataclass(frozen=True)
+class Gauge:
+    label: str
+    value: float
+    color: Color
+    text: str
+
+
 @dataclass
 class Description:
     title: str
     color: Color
+    image: arcade.Texture | None = None
+    gauges: list[Gauge] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
     actions: list[tuple[str, str]] = field(default_factory=list)
 
@@ -42,9 +55,17 @@ class Describer:
         return Description(
             title=self.title(value),
             color=self.color(value),
+            image=self.image(value, cell),
+            gauges=self.gauges(value, world, cell),
             lines=self.lines(value, world, cell),
             actions=self.actions(value, world, cell),
         )
+
+    def image(self, value, cell, /) -> arcade.Texture | None:
+        return None
+
+    def gauges(self, value, world, cell, /) -> list[Gauge]:
+        return []
 
     def title(self, value, /):
         raise NotImplementedError
@@ -77,6 +98,9 @@ class DepositDescriber(Describer):
     def color(self, deposit, /):
         return deposit_color(deposit)
 
+    def image(self, deposit, cell, /):
+        return deposit_texture(deposit, *cell)
+
     def lines(self, deposit, world, cell, /):
         lines = [f"Запас: {deposit.amount} / {deposit.capacity}"]
         if deposit.depleted:
@@ -91,13 +115,35 @@ class BuildingDescriber(Describer):
     def color(self, building, /):
         return Color(*building.spec.color)
 
+    def image(self, building, cell, /):
+        kind = SPRITE_KINDS.get(building.kind, building.kind)
+        return sprites.ruin(kind) if building.ruined else sprites.building(kind, 0)
+
+    def gauges(self, building, world, cell, /):
+        if building.ruined:
+            return []
+        gauges = [
+            Gauge(
+                "Міцність",
+                building.hp / building.max_hp,
+                GREEN,
+                f"{building.hp:.0f}/{building.max_hp:.0f}",
+            )
+        ]
+        spec = building.spec
+        if spec.power_use > 0 and building.enabled and building.network is not None:
+            received = spec.power_use * building.power
+            gauges.append(
+                Gauge("Живлення", building.power, BLUE, f"{received:.1f}/{spec.power_use:g}")
+            )
+        return gauges
+
     def lines(self, building, world, cell, /):
         cost = format_cost(building.spec.cost)
         lines = [f"Вартість: {cost}"] if cost else []
         if building.ruined:
             restore = format_cost(restore_cost(building.spec))
             return lines + ["Зруйновано: не працює", f"Відновлення: {restore}"]
-        lines.append(f"Міцність: {building.hp:.0f} / {building.max_hp:.0f}")
         return lines + power_lines(building)
 
     def actions(self, building, world, cell, /):
@@ -120,11 +166,6 @@ def power_lines(building):
     lines = []
     if spec.power_output > 0:
         lines.append(f"Виробляє: {spec.power_output:g}")
-    if spec.power_use > 0:
-        received = spec.power_use * building.power
-        lines.append(
-            f"Живлення: {received:.1f} / {spec.power_use:g} ({building.power:.0%})"
-        )
     return lines
 
 
@@ -156,6 +197,12 @@ def recipe_text(spec):
 
 
 class ProcessorDescriber(BuildingDescriber):
+    def gauges(self, processor, world, cell, /):
+        gauges = super().gauges(processor, world, cell)
+        if processor.working and processor.enabled and not processor.ruined:
+            gauges.append(Gauge("Обробка", processor.progress, ORANGE, f"{processor.progress:.0%}"))
+        return gauges
+
     def lines(self, processor, world, cell, /):
         lines = super().lines(processor, world, cell)
         if processor.ruined:
@@ -165,20 +212,24 @@ class ProcessorDescriber(BuildingDescriber):
             return lines
         if processor.idle_reason is not None:
             lines.append(f"Простоює: {processor.idle_reason.lower()}")
-        elif processor.working:
-            lines.append(f"Обробка: {processor.progress:.0%}")
-        elif processor.waiting in WAITING_TEXTS:
+        elif not processor.working and processor.waiting in WAITING_TEXTS:
             lines.append(WAITING_TEXTS[processor.waiting])
         return lines
 
 
 class ChargeableDescriber(BuildingDescriber):
+    def gauges(self, building, world, cell, /):
+        gauges = super().gauges(building, world, cell)
+        if not building.ruined:
+            share = building.charge / building.capacity
+            text = f"{building.charge:.0f}/{building.capacity:.0f}"
+            gauges.append(Gauge("Заряд", share, VIOLET, text))
+        return gauges
+
     def lines(self, building, world, cell, /):
         lines = super().lines(building, world, cell)
         if building.ruined:
             return lines
-        share = building.charge / building.capacity
-        lines.append(f"Заряд: {building.charge:.0f} / {building.capacity:.0f} ({share:.0%})")
         if building.full:
             lines.append("Заряджено")
         return lines
@@ -200,11 +251,17 @@ class PulseDescriber(ChargeableDescriber):
 
 
 class ShieldDescriber(BuildingDescriber):
+    def gauges(self, shield, world, cell, /):
+        gauges = super().gauges(shield, world, cell)
+        if not shield.ruined:
+            text = f"{shield.charge:.0f}/{shield.capacity:.0f}"
+            gauges.append(Gauge("Купол", shield.charge / shield.capacity, BLUE, text))
+        return gauges
+
     def lines(self, shield, world, cell, /):
         lines = super().lines(shield, world, cell)
         if shield.ruined:
             return lines
-        lines.append(f"Міцність купола: {shield.charge:.0f} / {shield.capacity:.0f}")
         if shield.cooldown_left > 0:
             lines.append(f"Пробито: пауза {shield.cooldown_left:.0f} с")
         elif shield.broken:
@@ -315,6 +372,7 @@ def building_describer(building):
 class InspectorTab:
     name: str
     icon: str
+    color: Color
     layer: Callable
     describer: Callable
     auto: bool = True
@@ -326,27 +384,30 @@ class InspectorTab:
 
 TABS = [
     InspectorTab(
-        "Ґрунт", "Ґ", lambda world, network: world.terrain, lambda tile: TERRAIN_DESCRIBER
+        "Ґрунт", "terrain", Color(190, 160, 120), lambda world, network: world.terrain, lambda tile: TERRAIN_DESCRIBER
     ),
     InspectorTab(
         "Родовище",
-        "Р",
+        "deposit",
+        Color(230, 190, 80),
         lambda world, network: world.deposits,
         lambda deposit: DEPOSIT_DESCRIBER,
     ),
     InspectorTab(
-        "Будівля", "Б", lambda world, network: world.buildings, building_describer
+        "Будівля", "building", ORANGE, lambda world, network: world.buildings, building_describer
     ),
     InspectorTab(
         "Мережа",
-        "М",
+        "network",
+        BLUE,
         lambda world, network: network,
         lambda cell: NETWORK_DESCRIBER,
         auto=False,
     ),
     InspectorTab(
         "Корозія",
-        "К",
+        "corrosion",
+        VIOLET,
         lambda world, network: world.corrosion,
         lambda intensity: CORROSION_DESCRIBER,
         auto=False,
@@ -354,7 +415,8 @@ TABS = [
     ),
     InspectorTab(
         "Тепло",
-        "Т",
+        "heat",
+        Color(235, 90, 80),
         lambda world, network: world.heat,
         lambda heat: HEAT_DESCRIBER,
         auto=False,

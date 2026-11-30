@@ -35,8 +35,8 @@ class CorrosionRenderer(SpriteLayerRenderer):
         variant = sprites.variant(x, y, CORROSION_VARIANTS)
         sprite.texture = sprites.corrosion(mask, stage, variant)
 
-    def on_cell_changed(self, x, y, intensity):
-        super().on_cell_changed(x, y, intensity)
+    def on_cell_changed(self, x, y, value):
+        super().on_cell_changed(x, y, value)
         for dx, dy in sprites.NEIGHBOR_OFFSETS:
             neighbor = self._by_cell.get((x + dx, y + dy))
             if neighbor is not None:

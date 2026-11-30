@@ -53,6 +53,8 @@ class Area:
     def _sync_sprites(self, cells):
         for cell in [cell for cell in self._by_cell if cell not in cells]:
             self._by_cell.pop(cell).remove_from_sprite_lists()
+        if self.fill is None:
+            return
         for x, y in cells:
             if (x, y) in self._by_cell:
                 continue
@@ -68,5 +70,5 @@ class Area:
 
     def draw(self, line_width):
         self._sprites.draw()
-        if self._outline:
+        if self._outline and self.edge is not None:
             arcade.draw_lines(self._outline, self.edge, line_width)

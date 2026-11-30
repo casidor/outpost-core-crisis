@@ -28,7 +28,6 @@ class WorldRenderer:
         self.aim_renderer = AimRenderer(world)
         self.shield_renderer = ShieldRenderer(world)
         self.radius_renderer = RadiusRenderer(world)
-        self.show_grid = True
         self.show_heat = False
 
     def draw(self, hover, selected, tool, aiming):
@@ -46,7 +45,7 @@ class WorldRenderer:
                 self.heat_renderer.draw()
             self.network_renderer.draw_preview(tool, hover, zoom)
             self.radius_renderer.draw(tool, hover, selected, HIGHLIGHT_LINE_WIDTH / zoom)
-            if self.show_grid:
+            if tool is not None:
                 self.terrain_renderer.draw_grid(GRID_LINE_WIDTH / zoom)
             self.highlight_renderer.draw(hover, selected, HIGHLIGHT_LINE_WIDTH / zoom)
             self.aim_renderer.draw(aiming, hover, HIGHLIGHT_LINE_WIDTH / zoom)
@@ -56,10 +55,6 @@ class WorldRenderer:
         self.corrosion_renderer.update(delta_time)
         self.core_renderer.update(delta_time)
         self.aim_renderer.update(delta_time)
-
-    def toggle_grid(self):
-        self.show_grid = not self.show_grid
-        return self.show_grid
 
     def toggle_heat(self):
         self.show_heat = not self.show_heat

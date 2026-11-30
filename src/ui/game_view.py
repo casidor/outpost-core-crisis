@@ -34,14 +34,13 @@ class GameView(UIView):
             game.state,
             game.clock,
             game.network,
-            self.renderer.show_grid,
             self.renderer.show_heat,
             on_select=self.select_tool,
             on_demolish=self.demolish,
             on_toggle=self.toggle,
             on_aim=self.aim,
             on_restore=self.restore,
-            on_toggle_grid=self.renderer.toggle_grid,
+            on_deselect=self.deselect,
             on_toggle_heat=self.renderer.toggle_heat,
             on_pause=self.open_menu,
             on_resume=self.close_menu,
@@ -107,6 +106,8 @@ class GameView(UIView):
             self.close_menu()
         elif self.controller.busy:
             self.clear_tool()
+        elif self.controller.selected_cell is not None:
+            self.deselect()
         else:
             self.open_menu()
 
@@ -177,6 +178,10 @@ class GameView(UIView):
     def _on_game_event(self, event, *args):
         if event == "pulse_fired":
             self.renderer.aim_renderer.add_ring(*args)
+
+    def deselect(self):
+        self.controller.deselect()
+        self.interface.close_inspector()
 
     def clear_tool(self):
         self.controller.clear_tool()

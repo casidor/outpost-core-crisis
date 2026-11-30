@@ -61,6 +61,9 @@ class WorldController:
         self.tool = None
         self.aiming = cell
 
+    def deselect(self):
+        self.selected_cell = None
+
     def clear_tool(self):
         self.tool = None
         self.aiming = None
