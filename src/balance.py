@@ -22,3 +22,16 @@ class Corrosion:
     GROUND_COST: Final = 1.0
     DEPOSIT_COST: Final = 2.0
     INFECTED_COST: Final = 0.5
+
+
+class Deposits:
+    AMOUNT: Final = 500
+    START_CLUSTERS: Final = {"iron": 4, "coal": 3}
+    START_SPREAD: Final = 5
+    CLUSTERS: Final = {
+        "iron": (6, (4, 7)),
+        "copper": (5, (4, 6)),
+        "crystal": (4, (3, 5)),
+        "coal": (5, (4, 6)),
+    }
+    MIN_CLUSTER_DISTANCE: Final = 5

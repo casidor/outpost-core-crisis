@@ -1,14 +1,7 @@
+from src.balance import Deposits
 from src.world.layer import Layer
 from src.world.terrain import TILE_TYPES
 
-DEPOSIT_AMOUNT = 500
-CLUSTERS = {
-    "iron": (3, (3, 5)),
-    "crystal": (2, (3, 4)),
-}
-START_CLUSTER_SIZE = 4
-START_SPREAD = 5
-MIN_CLUSTER_DISTANCE = 5
 MAX_ATTEMPTS = 200
 NEIGHBORS = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 
@@ -64,13 +57,13 @@ def _grow_cluster(deposits, terrain, rng, kind, size, start):
         if cell not in cells and _is_free(deposits, terrain, *cell):
             cells.append(cell)
     for x, y in cells:
-        deposits.set(x, y, Deposit(kind, DEPOSIT_AMOUNT, DEPOSIT_AMOUNT))
+        deposits.set(x, y, Deposit(kind, Deposits.AMOUNT, Deposits.AMOUNT))
     return True
 
 
 def _far_enough(centers, x, y):
     return all(
-        abs(x - cx) + abs(y - cy) >= MIN_CLUSTER_DISTANCE for cx, cy in centers
+        abs(x - cx) + abs(y - cy) >= Deposits.MIN_CLUSTER_DISTANCE for cx, cy in centers
     )
 
 
@@ -79,14 +72,16 @@ def build_deposits(cols, rows, terrain, rng):
     centers = []
     center_x, center_y = cols // 2, rows // 2
 
-    for _ in range(MAX_ATTEMPTS):
-        x = center_x + rng.randint(-START_SPREAD, START_SPREAD)
-        y = center_y + rng.randint(-START_SPREAD, START_SPREAD)
-        if _grow_cluster(deposits, terrain, rng, "iron", START_CLUSTER_SIZE, (x, y)):
-            centers.append((x, y))
-            break
+    spread = Deposits.START_SPREAD
+    for kind, size in Deposits.START_CLUSTERS.items():
+        for _ in range(MAX_ATTEMPTS):
+            x = center_x + rng.randint(-spread, spread)
+            y = center_y + rng.randint(-spread, spread)
+            if _grow_cluster(deposits, terrain, rng, kind, size, (x, y)):
+                centers.append((x, y))
+                break
 
-    for kind, (count, size_range) in CLUSTERS.items():
+    for kind, (count, size_range) in Deposits.CLUSTERS.items():
         placed = 0
         for _ in range(MAX_ATTEMPTS):
             if placed >= count:

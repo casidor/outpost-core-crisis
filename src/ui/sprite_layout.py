@@ -4,7 +4,7 @@ SHEETS = {
     "terrain": (6, 6),
     "rocks": (48, 768),
     "corrosion": (64, 2048),
-    "deposits": (6, 12),
+    "deposits": (6, 24),
     "buildings": (8, 48),
 }
 
@@ -16,7 +16,7 @@ ORE_VARIANTS = 3
 BODY_FRAMES = 4
 DRILL_HEAD_FRAMES = 8
 
-DEPOSIT_OFFSETS = {"iron": 0, "crystal": 6}
+DEPOSIT_OFFSETS = {"iron": 0, "crystal": 6, "copper": 12, "coal": 18}
 BUILDING_ROWS = {
     "command_center": 0,
     "node": 1,

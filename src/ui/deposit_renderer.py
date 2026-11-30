@@ -7,6 +7,8 @@ from src.ui.sprite_layout import ORE_VARIANTS
 ORE_COLORS = {
     "iron": arcade.color.GOLD,
     "crystal": arcade.color.CYAN,
+    "copper": arcade.color.EMERALD,
+    "coal": arcade.color.SLATE_GRAY,
 }
 DEFAULT_ORE_COLOR = arcade.color.WHITE
 DEPLETED_COLOR = arcade.color.DARK_GRAY
