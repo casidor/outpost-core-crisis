@@ -9,6 +9,7 @@ from src.world.buildings.specs import (
     ChargeableSpec,
     DrillSpec,
     PulseSpec,
+    RepairStationSpec,
     ShieldSpec,
 )
 from src.world.entity import Chargeable
@@ -62,6 +63,40 @@ class Drill(Building[DrillSpec]):
                 taken = world.deposits.extract(self.x, self.y, spec.rate)
                 produced[deposit.kind] = produced.get(deposit.kind, 0) + taken
         return produced
+
+
+class RepairStation(Building[RepairStationSpec]):
+    def __init__(self, spec: RepairStationSpec, x: int, y: int) -> None:
+        super().__init__(spec, x, y)
+        self._timer = 0.0
+        self.patients = 0
+
+    @property
+    def power_use(self) -> float:
+        return super().power_use if self.patients else 0.0
+
+    def update(self, world: World, delta_time: float) -> dict[str, int]:
+        patients = self._patients(world)
+        self.patients = len(patients)
+        if not patients or self.network is None:
+            self._timer = 0.0
+            return {}
+        spec = self.spec
+        self._timer += delta_time * self.power
+        while self._timer >= spec.interval:
+            self._timer -= spec.interval
+            for building in patients:
+                building.hp += building.max_hp * spec.heal_fraction
+        return {}
+
+    def _patients(self, world: World) -> list[Building]:
+        patients = []
+        layer = world.buildings
+        for x, y, _ in layer.cells_around(self.x, self.y, self.spec.radius):
+            building = layer.get(x, y)
+            if building is not None and not building.ruined and building.hp < building.max_hp:
+                patients.append(building)
+        return patients
 
 
 class ChargeableBuilding(Chargeable, Building[C]):

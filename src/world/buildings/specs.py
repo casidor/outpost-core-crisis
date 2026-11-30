@@ -35,6 +35,13 @@ class ChargeableSpec(BuildingSpec):
 
 
 @dataclass(frozen=True)
+class RepairStationSpec(BuildingSpec):
+    radius: int = 4
+    interval: float = 2.0
+    heal_fraction: float = 0.12
+
+
+@dataclass(frozen=True)
 class ShieldSpec(ChargeableSpec):
     radius: int = 4
     cooldown: float = 10.0

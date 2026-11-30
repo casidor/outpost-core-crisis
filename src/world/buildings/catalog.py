@@ -3,6 +3,7 @@ from src.world.buildings.specs import (
     ChargeableSpec,
     DrillSpec,
     PulseSpec,
+    RepairStationSpec,
     ShieldSpec,
 )
 from src.world.buildings.types import (
@@ -12,6 +13,7 @@ from src.world.buildings.types import (
     Megastructure,
     Node,
     PulseEmitter,
+    RepairStation,
     Shield,
 )
 
@@ -93,6 +95,20 @@ _SPECS = (
         radius=4,
         cooldown=10.0,
         description="Тримає купол, крізь який корозія не проходить ні ззовні, ні зсередини.",
+    ),
+    RepairStationSpec(
+        kind="repair_station",
+        name="Ремонтна станція",
+        cost={"iron": 20, "crystal": 5},
+        color=(110, 220, 140),
+        building_class=RepairStation,
+        max_hp=80.0,
+        heat=2.0,
+        power_use=4.0,
+        radius=4,
+        interval=2.0,
+        heal_fraction=0.12,
+        description="Поступово лагодить пошкоджені споруди поруч. Руїни не відновлює.",
     ),
     ChargeableSpec(
         kind="megastructure",

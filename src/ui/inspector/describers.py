@@ -11,7 +11,7 @@ from src.ui.corrosion_renderer import corrosion_color
 from src.ui.deposit_renderer import deposit_color
 from src.ui.heat_renderer import heat_color
 from src.ui.terrain_renderer import tile_color
-from src.world.buildings import ChargeableBuilding, Drill, PulseEmitter, Shield
+from src.world.buildings import ChargeableBuilding, Drill, PulseEmitter, RepairStation, Shield
 from src.world.terrain import TILE_TYPES, is_buildable
 
 TERRAIN_NAMES = {
@@ -186,6 +186,20 @@ class ShieldDescriber(BuildingDescriber):
         return lines
 
 
+class RepairStationDescriber(BuildingDescriber):
+    def lines(self, station, world, cell, /):
+        lines = super().lines(station, world, cell)
+        if station.ruined or not station.enabled:
+            return lines
+        spec = station.spec
+        if station.patients:
+            lines.append(f"Лікує: {station.patients} спор.")
+        else:
+            lines.append("Простоює: усі поруч цілі")
+        lines.append(f"+{spec.heal_fraction:.0%} HP кожні {spec.interval:g} с, радіус {spec.radius}")
+        return lines
+
+
 class NetworkDescriber(Describer):
     def title(self, cell, /):
         return "Мережа" if cell.network is not None else "Поза мережею"
@@ -256,6 +270,7 @@ BUILDING_DESCRIBERS = {
     ChargeableBuilding: ChargeableDescriber(),
     PulseEmitter: PulseDescriber(),
     Shield: ShieldDescriber(),
+    RepairStation: RepairStationDescriber(),
 }
 
 

@@ -6,6 +6,7 @@ from src.world.buildings.specs import (
     ChargeableSpec,
     DrillSpec,
     PulseSpec,
+    RepairStationSpec,
     ShieldSpec,
 )
 from src.world.buildings.types import (
@@ -16,12 +17,13 @@ from src.world.buildings.types import (
     Megastructure,
     Node,
     PulseEmitter,
+    RepairStation,
     Shield,
 )
 
 __all__ = [
-    "BUILDING_TYPES",
     "Building",
+    "BUILDING_TYPES",
     "BuildingLayer",
     "BuildingSpec",
     "ChargeableBuilding",
@@ -34,6 +36,8 @@ __all__ = [
     "Node",
     "PulseEmitter",
     "PulseSpec",
+    "RepairStation",
+    "RepairStationSpec",
     "Shield",
     "ShieldSpec",
 ]
