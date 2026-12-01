@@ -12,10 +12,19 @@ class CorrosionDecay:
         corrosion = self.world.corrosion
         for core in [core for core in corrosion.cores if core.destroyed]:
             corrosion.remove_core(core)
+            owned = self._living_cells()
             for tentacle in core.tentacles:
-                self._wither_all(tentacle.cells)
+                self._wither_all(tentacle.cells - owned)
             corrosion.wither(core.x, core.y)
             state.emit("core_destroyed", core)
+
+    def _living_cells(self):
+        return {
+            cell
+            for core in self.world.corrosion.cores
+            for tentacle in core.tentacles
+            for cell in tentacle.cells
+        }
 
     def check_cuts(self, tentacles):
         for tentacle in tentacles:

@@ -85,7 +85,10 @@ class CorrosionLayer(Layer):
         if not self.infected(x, y):
             return
         value = self._cells[y][x] - amount
-        self.set(x, y, None if value <= 0 else value)
+        if value <= 0:
+            self.set(x, y, None)
+        else:
+            self._cells[y][x] = value
 
     def add_core(self, core):
         self.cores.append(core)
