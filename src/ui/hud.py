@@ -39,6 +39,9 @@ RESTART_WIDTH = 200
 RESTART_HEIGHT = 40
 TIME_BUTTON_SIZE = 28
 
+SAVE_ICON_SIZE = 18
+SAVE_ICON_TIME = 1.5
+
 
 def clock_text(seconds):
     minutes, seconds = divmod(int(seconds), 60)
@@ -73,6 +76,7 @@ class Hud:
         self.network = network
         self.settings = settings
         self._notice_left = 0.0
+        self._save_icon_left = 0.0
         self._collapsed = False
 
         self._build_resources()
@@ -171,9 +175,16 @@ class Hud:
             children=[self.pause_button, *self.speed_buttons.values()],
         )
         self.time = Label("", color=DIM_TEXT_COLOR)
+        self.save_icon = UIImage(
+            texture=ui_atlas.icon("save", DIM_TEXT_COLOR), width=SAVE_ICON_SIZE, height=SAVE_ICON_SIZE
+        )
+        self.save_icon.visible = False
+        clock_box = UIBoxLayout(
+            vertical=False, space_between=GAP, children=[self.save_icon, self.time]
+        )
         time_row = UIAnchorLayout(width=STATUS_WIDTH, height=TIME_BUTTON_SIZE, size_hint=None)
         time_row.add(controls, anchor_x="left")
-        time_row.add(self.time, anchor_x="right")
+        time_row.add(clock_box, anchor_x="right")
 
         self.status_panel = Panel(
             [header, self.threat_meter, time_row],
@@ -193,8 +204,20 @@ class Hud:
             self.resources_panel.add(self.body)
         self.collapse_button.tooltip = "Розгорнути" if self._collapsed else "Згорнути"
 
+    def show_saved(self):
+        self.save_icon.visible = True
+        self._save_icon_left = SAVE_ICON_TIME
+
+    def _update_save_icon(self, delta_time):
+        if self._save_icon_left <= 0:
+            return
+        self._save_icon_left -= delta_time
+        if self._save_icon_left <= 0:
+            self.save_icon.visible = False
+
     def update(self, fps, delta_time):
         self._update_notice(delta_time)
+        self._update_save_icon(delta_time)
         self._update_resources()
         self._update_energy()
         self._update_status()

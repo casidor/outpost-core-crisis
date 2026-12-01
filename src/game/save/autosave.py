@@ -16,13 +16,15 @@ class Autosaver:
         self.game = game
         self.next_at = game.state.elapsed + AUTOSAVE_INTERVAL
 
-    def update(self) -> None:
-        if self.game.state.elapsed >= self.next_at:
-            self.save_now()
+    def update(self) -> bool:
+        if self.game.state.elapsed < self.next_at:
+            return False
+        return self.save_now()
 
-    def save_now(self) -> None:
+    def save_now(self) -> bool:
         state = self.game.state
         if not state.playing:
-            return
+            return False
         save_game(self.game, next_autosave_path())
         self.next_at = state.elapsed + AUTOSAVE_INTERVAL
+        return True

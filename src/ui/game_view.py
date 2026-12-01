@@ -145,7 +145,8 @@ class GameView(UIView):
         if not self.menu_open:
             self.renderer.update(delta_time * self.game.clock.rate)
             self.game.update(delta_time)
-            self.autosaver.update()
+            if self.autosaver.update():
+                self.interface.show_saved()
             self.camera_controller.update(delta_time)
             self.controller.update()
 
@@ -231,6 +232,7 @@ class GameView(UIView):
 
     def save(self, path):
         save_game(self.game, path)
+        self.interface.show_saved()
         self.interface.notify("Збережено")
 
     def restart(self):

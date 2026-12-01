@@ -153,6 +153,9 @@ class Interface:
     def notify(self, text):
         self.hud.notify(text)
 
+    def show_saved(self):
+        self.hud.show_saved()
+
     def toggle_fps(self):
         self.hud.toggle_fps()
 

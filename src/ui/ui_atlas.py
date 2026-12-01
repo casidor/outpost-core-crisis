@@ -45,6 +45,7 @@ RECTS = {
     "icon_network": (234, 144, 18, 18),
     "icon_corrosion": (252, 144, 18, 18),
     "icon_heat": (270, 144, 18, 18),
+    "icon_save": (288, 144, 18, 18),
 }
 
 
