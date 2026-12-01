@@ -5,7 +5,7 @@ from src.game.clock import TICK, Clock
 from src.game.corrosion import CorrosionSystem
 from src.game.defense_manager import DefenseManager
 from src.game.network import NetworkSystem
-from src.game.save import load_state
+from src.game.save import load_game
 from src.game.state import GameState
 from src.game.systems import (
     BuildingSystem,
@@ -42,8 +42,8 @@ class Game:
         return cls(GameState(build_world()), telemetry)
 
     @classmethod
-    def from_save(cls, path):
-        return cls(load_state(path))
+    def from_save(cls, path: str) -> "Game":
+        return cls(load_game(path))
 
     def update(self, delta_time):
         for _ in range(self.clock.advance(delta_time)):

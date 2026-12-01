@@ -1,4 +1,7 @@
 from abc import ABC, abstractmethod
+from typing import Any
+
+StateData = dict[str, Any]
 
 
 class GridEntity:
@@ -31,6 +34,12 @@ class Damageable:
     def damage(self, amount):
         self.hp -= amount
         return self.destroyed
+
+    def to_dict(self) -> StateData:
+        return {"hp": self._hp}
+
+    def restore(self, data: StateData) -> None:
+        self.hp = data["hp"]
 
 
 class Chargeable(ABC):

@@ -13,7 +13,7 @@ from src.world.buildings.specs import (
     RepairStationSpec,
     ShieldSpec,
 )
-from src.world.entity import Chargeable
+from src.world.entity import Chargeable, StateData
 
 if TYPE_CHECKING:
     from src.world.world import World
@@ -51,6 +51,13 @@ class Drill(Building[DrillSpec]):
         super().__init__(spec, x, y)
         self._timer = 0.0
 
+    def to_dict(self) -> StateData:
+        return {**super().to_dict(), "timer": self._timer}
+
+    def restore(self, data: StateData) -> None:
+        super().restore(data)
+        self._timer = data["timer"]
+
     @property
     def idle_reason(self) -> str | None:
         return supply_reason(self)
@@ -76,6 +83,14 @@ class Processor(Building[ProcessorSpec]):
         self.working = False
         self.progress = 0.0
         self.waiting: str | None = None
+
+    def to_dict(self) -> StateData:
+        return {**super().to_dict(), "working": self.working, "progress": self.progress}
+
+    def restore(self, data: StateData) -> None:
+        super().restore(data)
+        self.working = data["working"]
+        self.progress = data["progress"]
 
     @property
     def idle_reason(self) -> str | None:
@@ -110,6 +125,13 @@ class RepairStation(Building[RepairStationSpec]):
         super().__init__(spec, x, y)
         self._timer = 0.0
         self.patients = 0
+
+    def to_dict(self) -> StateData:
+        return {**super().to_dict(), "timer": self._timer}
+
+    def restore(self, data: StateData) -> None:
+        super().restore(data)
+        self._timer = data["timer"]
 
     @property
     def power_use(self) -> float:
@@ -146,6 +168,13 @@ class ChargeableBuilding(Chargeable, Building[C]):
     def capacity(self) -> float:
         return self.spec.capacity
 
+    def to_dict(self) -> StateData:
+        return {**super().to_dict(), "charge": self.charge}
+
+    def restore(self, data: StateData) -> None:
+        super().restore(data)
+        self.charge = data["charge"]
+
     @property
     def power_use(self):
         if self.full:
@@ -168,6 +197,18 @@ class Shield(ChargeableBuilding[ShieldSpec]):
         super().__init__(spec, x, y)
         self.broken = True
         self.cooldown_left = 0.0
+
+    def to_dict(self) -> StateData:
+        return {
+            **super().to_dict(),
+            "broken": self.broken,
+            "cooldown_left": self.cooldown_left,
+        }
+
+    def restore(self, data: StateData) -> None:
+        super().restore(data)
+        self.broken = data["broken"]
+        self.cooldown_left = data["cooldown_left"]
 
     @property
     def active(self) -> bool:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Generic, TypeVar
 
-from src.world.entity import Damageable, GridEntity
+from src.world.entity import Damageable, GridEntity, StateData
 
 if TYPE_CHECKING:
     from src.world.buildings.specs import BuildingSpec
@@ -28,6 +28,19 @@ class Building(Damageable, GridEntity, Generic[S]):
     @property
     def kind(self) -> str:
         return self.spec.kind
+
+    def to_dict(self) -> StateData:
+        return {
+            "kind": self.kind,
+            "x": self.x,
+            "y": self.y,
+            "enabled": self.enabled,
+            **super().to_dict(),
+        }
+
+    def restore(self, data: StateData) -> None:
+        super().restore(data)
+        self.enabled = data["enabled"]
 
     @property
     def ruined(self) -> bool:

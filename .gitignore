@@ -220,7 +220,8 @@ __marimo__/
 .streamlit/secrets.toml
 Outpost.code-workspace
 .vscode/settings.json
-save.txt
+save.json
+save.json.tmp
 Claude outputs
 settings.json
 telemetry/

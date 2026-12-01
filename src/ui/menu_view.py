@@ -63,7 +63,7 @@ class MenuView(UIView):
     def load_game(self):
         try:
             game = Game.from_save(SAVE_PATH)
-        except (OSError, SaveError, KeyError, ValueError):
+        except (OSError, SaveError):
             self.notice.set_text("Немає збереження або файл пошкоджено")
             return
         self.start(game)

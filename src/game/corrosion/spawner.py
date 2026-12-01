@@ -12,7 +12,6 @@ class CoreSpawner:
         self.world = world
         self._rng = rng
         self._spawn_core = spawn_core
-        self.started = False
 
     def update(self, state, delta_time):
         if state.threat < MAX_THREAT:
@@ -24,8 +23,9 @@ class CoreSpawner:
             return
         self._spawn_core(*cell, self._power())
         state.threat = 0.0
-        event = "corrosion_returned" if self.started else "corrosion_started"
-        self.started = True
+        corrosion = self.world.corrosion
+        event = "corrosion_returned" if corrosion.started else "corrosion_started"
+        corrosion.started = True
         state.emit(event, *cell)
 
     def _power(self) -> float:

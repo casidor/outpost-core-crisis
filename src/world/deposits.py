@@ -1,4 +1,5 @@
 from src.balance import Deposits
+from src.world.entity import StateData
 from src.world.layer import Layer
 from src.world.terrain import TILE_TYPES
 
@@ -16,6 +17,13 @@ class Deposit:
         taken = min(n, self.amount)
         self.amount -= taken
         return taken
+
+    def to_dict(self) -> StateData:
+        return {"kind": self.kind, "amount": self.amount, "capacity": self.capacity}
+
+    @classmethod
+    def from_dict(cls, data: StateData) -> "Deposit":
+        return cls(data["kind"], data["amount"], data["capacity"])
 
     def __repr__(self):
         return f"Deposit({self.kind}, {self.amount}/{self.capacity})"

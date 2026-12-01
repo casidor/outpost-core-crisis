@@ -1,16 +1,37 @@
 from src.balance import Corrosion
-from src.world.entity import Damageable, GridEntity
+from src.world.entity import Damageable, GridEntity, StateData
 from src.world.layer import Layer
 
 START_INTENSITY = 0.1
 MAX_INTENSITY = 1.0
 
 
+def _cell(value: list[int]) -> tuple[int, int]:
+    x, y = value
+    return x, y
+
+
 class CorrosionCore(Damageable, GridEntity):
     def __init__(self, x: int, y: int, power: float = 1.0) -> None:
         super().__init__(x=x, y=y, max_hp=Corrosion.CORE_HP * power)
         self.power = power
-        self.tentacles = []
+        self.tentacles: list[Tentacle] = []
+
+    def to_dict(self) -> StateData:
+        return {
+            "x": self.x,
+            "y": self.y,
+            "power": self.power,
+            **super().to_dict(),
+            "tentacles": [tentacle.to_dict() for tentacle in self.tentacles],
+        }
+
+    @classmethod
+    def from_dict(cls, data: StateData) -> "CorrosionCore":
+        core = cls(data["x"], data["y"], data["power"])
+        core.restore(data)
+        core.tentacles = [Tentacle.from_dict(core, item) for item in data["tentacles"]]
+        return core
 
     def __str__(self):
         return f"Ядро корозії ({self.x}, {self.y})"
@@ -20,11 +41,33 @@ class Tentacle:
     def __init__(self, core):
         self.core = core
         self.head = (core.x, core.y)
-        self.cells = set()
-        self.target = None
+        self.cells: set[tuple[int, int]] = set()
+        self.target: tuple[int, int] | None = None
         self.travelled = 0.0
         self.step_timer = 0.0
         self.regrow_timer = 0.0
+
+    def to_dict(self) -> StateData:
+        return {
+            "head": list(self.head),
+            "cells": [list(cell) for cell in sorted(self.cells)],
+            "target": None if self.target is None else list(self.target),
+            "travelled": self.travelled,
+            "step_timer": self.step_timer,
+            "regrow_timer": self.regrow_timer,
+        }
+
+    @classmethod
+    def from_dict(cls, core: CorrosionCore, data: StateData) -> "Tentacle":
+        tentacle = cls(core)
+        tentacle.head = _cell(data["head"])
+        tentacle.cells = {_cell(cell) for cell in data["cells"]}
+        target = data["target"]
+        tentacle.target = None if target is None else _cell(target)
+        tentacle.travelled = data["travelled"]
+        tentacle.step_timer = data["step_timer"]
+        tentacle.regrow_timer = data["regrow_timer"]
+        return tentacle
 
     def regrow(self, delay):
         self.head = (self.core.x, self.core.y)
@@ -38,7 +81,24 @@ class CorrosionLayer(Layer):
         super().__init__(cols, rows)
         self._infected = set()
         self._withering = set()
-        self.cores = []
+        self.cores: list[CorrosionCore] = []
+        self.started = False
+
+    def to_dict(self) -> StateData:
+        return {
+            "started": self.started,
+            "cells": [[x, y, intensity] for x, y, intensity in sorted(self.occupied())],
+            "withering": [list(cell) for cell in sorted(self._withering)],
+            "cores": [core.to_dict() for core in self.cores],
+        }
+
+    def restore(self, data: StateData) -> None:
+        self.started = data["started"]
+        for x, y, intensity in data["cells"]:
+            self.set(x, y, intensity)
+        for x, y in data["withering"]:
+            self.wither(x, y)
+        self.cores = [CorrosionCore.from_dict(item) for item in data["cores"]]
 
     def _store(self, x, y, value):
         super()._store(x, y, value)
