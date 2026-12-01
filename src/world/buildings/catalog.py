@@ -111,7 +111,7 @@ _SPECS = (
     ),
     PulseSpec(
         kind="pulse",
-        cost={"steel": 30, "electronics": 15},
+        cost={"steel": 25, "wire": 15},
         color=(240, 80, 160),
         building_class=PulseEmitter,
         max_hp=100.0,

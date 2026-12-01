@@ -6,6 +6,7 @@ from src.game.corrosion.noise import smooth_noise
 from src.world.terrain import is_passable
 
 PATH_REFRESH = 5.0
+PATH_MIN_INTERVAL = 1.0
 NOISE_SCALE = 8
 NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
@@ -21,22 +22,28 @@ class PathPlanner:
         self._maps = {}
         self._heat_revision = None
         self._refresh_left = 0.0
+        self._cooldown = 0.0
+        self._forced = True
         self._noise = smooth_noise(world.cols, world.rows, rng, NOISE_SCALE)
         self._grids = None
 
     def invalidate(self):
-        self._heat_revision = None
+        self._forced = True
 
     def distances(self, target):
         return self._maps.get(target)
 
     def update(self, tentacles, delta_time):
         self._refresh_left -= delta_time
+        self._cooldown -= delta_time
         revision = self.world.heat.revision
-        if revision == self._heat_revision and self._refresh_left > 0:
+        heat_changed = revision != self._heat_revision and self._cooldown <= 0
+        if not (self._forced or heat_changed or self._refresh_left <= 0):
             return
+        self._forced = False
         self._heat_revision = revision
         self._refresh_left = PATH_REFRESH
+        self._cooldown = PATH_MIN_INTERVAL
         self._maps = {}
         for tentacle in tentacles:
             target = self._choose_target(tentacle.head)
