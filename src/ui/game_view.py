@@ -12,12 +12,14 @@ from src.input.keyboard import KeyState
 from src.input.mouse import MouseGestures
 from src.ui.camera import WorldCamera
 from src.ui.interface import Interface
+from src.ui.ui_manager import LazyUIManager
 from src.ui.world_renderer import WorldRenderer
 
 
 class GameView(UIView):
     def __init__(self, game, on_menu, settings, music):
         super().__init__()
+        self.ui = LazyUIManager()
         self.background_color = arcade.color.DARK_SLATE_GRAY
 
         self.game = game

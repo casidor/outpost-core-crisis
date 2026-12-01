@@ -123,12 +123,29 @@ class Bar(Blocker, UIAnchorLayout):
         self.with_border(color=OUTLINE_COLOR, width=2)
 
 
+METER_STEPS = 100
+
+
+def _quantize(value: float) -> float:
+    return round(max(0.0, min(1.0, value)) * METER_STEPS) / METER_STEPS
+
+
 class Meter(UIWidget):
     def __init__(self, width, height, color, value=0.0, **kwargs):
         super().__init__(width=width, height=height, **kwargs)
-        self.color = color
-        self._value = value
+        self._color = color
+        self._value = _quantize(value)
         self.with_background(texture=ui_atlas.well())
+
+    @property
+    def color(self):
+        return self._color
+
+    @color.setter
+    def color(self, color):
+        if color != self._color:
+            self._color = color
+            self.trigger_render()
 
     @property
     def value(self):
@@ -136,7 +153,7 @@ class Meter(UIWidget):
 
     @value.setter
     def value(self, value):
-        value = max(0.0, min(1.0, value))
+        value = _quantize(value)
         if value != self._value:
             self._value = value
             self.trigger_render()
@@ -146,7 +163,7 @@ class Meter(UIWidget):
         inner = self.content_width - 4
         fill = inner * self._value
         if fill >= 1:
-            arcade.draw_lbwh_rectangle_filled(2, 2, fill, self.content_height - 4, self.color)
+            arcade.draw_lbwh_rectangle_filled(2, 2, fill, self.content_height - 4, self._color)
 
 
 class Portrait(UIWidget):

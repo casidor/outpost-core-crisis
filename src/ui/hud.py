@@ -244,7 +244,6 @@ class Hud:
         color = RED if deficit else BLUE
         self.energy_meter.color = color
         self.energy_meter.value = consumed / produced if produced else float(consumed > 0)
-        self.energy_meter.trigger_render()
         self.energy_icon.texture = ui_atlas.icon("bolt", color)
         self.energy_text.set_text(f"{consumed:g}/{produced:g}")
         self.energy_text.update_font(font_color=RED if deficit else TEXT_COLOR)
