@@ -10,6 +10,10 @@ class Clock:
         self.paused = False
         self._accumulator = 0.0
 
+    @property
+    def rate(self) -> float:
+        return 0.0 if self.paused else SPEEDS[self.speed]
+
     def toggle_pause(self):
         self.paused = not self.paused
 

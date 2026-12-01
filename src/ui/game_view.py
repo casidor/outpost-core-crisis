@@ -128,8 +128,8 @@ class GameView(UIView):
             self.controller.mouse,
             self.renderer.show_heat,
         )
-        self.renderer.update(delta_time)
         if not self.menu_open:
+            self.renderer.update(delta_time * self.game.clock.rate)
             self.game.update(delta_time)
             self.camera_controller.update(delta_time)
             self.controller.update()
