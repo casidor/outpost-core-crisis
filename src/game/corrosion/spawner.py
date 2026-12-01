@@ -2,6 +2,7 @@ import math
 
 from src.balance import Corrosion
 from src.game.corrosion.pathing import passable
+from src.game.state import MAX_THREAT
 
 SPAWN_ATTEMPTS = 200
 
@@ -12,26 +13,24 @@ class CoreSpawner:
         self._rng = rng
         self._spawn_core = spawn_core
         self.started = False
-        self._return_timer = 0.0
 
     def update(self, state, delta_time):
-        if self.world.corrosion.cores:
+        if state.threat < MAX_THREAT:
             return
-        if not self.started:
-            if state.threat < Corrosion.START_THREAT:
-                return
-        else:
-            self._return_timer -= delta_time
-            if self._return_timer > 0:
-                return
+        if len(self.world.corrosion.cores) >= Corrosion.MAX_CORES:
+            return
         cell = self._spawn_cell()
         if cell is None:
             return
-        self._spawn_core(*cell)
+        self._spawn_core(*cell, self._power())
+        state.threat = 0.0
         event = "corrosion_returned" if self.started else "corrosion_started"
         self.started = True
-        self._return_timer = Corrosion.RETURN_DELAY
         state.emit(event, *cell)
+
+    def _power(self) -> float:
+        power = self.world.heat.total / Corrosion.POWER_HEAT
+        return max(Corrosion.MIN_POWER, min(Corrosion.MAX_POWER, power))
 
     def _spawn_cell(self):
         center = self._command_center()

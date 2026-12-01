@@ -145,7 +145,7 @@ _SPECS = (
         power_use=4.0,
         radius=4,
         interval=2.0,
-        heal_fraction=0.12,
+        heal_fraction=0.06,
     ),
     ChargeableSpec(
         kind="megastructure",

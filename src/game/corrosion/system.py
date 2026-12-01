@@ -6,7 +6,6 @@ from src.game.corrosion.pathing import PathPlanner
 from src.game.corrosion.shields import ShieldField
 from src.game.corrosion.spawner import CoreSpawner
 from src.game.corrosion.tentacles import TentacleMover
-from src.game.state import MAX_THREAT
 from src.game.systems import System
 from src.world.corrosion import CorrosionCore, Tentacle
 
@@ -26,17 +25,16 @@ class CorrosionSystem(System):
         if self.shields.update():
             self.planner.invalidate()
         if self.world.corrosion.cores:
-            aggression = Corrosion.BASE_AGGRESSION + state.threat / MAX_THREAT
             tentacles = list(self._tentacles())
             self.planner.update(tentacles, delta_time)
-            self.mover.advance(tentacles, aggression * delta_time)
-            self._grow(aggression * delta_time)
+            self.mover.advance(tentacles, delta_time)
+            self._grow(delta_time)
         self._press_shields(list(self._tentacles()), delta_time)
         self.decay.update(delta_time)
         self._damage(state, delta_time)
 
-    def spawn_core(self, x, y):
-        core = CorrosionCore(x, y)
+    def spawn_core(self, x: int, y: int, power: float) -> CorrosionCore:
+        core = CorrosionCore(x, y, power)
         core.tentacles.append(Tentacle(core))
         self.world.corrosion.add_core(core)
         self.planner.invalidate()

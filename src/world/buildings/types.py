@@ -134,7 +134,9 @@ class RepairStation(Building[RepairStationSpec]):
         layer = world.buildings
         for x, y, _ in layer.cells_around(self.x, self.y, self.spec.radius):
             building = layer.get(x, y)
-            if building is not None and not building.ruined and building.hp < building.max_hp:
+            if building is None or building.ruined or building.hp >= building.max_hp:
+                continue
+            if not world.corrosion.infected(x, y):
                 patients.append(building)
         return patients
 

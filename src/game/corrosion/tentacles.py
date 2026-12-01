@@ -15,7 +15,7 @@ class TentacleMover:
             if tentacle.regrow_timer > 0:
                 tentacle.regrow_timer -= step
                 continue
-            tentacle.step_timer += step
+            tentacle.step_timer += step * tentacle.core.power
             while tentacle.step_timer >= Corrosion.TENTACLE_STEP:
                 tentacle.step_timer -= Corrosion.TENTACLE_STEP
                 if not self._step(tentacle):

@@ -2,10 +2,12 @@ from typing import Final
 
 
 class Corrosion:
-    START_THREAT: Final = 30.0
-    RETURN_DELAY: Final = 60.0
+    THREAT_RATE: Final = 0.009
+    MAX_CORES: Final = 3
+    POWER_HEAT: Final = 100.0
+    MIN_POWER: Final = 0.5
+    MAX_POWER: Final = 2.0
     SPAWN_DISTANCE: Final = 25
-    BASE_AGGRESSION: Final = 0.5
     GROWTH_RATE: Final = 0.05
     DAMAGE_RATE: Final = 5.0
     CORE_HP: Final = 400.0

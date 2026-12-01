@@ -7,8 +7,9 @@ MAX_INTENSITY = 1.0
 
 
 class CorrosionCore(Damageable, GridEntity):
-    def __init__(self, x, y):
-        super().__init__(x=x, y=y, max_hp=Corrosion.CORE_HP)
+    def __init__(self, x: int, y: int, power: float = 1.0) -> None:
+        super().__init__(x=x, y=y, max_hp=Corrosion.CORE_HP * power)
+        self.power = power
         self.tentacles = []
 
     def __str__(self):
