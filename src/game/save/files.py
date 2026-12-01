@@ -17,6 +17,7 @@ FLAT_LIST = re.compile(r"\[[^\[\]{}\"]*\]")
 
 def save_game(game: Game, path: str) -> None:
     text = _to_json(state_to_dict(game.state))
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     temp_path = f"{path}.tmp"
     with open(temp_path, "w", encoding="utf-8") as file:
         file.write(text)

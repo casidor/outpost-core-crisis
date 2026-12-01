@@ -2,8 +2,9 @@ import arcade
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UIView
 
 from src.game.game import Game
-from src.game.save import SaveError, latest_save, manual_save_path
+from src.game.save import SaveError, latest_save
 from src.ui.game_view import GameView
+from src.ui.save_menu import LOAD, SaveMenu
 from src.ui.settings_menu import SettingsMenu
 from src.ui.theme import FONT_SIZE_BIG
 from src.ui.widgets import Button, Label
@@ -28,7 +29,7 @@ class MenuView(UIView):
                 Label("Outpost: Core Crisis", size=FONT_SIZE_BIG),
                 *self._continue_buttons(),
                 Button("Нова гра", self.new_game, BUTTON_WIDTH, BUTTON_HEIGHT),
-                Button("Завантажити", self.load_game, BUTTON_WIDTH, BUTTON_HEIGHT),
+                Button("Завантажити", self.open_saves, BUTTON_WIDTH, BUTTON_HEIGHT),
                 Button("Налаштування", self.open_settings, BUTTON_WIDTH, BUTTON_HEIGHT),
                 Button("Вийти", arcade.exit, BUTTON_WIDTH, BUTTON_HEIGHT),
                 self.notice,
@@ -38,11 +39,13 @@ class MenuView(UIView):
         self.settings_menu = SettingsMenu(
             settings, music, self.close_settings
         )
+        self.save_menu = SaveMenu(LOAD, self.load_from, self.close_saves)
 
         root = UIAnchorLayout()
         root.add(self.box, anchor_x="center", anchor_y="center")
         self.add_widget(root)
         self.add_widget(self.settings_menu.root)
+        self.add_widget(self.save_menu.root)
 
     def _continue_buttons(self):
         if latest_save() is None:
@@ -57,7 +60,19 @@ class MenuView(UIView):
         self.settings_menu.visible = False
         self.box.visible = True
 
+    def open_saves(self):
+        self.notice.set_text("")
+        self.box.visible = False
+        self.save_menu.visible = True
+
+    def close_saves(self):
+        self.save_menu.visible = False
+        self.box.visible = True
+
     def on_key_press(self, symbol, modifiers):
+        if symbol == arcade.key.ESCAPE and self.save_menu.visible:
+            self.save_menu.escape()
+            return True
         if symbol == arcade.key.ESCAPE and self.settings_menu.visible:
             self.close_settings()
             return True
@@ -71,13 +86,11 @@ class MenuView(UIView):
         if path is not None:
             self.load_from(path)
 
-    def load_game(self):
-        self.load_from(manual_save_path())
-
     def load_from(self, path):
         try:
             game = Game.from_save(path)
         except (OSError, SaveError):
+            self.close_saves()
             self.notice.set_text("Немає збереження або файл пошкоджено")
             return
         self.start(game)

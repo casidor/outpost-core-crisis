@@ -8,6 +8,7 @@ from src.ui.hud import Hud
 from src.ui.inspector.inspector import Inspector
 from src.ui.names import building_name
 from src.ui.pause_menu import PauseMenu
+from src.ui.save_menu import SAVE, SaveMenu
 from src.ui.settings_menu import SettingsMenu
 from src.ui.tooltip import Tooltip
 from src.ui.widgets import Blocker, Button
@@ -72,8 +73,10 @@ class Interface:
             state,
             on_set_target,
         )
-        self.pause_menu = PauseMenu(on_resume, on_save, self.open_settings, on_menu)
+        self._on_save = on_save
+        self.pause_menu = PauseMenu(on_resume, self.open_saves, self.open_settings, on_menu)
         self.settings_menu = SettingsMenu(settings, music, self.close_settings)
+        self.save_menu = SaveMenu(SAVE, self._save_to, self.close_saves)
         self.tooltip = Tooltip()
         self.hover_info = HoverInfo()
         self.world = state.world
@@ -92,6 +95,7 @@ class Interface:
             self.bottom_bar.root,
             self.pause_menu.root,
             self.settings_menu.root,
+            self.save_menu.root,
             self.hover_info.root,
             self.tooltip.root,
         ]
@@ -183,9 +187,29 @@ class Interface:
         self.settings_menu.visible = False
         self.pause_menu.visible = True
 
+    @property
+    def saves_open(self):
+        return self.save_menu.visible
+
+    def open_saves(self):
+        self.pause_menu.visible = False
+        self.save_menu.visible = True
+
+    def close_saves(self):
+        self.save_menu.visible = False
+        self.pause_menu.visible = True
+
+    def escape_saves(self):
+        self.save_menu.escape()
+
+    def _save_to(self, path):
+        self._on_save(path)
+        self.close_saves()
+
     def show_pause(self, visible):
         self.pause_menu.visible = visible
         self.settings_menu.visible = False
+        self.save_menu.visible = False
         self.bottom_bar.set_enabled(not visible)
         self.inspector.set_enabled(not visible)
         self.hud.set_enabled(not visible)

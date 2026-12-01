@@ -6,7 +6,7 @@ from arcade.gui import UIView
 from src.controllers.camera_controller import CameraController
 from src.controllers.world_controller import WorldController
 from src.game.game import Game
-from src.game.save import Autosaver, manual_save_path, save_game
+from src.game.save import Autosaver, save_game
 from src.input.hotkeys import Hotkeys
 from src.input.keyboard import KeyState
 from src.input.mouse import MouseGestures
@@ -119,7 +119,9 @@ class GameView(UIView):
         return self.active() and not self.game.state.playing
 
     def escape(self):
-        if self.interface.settings_open:
+        if self.interface.saves_open:
+            self.interface.escape_saves()
+        elif self.interface.settings_open:
             self.interface.close_settings()
         elif self.menu_open:
             self.close_menu()
@@ -227,8 +229,8 @@ class GameView(UIView):
         self.autosaver.save_now()
         self.on_menu()
 
-    def save(self):
-        save_game(self.game, manual_save_path())
+    def save(self, path):
+        save_game(self.game, path)
         self.interface.notify("Збережено")
 
     def restart(self):
