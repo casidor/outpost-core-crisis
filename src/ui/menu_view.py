@@ -2,7 +2,7 @@ import arcade
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UIView
 
 from src.game.game import Game
-from src.game.save import SAVE_PATH, SaveError
+from src.game.save import SaveError, latest_save, manual_save_path
 from src.ui.game_view import GameView
 from src.ui.settings_menu import SettingsMenu
 from src.ui.theme import FONT_SIZE_BIG
@@ -26,6 +26,7 @@ class MenuView(UIView):
             space_between=16,
             children=[
                 Label("Outpost: Core Crisis", size=FONT_SIZE_BIG),
+                *self._continue_buttons(),
                 Button("Нова гра", self.new_game, BUTTON_WIDTH, BUTTON_HEIGHT),
                 Button("Завантажити", self.load_game, BUTTON_WIDTH, BUTTON_HEIGHT),
                 Button("Налаштування", self.open_settings, BUTTON_WIDTH, BUTTON_HEIGHT),
@@ -42,6 +43,11 @@ class MenuView(UIView):
         root.add(self.box, anchor_x="center", anchor_y="center")
         self.add_widget(root)
         self.add_widget(self.settings_menu.root)
+
+    def _continue_buttons(self):
+        if latest_save() is None:
+            return []
+        return [Button("Продовжити", self.continue_game, BUTTON_WIDTH, BUTTON_HEIGHT)]
 
     def open_settings(self):
         self.box.visible = False
@@ -60,9 +66,17 @@ class MenuView(UIView):
     def new_game(self):
         self.start(Game.new(self.settings.telemetry))
 
+    def continue_game(self):
+        path = latest_save()
+        if path is not None:
+            self.load_from(path)
+
     def load_game(self):
+        self.load_from(manual_save_path())
+
+    def load_from(self, path):
         try:
-            game = Game.from_save(SAVE_PATH)
+            game = Game.from_save(path)
         except (OSError, SaveError):
             self.notice.set_text("Немає збереження або файл пошкоджено")
             return

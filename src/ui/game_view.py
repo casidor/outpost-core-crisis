@@ -6,7 +6,7 @@ from arcade.gui import UIView
 from src.controllers.camera_controller import CameraController
 from src.controllers.world_controller import WorldController
 from src.game.game import Game
-from src.game.save import SAVE_PATH, save_game
+from src.game.save import Autosaver, manual_save_path, save_game
 from src.input.hotkeys import Hotkeys
 from src.input.keyboard import KeyState
 from src.input.mouse import MouseGestures
@@ -24,6 +24,7 @@ class GameView(UIView):
 
         self.game = game
         self.on_menu = on_menu
+        self.autosaver = Autosaver(game)
         self.settings = settings
         self.music = music
         self.menu_open = False
@@ -48,7 +49,7 @@ class GameView(UIView):
             on_pause=self.open_menu,
             on_resume=self.close_menu,
             on_save=self.save,
-            on_menu=self.on_menu,
+            on_menu=self.exit_to_menu,
             on_restart=self.restart,
             on_toggle_pause=game.clock.toggle_pause,
             on_set_speed=game.clock.set_speed,
@@ -78,6 +79,17 @@ class GameView(UIView):
         self.mouse.bind_click(arcade.MOUSE_BUTTON_RIGHT, lambda x, y: self.clear_tool())
         self.mouse.bind_drag(arcade.MOUSE_BUTTON_RIGHT, self.camera_controller.drag)
         self.mouse.bind_drag(arcade.MOUSE_BUTTON_MIDDLE, self.camera_controller.drag)
+
+    def on_show_view(self):
+        super().on_show_view()
+        self.window.push_handlers(on_close=self._on_window_close)
+
+    def on_hide_view(self):
+        self.window.remove_handlers(on_close=self._on_window_close)
+        super().on_hide_view()
+
+    def _on_window_close(self):
+        self.autosaver.save_now()
 
     def on_resize(self, width, height):
         super().on_resize(width, height)
@@ -131,6 +143,7 @@ class GameView(UIView):
         if not self.menu_open:
             self.renderer.update(delta_time * self.game.clock.rate)
             self.game.update(delta_time)
+            self.autosaver.update()
             self.camera_controller.update(delta_time)
             self.controller.update()
 
@@ -210,8 +223,12 @@ class GameView(UIView):
         enabled = self.music.toggle()
         self.interface.notify(f"Музика: {'так' if enabled else 'ні'}")
 
+    def exit_to_menu(self):
+        self.autosaver.save_now()
+        self.on_menu()
+
     def save(self):
-        save_game(self.game, SAVE_PATH)
+        save_game(self.game, manual_save_path())
         self.interface.notify("Збережено")
 
     def restart(self):
