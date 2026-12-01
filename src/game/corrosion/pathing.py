@@ -1,5 +1,6 @@
 import heapq
 import math
+from collections import deque
 
 from src.balance import Corrosion
 from src.game.corrosion.noise import smooth_noise
@@ -7,6 +8,7 @@ from src.world.terrain import is_passable
 
 PATH_REFRESH = 5.0
 PATH_MIN_INTERVAL = 1.0
+MAP_BUILD_INTERVAL = 0.2
 NOISE_SCALE = 8
 NEIGHBORS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
@@ -24,6 +26,8 @@ class PathPlanner:
         self._refresh_left = 0.0
         self._cooldown = 0.0
         self._forced = True
+        self._pending = deque()
+        self._build_left = 0.0
         self._noise = smooth_noise(world.cols, world.rows, rng, NOISE_SCALE)
         self._grids = None
 
@@ -38,18 +42,36 @@ class PathPlanner:
         self._cooldown -= delta_time
         revision = self.world.heat.revision
         heat_changed = revision != self._heat_revision and self._cooldown <= 0
-        if not (self._forced or heat_changed or self._refresh_left <= 0):
-            return
+        if self._forced or heat_changed or self._refresh_left <= 0:
+            self._replan(tentacles, revision)
+        self._build_left -= delta_time
+        if self._build_left <= 0:
+            self._build_next(tentacles)
+
+    def _replan(self, tentacles, revision):
         self._forced = False
         self._heat_revision = revision
         self._refresh_left = PATH_REFRESH
         self._cooldown = PATH_MIN_INTERVAL
-        self._maps = {}
+        targets = []
         for tentacle in tentacles:
-            target = self._choose_target(tentacle.head)
-            tentacle.target = target
-            if target is not None and target not in self._maps:
-                self._maps[target] = self._build_path_map(target)
+            tentacle.target = self._choose_target(tentacle.head)
+            if tentacle.target is not None and tentacle.target not in targets:
+                targets.append(tentacle.target)
+        self._maps = {target: self._maps[target] for target in targets if target in self._maps}
+        self._pending = deque(targets)
+
+    def _build_next(self, tentacles):
+        if not self._pending:
+            return
+        self._build_left = MAP_BUILD_INTERVAL
+        target = self._pending.popleft()
+        goals = set()
+        for tentacle in tentacles:
+            if tentacle.target == target:
+                goals.add(tentacle.head)
+                goals.add((tentacle.core.x, tentacle.core.y))
+        self._maps[target] = self._build_path_map(target, goals)
 
     def _choose_target(self, head):
         heat = self.world.heat
@@ -70,17 +92,21 @@ class PathPlanner:
             return heat * Corrosion.SHIELDED_TARGET_FACTOR
         return heat
 
-    def _build_path_map(self, start):
+    def _build_path_map(self, start, goals):
         open_cells, base_cost, infected_cost = self._static_grids()
         cols, rows = self.world.cols, self.world.rows
         infected = self.world.corrosion.infected_cells()
         cover = self.shields.cover
         distances = {start: 0.0}
         queue = [(0.0, start)]
+        remaining = set(goals)
         while queue:
             distance, (x, y) = heapq.heappop(queue)
             if distance > distances[(x, y)]:
                 continue
+            remaining.discard((x, y))
+            if not remaining:
+                break
             inside = (x, y) in cover
             for dx, dy in NEIGHBORS:
                 nx, ny = x + dx, y + dy

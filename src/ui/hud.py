@@ -254,6 +254,8 @@ class Hud:
         self.threat_meter.value = threat
         self.threat_rate.set_text(f"+{self.state.threat_rate:.2f}%/с")
         self.time.set_text(clock_text(self.state.elapsed))
+
+    def update_controls(self):
         clock = self.clock
         self.pause_button.selected = clock.paused
         for speed, button in self.speed_buttons.items():

@@ -13,6 +13,7 @@ from src.ui.tooltip import Tooltip
 from src.ui.widgets import Blocker, Button
 
 EVENT_NOTICE_TIME = 5.0
+PANEL_REFRESH = 0.25
 EVENT_TEXTS = {
     "corrosion_started": lambda x, y: f"Віддалені спостерігачі помітили невідому речовину: формується ядро ({x}, {y})",
     "corrosion_returned": lambda x, y: f"Сформувалося нове ядро корозії ({x}, {y})",
@@ -49,6 +50,8 @@ class Interface:
         settings,
         music,
     ):
+        self._panel_left = 0.0
+        self._panel_elapsed = 0.0
         self.hud = Hud(
             state, clock, network, settings, on_restart, on_toggle_pause, on_set_speed
         )
@@ -120,10 +123,17 @@ class Interface:
 
     def update(self, fps, delta_time, hover, mouse, show_heat):
         self.hover_info.update(self._hover_lines(hover, show_heat), mouse)
-        self.hud.update(fps, delta_time)
-        self.inspector.update(delta_time)
-        self.bottom_bar.update()
         self.tooltip.update(self._hovered_tooltip_button())
+        self.hud.update_controls()
+        self._panel_elapsed += delta_time
+        self._panel_left -= delta_time
+        if self._panel_left > 0:
+            return
+        self.hud.update(fps, self._panel_elapsed)
+        self.inspector.update(self._panel_elapsed)
+        self.bottom_bar.update()
+        self._panel_elapsed = 0.0
+        self._panel_left = PANEL_REFRESH
 
     def _hover_lines(self, cell, show_heat):
         if cell is None:
