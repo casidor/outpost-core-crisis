@@ -26,14 +26,25 @@ class Corrosion:
     INFECTED_COST: Final = 0.5
 
 
+class Terrain:
+    ROCK_FILL: Final = 0.45
+    SMOOTH_STEPS: Final = 4
+    ROCK_BIRTH: Final = 5
+    ROCK_SURVIVE: Final = 4
+    SAFE_RADIUS: Final = 6
+
+
 class Deposits:
     AMOUNT: Final = 500
+    AMOUNT_PER_DISTANCE: Final = 6
     START_CLUSTERS: Final = {"iron": 4, "coal": 3}
-    START_SPREAD: Final = 5
+    START_SPREAD: Final = 6
     CLUSTERS: Final = {
-        "iron": (6, (4, 7)),
-        "copper": (5, (4, 6)),
-        "crystal": (4, (3, 5)),
-        "coal": (5, (4, 6)),
+        "iron": (6, (4, 7), (10, 50)),
+        "coal": (5, (4, 6), (10, 50)),
+        "copper": (5, (4, 6), (15, 50)),
+        "crystal": (4, (3, 5), (32, 50)),
     }
-    MIN_CLUSTER_DISTANCE: Final = 5
+    MIN_CLUSTER_DISTANCE: Final = 6
+    EDGE_RADIUS: Final = 2
+    OPEN_CHANCE: Final = 0.25

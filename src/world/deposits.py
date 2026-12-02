@@ -52,7 +52,7 @@ def _is_free(deposits, terrain, x, y):
     )
 
 
-def _grow_cluster(deposits, terrain, rng, kind, size, start):
+def _grow_cluster(deposits, terrain, rng, kind, size, start, amount):
     if not _is_free(deposits, terrain, *start):
         return False
     cells = [start]
@@ -65,41 +65,61 @@ def _grow_cluster(deposits, terrain, rng, kind, size, start):
         if cell not in cells and _is_free(deposits, terrain, *cell):
             cells.append(cell)
     for x, y in cells:
-        deposits.set(x, y, Deposit(kind, Deposits.AMOUNT, Deposits.AMOUNT))
+        deposits.set(x, y, Deposit(kind, amount, amount))
     return True
+
+
+def ring_distance(x, y, cx, cy):
+    return max(abs(x - cx), abs(y - cy))
 
 
 def _far_enough(centers, x, y):
     return all(
-        abs(x - cx) + abs(y - cy) >= Deposits.MIN_CLUSTER_DISTANCE for cx, cy in centers
+        ring_distance(x, y, cx, cy) >= Deposits.MIN_CLUSTER_DISTANCE for cx, cy in centers
     )
+
+
+def _near_rock(terrain, x, y):
+    return any(
+        terrain.get(cx, cy) == TILE_TYPES["rock"]
+        for cx, cy, _ in terrain.cells_around(x, y, Deposits.EDGE_RADIUS)
+    )
+
+
+def _amount(distance):
+    return Deposits.AMOUNT + round(distance * Deposits.AMOUNT_PER_DISTANCE)
+
+
+def _place_cluster(deposits, terrain, rng, kind, size, center, ring, centers, start=False):
+    low, high = ring
+    cx, cy = center
+    for _ in range(MAX_ATTEMPTS):
+        x = rng.randint(max(0, cx - high), min(deposits.cols - 1, cx + high))
+        y = rng.randint(max(0, cy - high), min(deposits.rows - 1, cy + high))
+        distance = ring_distance(x, y, cx, cy)
+        if distance < low:
+            continue
+        if not start and not _far_enough(centers, x, y):
+            continue
+        if not start and not _near_rock(terrain, x, y) and rng.random() > Deposits.OPEN_CHANCE:
+            continue
+        if _grow_cluster(deposits, terrain, rng, kind, size, (x, y), _amount(distance)):
+            centers.append((x, y))
+            return True
+    return False
 
 
 def build_deposits(cols, rows, terrain, rng):
     deposits = DepositLayer(cols, rows)
+    center = (cols // 2, rows // 2)
     centers = []
-    center_x, center_y = cols // 2, rows // 2
 
-    spread = Deposits.START_SPREAD
+    start_ring = (2, Deposits.START_SPREAD)
     for kind, size in Deposits.START_CLUSTERS.items():
-        for _ in range(MAX_ATTEMPTS):
-            x = center_x + rng.randint(-spread, spread)
-            y = center_y + rng.randint(-spread, spread)
-            if _grow_cluster(deposits, terrain, rng, kind, size, (x, y)):
-                centers.append((x, y))
-                break
+        _place_cluster(deposits, terrain, rng, kind, size, center, start_ring, centers, start=True)
 
-    for kind, (count, size_range) in Deposits.CLUSTERS.items():
-        placed = 0
-        for _ in range(MAX_ATTEMPTS):
-            if placed >= count:
-                break
-            x = rng.randint(1, cols - 2)
-            y = rng.randint(1, rows - 2)
-            if not _far_enough(centers, x, y):
-                continue
+    for kind, (count, size_range, ring) in Deposits.CLUSTERS.items():
+        for _ in range(count):
             size = rng.randint(*size_range)
-            if _grow_cluster(deposits, terrain, rng, kind, size, (x, y)):
-                centers.append((x, y))
-                placed += 1
+            _place_cluster(deposits, terrain, rng, kind, size, center, ring, centers)
     return deposits
