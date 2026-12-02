@@ -1,17 +1,37 @@
 import arcade
-from arcade.gui import UIAnchorLayout, UIBoxLayout, UIView
+from arcade.gui import UIAnchorLayout, UIBoxLayout, UISpace, UIView
+from arcade.types import LBWH
+from PIL import Image
 
 from src.game.game import Game
 from src.game.save import SaveError, latest_save
 from src.ui.game_view import GameView
+from src.ui.menu_background import BACKDROP, MenuBackground
 from src.ui.save_menu import LOAD, SaveMenu
 from src.ui.settings_menu import SettingsMenu
-from src.ui.theme import FONT_SIZE_BIG
+from src.ui.theme import DIM_TEXT_COLOR, FONT_SIZE_BIG, ORANGE
 from src.ui.widgets import Button, Label
 
-BUTTON_WIDTH = 300
-BUTTON_HEIGHT = 50
+BUTTON_WIDTH = 320
+BUTTON_HEIGHT = 52
 NOTICE_SIZE = 14
+TITLE_SIZE = FONT_SIZE_BIG + 12
+SUBTITLE_SIZE = FONT_SIZE_BIG - 12
+MARGIN_LEFT = 110
+MARGIN_BOTTOM = 36
+COLUMN_SHIFT = 40
+SHADE_WIDTH = 0.35
+SHADE_ALPHA = 215
+SHADE_STEPS = 256
+FOOTER = "KHNURE · Python Labs"
+
+
+def make_shade_texture() -> arcade.Texture:
+    image = Image.new("RGBA", (SHADE_STEPS, 1))
+    for x in range(SHADE_STEPS):
+        alpha = int(SHADE_ALPHA * (1 - x / SHADE_STEPS) ** 1.4)
+        image.putpixel((x, 0), (10, 10, 18, alpha))
+    return arcade.Texture(image, hash="menu:shade")
 
 
 class MenuView(UIView):
@@ -19,14 +39,19 @@ class MenuView(UIView):
         super().__init__()
         self.settings = settings
         self.music = music
-        self.background_color = arcade.color.DARK_SLATE_GRAY
+        self.background_color = BACKDROP
+        self.background = MenuBackground()
+        self.shade = make_shade_texture()
 
         self.notice = Label(color=arcade.color.ORANGE, size=NOTICE_SIZE)
         self.box = UIBoxLayout(
             vertical=True,
-            space_between=16,
+            space_between=14,
+            align="left",
             children=[
-                Label("Outpost: Core Crisis", size=FONT_SIZE_BIG),
+                Label("OUTPOST", size=TITLE_SIZE),
+                Label("CORE CRISIS", color=ORANGE, size=SUBTITLE_SIZE),
+                UISpace(height=10),
                 *self._continue_buttons(),
                 Button("Нова гра", self.new_game, BUTTON_WIDTH, BUTTON_HEIGHT),
                 Button("Завантажити", self.open_saves, BUTTON_WIDTH, BUTTON_HEIGHT),
@@ -36,16 +61,41 @@ class MenuView(UIView):
             ],
         )
 
-        self.settings_menu = SettingsMenu(
-            settings, music, self.close_settings
-        )
+        self.settings_menu = SettingsMenu(settings, music, self.close_settings)
         self.save_menu = SaveMenu(LOAD, self.load_from, self.close_saves)
 
         root = UIAnchorLayout()
-        root.add(self.box, anchor_x="center", anchor_y="center")
+        root.add(
+            self.box, anchor_x="left", anchor_y="center", align_x=MARGIN_LEFT, align_y=COLUMN_SHIFT
+        )
+        root.add(
+            Label(FOOTER, color=DIM_TEXT_COLOR),
+            anchor_x="left",
+            anchor_y="bottom",
+            align_x=MARGIN_LEFT,
+            align_y=MARGIN_BOTTOM,
+        )
         self.add_widget(root)
         self.add_widget(self.settings_menu.root)
         self.add_widget(self.save_menu.root)
+
+    def on_show_view(self):
+        super().on_show_view()
+        self.background.resize(self.window.width, self.window.height)
+
+    def on_resize(self, width, height):
+        super().on_resize(width, height)
+        self.background.resize(width, height)
+
+    def on_update(self, delta_time):
+        self.background.update(delta_time)
+
+    def on_draw(self):
+        self.clear()
+        self.background.draw()
+        width, height = self.window.get_size()
+        arcade.draw_texture_rect(self.shade, LBWH(0, 0, width * SHADE_WIDTH, height))
+        self.ui.draw()
 
     def _continue_buttons(self):
         if latest_save() is None:
