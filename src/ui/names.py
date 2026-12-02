@@ -52,6 +52,7 @@ DIFFICULTY_NAMES = {
     "easy": "Легка",
     "normal": "Нормальна",
     "hard": "Важка",
+    "custom": "Власна",
 }
 
 

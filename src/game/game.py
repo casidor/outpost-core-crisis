@@ -39,8 +39,13 @@ class Game:
         self.telemetry = Telemetry(self.network) if telemetry else None
 
     @classmethod
-    def new(cls, telemetry: bool = False, config: WorldConfig | None = None):
-        return cls(GameState(build_world(config=config)), telemetry)
+    def new(
+        cls,
+        telemetry: bool = False,
+        config: WorldConfig | None = None,
+        seed: int | None = None,
+    ):
+        return cls(GameState(build_world(seed=seed, config=config)), telemetry)
 
     @classmethod
     def from_save(cls, path: str) -> "Game":

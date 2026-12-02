@@ -1,14 +1,14 @@
 from arcade.gui import UIAnchorLayout
 
-from src.ui.theme import FONT_SIZE_BIG
-from src.ui.widgets import Button, Panel, Title
+from src.ui.theme import DIM_TEXT_COLOR, FONT_SIZE_BIG
+from src.ui.widgets import Button, Label, Panel, Title
 
 BUTTON_WIDTH = 260
 BUTTON_HEIGHT = 44
 
 
 class PauseMenu:
-    def __init__(self, on_resume, on_save, on_load, on_settings, on_menu):
+    def __init__(self, on_resume, on_save, on_load, on_settings, on_menu, info=""):
         buttons = [
             Button(text, handler, BUTTON_WIDTH, BUTTON_HEIGHT)
             for text, handler in (
@@ -20,7 +20,9 @@ class PauseMenu:
             )
         ]
         self.panel = Panel(
-            [Title("Пауза", size=FONT_SIZE_BIG), *buttons], space=14, padding=30
+            [Title("Пауза", size=FONT_SIZE_BIG), Label(info, color=DIM_TEXT_COLOR), *buttons],
+            space=14,
+            padding=30,
         )
         self.panel.visible = False
 

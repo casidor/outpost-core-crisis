@@ -6,7 +6,7 @@ from src.ui.bottom_bar import BottomBar
 from src.ui.hover_info import HoverInfo
 from src.ui.hud import Hud
 from src.ui.inspector.inspector import Inspector
-from src.ui.names import building_name
+from src.ui.names import building_name, difficulty_name, map_type_name
 from src.ui.pause_menu import PauseMenu
 from src.ui.save_menu import LOAD, SAVE, SaveMenu
 from src.ui.settings_menu import SettingsMenu
@@ -23,6 +23,14 @@ EVENT_TEXTS = {
     ),
     "core_destroyed": lambda core: f"Ядро корозії знищено ({core.x}, {core.y})",
 }
+
+
+def world_summary(world):
+    config = world.config
+    return (
+        f"{map_type_name(config.map_type)} · {difficulty_name(config.difficulty)}"
+        f" · seed {world.seed}"
+    )
 
 
 class Interface:
@@ -77,7 +85,12 @@ class Interface:
         )
         self._on_save = on_save
         self.pause_menu = PauseMenu(
-            on_resume, self.open_saves, self.open_loads, self.open_settings, on_menu
+            on_resume,
+            self.open_saves,
+            self.open_loads,
+            self.open_settings,
+            on_menu,
+            world_summary(state.world),
         )
         self.settings_menu = SettingsMenu(settings, music, self.close_settings, on_ui_scale)
         self.save_menu = SaveMenu(SAVE, self._save_to, self.close_saves)

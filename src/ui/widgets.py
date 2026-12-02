@@ -1,3 +1,6 @@
+from collections.abc import Callable, Sequence
+from typing import Any
+
 import arcade
 from arcade.gui import (
     UIAnchorLayout,
@@ -222,6 +225,63 @@ class Divider(UISpace):
     def __init__(self, width, height=2, **kwargs):
         super().__init__(width=px(width), height=px(height), **kwargs)
         self.with_background(color=DIVIDER_COLOR)
+
+
+class Stepper(UIAnchorLayout):
+    def __init__(
+        self,
+        options: Sequence[Any],
+        format_value: Callable[[Any], str],
+        on_change: Callable[[Any], None],
+        width: int,
+        height: int,
+        value: Any = None,
+    ):
+        super().__init__(width=px(width), height=px(height), size_hint=None)
+        self.options = list(options)
+        self._format = format_value
+        self._on_change = on_change
+        self._index = 0
+        self._override: str | None = None
+        self.label = Label()
+        self.down = Button("‹", lambda: self.step(-1), height, height)
+        self.up = Button("›", lambda: self.step(1), height, height)
+        self.add(self.down, anchor_x="left")
+        self.add(self.label, anchor_x="center")
+        self.add(self.up, anchor_x="right")
+        self.set_value(self.options[0] if value is None else value)
+
+    @property
+    def value(self) -> Any:
+        return self.options[self._index]
+
+    def set_value(self, value: Any) -> None:
+        if value in self.options:
+            self._index = self.options.index(value)
+        else:
+            self._index = min(
+                range(len(self.options)), key=lambda index: abs(self.options[index] - value)
+            )
+        self._override = None
+        self._refresh()
+
+    def show_text(self, text: str) -> None:
+        self._override = text
+        self._refresh()
+
+    def step(self, delta: int) -> None:
+        index = self._index + delta
+        if not 0 <= index < len(self.options):
+            return
+        self._index = index
+        self._override = None
+        self._refresh()
+        self._on_change(self.value)
+
+    def _refresh(self) -> None:
+        self.label.set_text(self._override or self._format(self.value))
+        self.down.disabled = self._index == 0
+        self.up.disabled = self._index == len(self.options) - 1
 
 
 def fixed_cell(widget, width, anchor_x="left", height=None):

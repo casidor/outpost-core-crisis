@@ -7,6 +7,7 @@ from src.game.game import Game
 from src.game.save import SaveError, latest_save
 from src.ui.game_view import GameView
 from src.ui.menu_background import BACKDROP, MenuBackground
+from src.ui.new_game_menu import NewGameMenu
 from src.ui.save_menu import LOAD, SaveMenu
 from src.ui.settings_menu import SettingsMenu
 from src.ui.theme import FONT_SIZE_BIG, ORANGE, px, set_ui_scale
@@ -54,7 +55,7 @@ class MenuView(UIView):
                 Title("CORE CRISIS", color=ORANGE, size=SUBTITLE_SIZE),
                 UISpace(height=px(10)),
                 *self._continue_buttons(),
-                Button("Нова гра", self.new_game, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
+                Button("Нова гра", self.open_new_game, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
                 Button("Завантажити", self.open_saves, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
                 Button("Налаштування", self.open_settings, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
                 Button("Вийти", arcade.exit, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
@@ -64,6 +65,7 @@ class MenuView(UIView):
 
         self.settings_menu = SettingsMenu(settings, music, self.close_settings, self.change_ui_scale)
         self.save_menu = SaveMenu(LOAD, self.load_from, self.close_saves)
+        self.new_game_menu = NewGameMenu(self.create_game, self.close_new_game)
 
         root = UIAnchorLayout()
         root.add(
@@ -76,6 +78,7 @@ class MenuView(UIView):
         self.add_widget(root)
         self.add_widget(self.settings_menu.root)
         self.add_widget(self.save_menu.root)
+        self.add_widget(self.new_game_menu.root)
         if settings_open:
             self.open_settings()
 
@@ -135,10 +138,22 @@ class MenuView(UIView):
         if symbol == arcade.key.ESCAPE and self.settings_menu.visible:
             self.close_settings()
             return True
+        if symbol == arcade.key.ESCAPE and self.new_game_menu.visible:
+            self.close_new_game()
+            return True
         return super().on_key_press(symbol, modifiers)
 
-    def new_game(self):
-        self.start(Game.new(self.settings.telemetry))
+    def open_new_game(self):
+        self.notice.set_text("")
+        self.box.visible = False
+        self.new_game_menu.visible = True
+
+    def close_new_game(self):
+        self.new_game_menu.visible = False
+        self.box.visible = True
+
+    def create_game(self, config, seed):
+        self.start(Game.new(self.settings.telemetry, config, seed))
 
     def continue_game(self):
         path = latest_save()
