@@ -6,7 +6,7 @@ from arcade.gui import UIView
 from src.controllers.camera_controller import CameraController
 from src.controllers.world_controller import WorldController
 from src.game.game import Game
-from src.game.save import Autosaver, save_game
+from src.game.save import Autosaver, SaveError, save_game
 from src.input.hotkeys import Hotkeys
 from src.input.keyboard import KeyState
 from src.input.mouse import MouseGestures
@@ -77,6 +77,7 @@ class GameView(UIView):
             on_pause=self.open_menu,
             on_resume=self.close_menu,
             on_save=self.save,
+            on_load=self.load,
             on_menu=self.exit_to_menu,
             on_restart=self.restart,
             on_toggle_pause=game.clock.toggle_pause,
@@ -274,6 +275,15 @@ class GameView(UIView):
         save_game(self.game, path)
         self.interface.show_saved()
         self.interface.notify("Збережено")
+
+    def load(self, path):
+        try:
+            game = Game.from_save(path)
+        except (OSError, SaveError):
+            self.interface.close_loads()
+            self.interface.notify("Немає збереження або файл пошкоджено")
+            return
+        self.window.show_view(GameView(game, self.on_menu, self.settings, self.music))
 
     def restart(self):
         self.window.show_view(

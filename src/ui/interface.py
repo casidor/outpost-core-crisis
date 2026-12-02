@@ -8,7 +8,7 @@ from src.ui.hud import Hud
 from src.ui.inspector.inspector import Inspector
 from src.ui.names import building_name
 from src.ui.pause_menu import PauseMenu
-from src.ui.save_menu import SAVE, SaveMenu
+from src.ui.save_menu import LOAD, SAVE, SaveMenu
 from src.ui.settings_menu import SettingsMenu
 from src.ui.tooltip import Tooltip
 from src.ui.widgets import Blocker, Button
@@ -43,6 +43,7 @@ class Interface:
         on_pause,
         on_resume,
         on_save,
+        on_load,
         on_menu,
         on_restart,
         on_toggle_pause,
@@ -75,9 +76,12 @@ class Interface:
             on_set_target,
         )
         self._on_save = on_save
-        self.pause_menu = PauseMenu(on_resume, self.open_saves, self.open_settings, on_menu)
+        self.pause_menu = PauseMenu(
+            on_resume, self.open_saves, self.open_loads, self.open_settings, on_menu
+        )
         self.settings_menu = SettingsMenu(settings, music, self.close_settings, on_ui_scale)
         self.save_menu = SaveMenu(SAVE, self._save_to, self.close_saves)
+        self.load_menu = SaveMenu(LOAD, on_load, self.close_loads, confirm_load=True)
         self.tooltip = Tooltip()
         self.hover_info = HoverInfo()
         self.world = state.world
@@ -103,6 +107,7 @@ class Interface:
             self.pause_menu.root,
             self.settings_menu.root,
             self.save_menu.root,
+            self.load_menu.root,
             self.hover_info.root,
             self.tooltip.root,
         ]
@@ -212,7 +217,7 @@ class Interface:
 
     @property
     def saves_open(self):
-        return self.save_menu.visible
+        return self.save_menu.visible or self.load_menu.visible
 
     def open_saves(self):
         self.pause_menu.visible = False
@@ -222,8 +227,17 @@ class Interface:
         self.save_menu.visible = False
         self.pause_menu.visible = True
 
+    def open_loads(self):
+        self.pause_menu.visible = False
+        self.load_menu.visible = True
+
+    def close_loads(self):
+        self.load_menu.visible = False
+        self.pause_menu.visible = True
+
     def escape_saves(self):
-        self.save_menu.escape()
+        menu = self.save_menu if self.save_menu.visible else self.load_menu
+        menu.escape()
 
     def _save_to(self, path):
         self._on_save(path)
@@ -233,5 +247,6 @@ class Interface:
         self.pause_menu.visible = visible
         self.settings_menu.visible = False
         self.save_menu.visible = False
+        self.load_menu.visible = False
         self.hud.set_menu_open(visible)
         self._set_enabled(not visible and self._state.playing)

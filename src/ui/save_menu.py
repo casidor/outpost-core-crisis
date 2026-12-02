@@ -40,10 +40,17 @@ def describe(info: SaveInfo) -> str:
 
 
 class SaveMenu:
-    def __init__(self, mode: str, on_pick: PathHandler, on_back: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        mode: str,
+        on_pick: PathHandler,
+        on_back: Callable[[], None],
+        confirm_load: bool = False,
+    ) -> None:
         self.mode = mode
         self.on_pick = on_pick
         self.on_back = on_back
+        self.confirm_load = confirm_load
         self.tab = MANUAL
         self._open = False
 
@@ -107,7 +114,7 @@ class SaveMenu:
         row = UIBoxLayout(vertical=False, space_between=px(8))
         row.add(fixed_cell(Label(f"{name} · {describe(info)}"), INFO_WIDTH, height=ACTION_HEIGHT))
         if self.mode == LOAD:
-            load = self._action("Завантажити", partial(self.on_pick, info.path))
+            load = self._action("Завантажити", partial(self._load, name, info))
             load.disabled = not info.readable
             row.add(load)
         else:
@@ -120,6 +127,13 @@ class SaveMenu:
 
     def _action(self, text: str, handler: Callable[[], None]) -> Button:
         return Button(text, handler, ACTION_WIDTH, ACTION_HEIGHT)
+
+    def _load(self, name: str, info: SaveInfo) -> None:
+        if self.confirm_load:
+            message = f"Завантажити «{name}»? Незбережений прогрес буде втрачено."
+            self._confirm(message, partial(self.on_pick, info.path))
+        else:
+            self.on_pick(info.path)
 
     def _save(self, name: str, info: SaveInfo) -> None:
         if info.exists:
