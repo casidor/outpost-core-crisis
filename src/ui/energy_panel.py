@@ -1,5 +1,6 @@
 from arcade.gui import UIBoxLayout, UISpace
 
+from src.ui.theme import px
 from src.ui.widgets import Label, Panel
 
 WIDTH = 280
@@ -24,9 +25,9 @@ class EnergyPanel:
     def __init__(self, network):
         self.network = network
         self._revision = None
-        self.rows = UIBoxLayout(vertical=True, space_between=ROW_SPACE, align="left")
+        self.rows = UIBoxLayout(vertical=True, space_between=px(ROW_SPACE), align="left")
         self.panel = Panel(
-            [UISpace(width=WIDTH, height=0), Label("Енергія"), self.rows],
+            [UISpace(width=px(WIDTH), height=0), Label("Енергія"), self.rows],
             space=8,
             align="left",
             accent="blue",

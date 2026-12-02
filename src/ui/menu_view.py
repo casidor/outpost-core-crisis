@@ -9,7 +9,8 @@ from src.ui.game_view import GameView
 from src.ui.menu_background import BACKDROP, MenuBackground
 from src.ui.save_menu import LOAD, SaveMenu
 from src.ui.settings_menu import SettingsMenu
-from src.ui.theme import DIM_TEXT_COLOR, FONT_SIZE_BIG, ORANGE
+from src.ui.theme import DIM_TEXT_COLOR, FONT_SIZE_BIG, ORANGE, px, set_ui_scale
+from src.ui.ui_manager import LazyUIManager
 from src.ui.widgets import Button, Label
 
 BUTTON_WIDTH = 320
@@ -35,8 +36,10 @@ def make_shade_texture() -> arcade.Texture:
 
 
 class MenuView(UIView):
-    def __init__(self, settings, music):
+    def __init__(self, settings, music, settings_open=False):
         super().__init__()
+        self.ui = LazyUIManager()
+        self._rebuild_pending = False
         self.settings = settings
         self.music = music
         self.background_color = BACKDROP
@@ -46,12 +49,12 @@ class MenuView(UIView):
         self.notice = Label(color=arcade.color.ORANGE, size=NOTICE_SIZE)
         self.box = UIBoxLayout(
             vertical=True,
-            space_between=14,
+            space_between=px(14),
             align="left",
             children=[
                 Label("OUTPOST", size=TITLE_SIZE),
                 Label("CORE CRISIS", color=ORANGE, size=SUBTITLE_SIZE),
-                UISpace(height=10),
+                UISpace(height=px(10)),
                 *self._continue_buttons(),
                 Button("Нова гра", self.new_game, BUTTON_WIDTH, BUTTON_HEIGHT),
                 Button("Завантажити", self.open_saves, BUTTON_WIDTH, BUTTON_HEIGHT),
@@ -61,23 +64,29 @@ class MenuView(UIView):
             ],
         )
 
-        self.settings_menu = SettingsMenu(settings, music, self.close_settings)
+        self.settings_menu = SettingsMenu(settings, music, self.close_settings, self.change_ui_scale)
         self.save_menu = SaveMenu(LOAD, self.load_from, self.close_saves)
 
         root = UIAnchorLayout()
         root.add(
-            self.box, anchor_x="left", anchor_y="center", align_x=MARGIN_LEFT, align_y=COLUMN_SHIFT
+            self.box,
+            anchor_x="left",
+            anchor_y="center",
+            align_x=px(MARGIN_LEFT),
+            align_y=px(COLUMN_SHIFT),
         )
         root.add(
             Label(FOOTER, color=DIM_TEXT_COLOR),
             anchor_x="left",
             anchor_y="bottom",
-            align_x=MARGIN_LEFT,
-            align_y=MARGIN_BOTTOM,
+            align_x=px(MARGIN_LEFT),
+            align_y=px(MARGIN_BOTTOM),
         )
         self.add_widget(root)
         self.add_widget(self.settings_menu.root)
         self.add_widget(self.save_menu.root)
+        if settings_open:
+            self.open_settings()
 
     def on_show_view(self):
         super().on_show_view()
@@ -88,6 +97,9 @@ class MenuView(UIView):
         self.background.resize(width, height)
 
     def on_update(self, delta_time):
+        if self._rebuild_pending:
+            self.window.show_view(MenuView(self.settings, self.music, settings_open=True))
+            return
         self.background.update(delta_time)
 
     def on_draw(self):
@@ -105,6 +117,10 @@ class MenuView(UIView):
     def open_settings(self):
         self.box.visible = False
         self.settings_menu.visible = True
+
+    def change_ui_scale(self, scale):
+        set_ui_scale(scale)
+        self._rebuild_pending = True
 
     def close_settings(self):
         self.settings_menu.visible = False

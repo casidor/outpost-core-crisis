@@ -5,6 +5,8 @@ import arcade
 from arcade.gui import NinePatchTexture
 from PIL import Image
 
+from src.ui.theme import tex_scale
+
 UI_SHEET = Path(__file__).resolve().parents[2] / "assets" / "ui" / "ui.png"
 
 PANEL_BORDER = 10
@@ -54,42 +56,52 @@ def _sheet() -> Image.Image:
     return Image.open(UI_SHEET).convert("RGBA")
 
 
-def _crop(name: str) -> Image.Image:
+def _crop(name: str, scale: int) -> Image.Image:
     x, y, w, h = RECTS[name]
-    return _sheet().crop((x, y, x + w, y + h))
+    image = _sheet().crop((x, y, x + w, y + h))
+    if scale == 1:
+        return image
+    return image.resize((w * scale, h * scale), Image.Resampling.NEAREST)
 
 
 @cache
+def _texture(name: str, scale: int) -> arcade.Texture:
+    return arcade.Texture(_crop(name, scale), hash=f"ui:{name}:{scale}")
+
+
 def texture(name: str) -> arcade.Texture:
-    return arcade.Texture(_crop(name), hash=f"ui:{name}")
-
-
-def _nine_patch(name: str, border: int) -> NinePatchTexture:
-    return NinePatchTexture(border, border, border, border, texture(name))
+    return _texture(name, tex_scale())
 
 
 @cache
+def _nine_patch(name: str, border: int, scale: int) -> NinePatchTexture:
+    border *= scale
+    return NinePatchTexture(border, border, border, border, _texture(name, scale))
+
+
 def panel(accent: str | None) -> NinePatchTexture:
-    return _nine_patch(f"panel_{accent or 'none'}", PANEL_BORDER)
+    return _nine_patch(f"panel_{accent or 'none'}", PANEL_BORDER, tex_scale())
 
 
-@cache
 def button(state: str) -> NinePatchTexture:
-    return _nine_patch(f"button_{state}", BUTTON_BORDER)
+    return _nine_patch(f"button_{state}", BUTTON_BORDER, tex_scale())
 
 
-@cache
 def well() -> NinePatchTexture:
-    return _nine_patch("well", WELL_BORDER)
+    return _nine_patch("well", WELL_BORDER, tex_scale())
+
+
+def icon(name: str, color: tuple[int, int, int] | tuple[int, int, int, int]) -> arcade.Texture:
+    return _icon(name, tuple(color[:3]), tex_scale())
 
 
 @cache
-def icon(name: str, color: tuple[int, int, int] | tuple[int, int, int, int]) -> arcade.Texture:
-    image = _crop(f"icon_{name}")
+def _icon(name: str, color: tuple[int, int, int], scale: int) -> arcade.Texture:
+    image = _crop(f"icon_{name}", scale)
     r, g, b = color[:3]
     pixels = [
         (r * pr // 255, g * pg // 255, b * pb // 255, pa) for pr, pg, pb, pa in image.getdata()
     ]
     tinted = Image.new("RGBA", image.size)
     tinted.putdata(pixels)
-    return arcade.Texture(tinted, hash=f"ui:icon:{name}:{r},{g},{b}")
+    return arcade.Texture(tinted, hash=f"ui:icon:{name}:{r},{g},{b}:{scale}")

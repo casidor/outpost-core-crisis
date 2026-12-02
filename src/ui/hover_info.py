@@ -1,6 +1,7 @@
 from arcade.gui import UIAnchorLayout, UIBoxLayout
 
 from src.ui import ui_atlas
+from src.ui.theme import px
 from src.ui.widgets import Label
 
 PADDING = 10
@@ -10,8 +11,8 @@ OFFSET = 16
 
 class HoverInfo:
     def __init__(self):
-        self.box = UIBoxLayout(vertical=True, space_between=SPACE, align="left")
-        self.box.with_padding(all=PADDING)
+        self.box = UIBoxLayout(vertical=True, space_between=px(SPACE), align="left")
+        self.box.with_padding(all=px(PADDING))
         self.box.with_background(texture=ui_atlas.panel(None))
         self.box.visible = False
         self.root = UIAnchorLayout()
@@ -36,12 +37,13 @@ class HoverInfo:
 
     def _placement(self, x, y):
         screen = self.root.rect
+        offset = px(OFFSET)
         if x > screen.width / 2:
-            horizontal = {"anchor_x": "right", "align_x": x - OFFSET - screen.width}
+            horizontal = {"anchor_x": "right", "align_x": x - offset - screen.width}
         else:
-            horizontal = {"anchor_x": "left", "align_x": x + OFFSET}
+            horizontal = {"anchor_x": "left", "align_x": x + offset}
         if y > screen.height / 2:
-            vertical = {"anchor_y": "top", "align_y": y - OFFSET - screen.height}
+            vertical = {"anchor_y": "top", "align_y": y - offset - screen.height}
         else:
-            vertical = {"anchor_y": "bottom", "align_y": y + OFFSET}
+            vertical = {"anchor_y": "bottom", "align_y": y + offset}
         return horizontal | vertical

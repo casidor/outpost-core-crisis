@@ -6,7 +6,7 @@ from src.ui import ui_atlas
 from src.ui.build_panel import BuildPanel
 from src.ui.energy_panel import EnergyPanel
 from src.ui.production_panel import ProductionPanel
-from src.ui.theme import BAR_HEIGHT, BLUE, DIM_TEXT_COLOR, GOLD, ORANGE, RED
+from src.ui.theme import BAR_HEIGHT, BLUE, DIM_TEXT_COLOR, GOLD, ORANGE, RED, px
 from src.ui.widgets import Bar, Button
 
 BAR_BUTTON_WIDTH = 160
@@ -71,15 +71,15 @@ class BottomBar:
         )
 
         left = UIBoxLayout(
-            vertical=False, space_between=BAR_SPACE, children=self._section_buttons.values()
+            vertical=False, space_between=px(BAR_SPACE), children=self._section_buttons.values()
         )
         right = UIBoxLayout(
-            vertical=False, space_between=BAR_SPACE, children=[self.heat_button, self.menu_button]
+            vertical=False, space_between=px(BAR_SPACE), children=[self.heat_button, self.menu_button]
         )
 
         self.strip = Bar(BAR_HEIGHT)
-        self.strip.add(left, anchor_x="left", anchor_y="center", align_x=BAR_MARGIN)
-        self.strip.add(right, anchor_x="right", anchor_y="center", align_x=-BAR_MARGIN)
+        self.strip.add(left, anchor_x="left", anchor_y="center", align_x=px(BAR_MARGIN))
+        self.strip.add(right, anchor_x="right", anchor_y="center", align_x=-px(BAR_MARGIN))
 
         self.root = UIAnchorLayout()
         self.root.add(self.strip, anchor_x="center", anchor_y="bottom")
@@ -88,8 +88,8 @@ class BottomBar:
                 panel,
                 anchor_x="left",
                 anchor_y="bottom",
-                align_x=BAR_MARGIN,
-                align_y=BAR_HEIGHT + PANEL_GAP,
+                align_x=px(BAR_MARGIN),
+                align_y=px(BAR_HEIGHT) + px(PANEL_GAP),
             )
 
     def toggle(self, section):

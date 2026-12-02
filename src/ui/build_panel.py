@@ -6,7 +6,7 @@ from src.ui import sprites, ui_atlas
 from src.ui.building_renderer import SPRITE_KINDS
 from src.ui.names import building_description, building_name
 from src.ui.sprite_layout import ITEM_SIZE
-from src.ui.theme import BLUE, DIM_TEXT_COLOR, FONT_SIZE, ORANGE, RED, TEXT_COLOR
+from src.ui.theme import BLUE, DIM_TEXT_COLOR, FONT_SIZE, ORANGE, RED, TEXT_COLOR, px, tex_scale, tx
 from src.ui.widgets import Button, Label, Panel
 from src.world.buildings import BUILDING_TYPES, ProcessorSpec
 
@@ -37,7 +37,7 @@ def amounts_row(amounts, stock=None):
     children = []
     for kind, amount in amounts.items():
         lacking = stock is not None and stock.get(kind) < amount
-        children.append(UIImage(texture=sprites.item(kind), width=ITEM_SIZE, height=ITEM_SIZE))
+        children.append(UIImage(texture=sprites.item(kind), width=tx(ITEM_SIZE), height=tx(ITEM_SIZE)))
         children.append(Label(str(amount), color=RED if lacking else TEXT_COLOR))
     return children
 
@@ -66,22 +66,22 @@ class BuildPanel:
                 SLOT_SIZE,
                 SLOT_SIZE,
                 tooltip=building_name(kind),
-                image=sprites.building_icon(SPRITE_KINDS.get(kind, kind)),
+                image=sprites.building_icon(SPRITE_KINDS.get(kind, kind), 2 * tex_scale()),
             )
             for kinds in CATEGORIES.values()
             for kind in kinds
         }
 
         categories = UIBoxLayout(
-            vertical=False, space_between=2, children=self._category_buttons.values()
+            vertical=False, space_between=px(2), children=self._category_buttons.values()
         )
-        self.slots = UIBoxLayout(vertical=False, space_between=GAP)
-        self.card = UIBoxLayout(vertical=True, space_between=6, align="left")
-        card_area = UIAnchorLayout(width=WIDTH, height=CARD_HEIGHT, size_hint=None)
+        self.slots = UIBoxLayout(vertical=False, space_between=px(GAP))
+        self.card = UIBoxLayout(vertical=True, space_between=px(6), align="left")
+        card_area = UIAnchorLayout(width=px(WIDTH), height=px(CARD_HEIGHT), size_hint=None)
         card_area.add(self.card, anchor_x="left", anchor_y="top")
 
         self.panel = Panel(
-            [UISpace(width=WIDTH, height=0), categories, self.slots, card_area],
+            [UISpace(width=px(WIDTH), height=0), categories, self.slots, card_area],
             space=8,
             align="left",
             accent="orange",
@@ -127,7 +127,7 @@ class BuildPanel:
         if spec.power_output > 0:
             stats += self._power(f"+{spec.power_output:g}")
         if stats:
-            self.card.add(UIBoxLayout(vertical=False, space_between=GAP, children=stats))
+            self.card.add(UIBoxLayout(vertical=False, space_between=px(GAP), children=stats))
 
         description = building_description(kind)
         if description:
@@ -140,13 +140,13 @@ class BuildPanel:
                 *amounts_row(spec.outputs),
                 Label(f"за {spec.duration:g} с", color=DIM_TEXT_COLOR),
             ]
-            self.card.add(UIBoxLayout(vertical=False, space_between=GAP, children=recipe))
+            self.card.add(UIBoxLayout(vertical=False, space_between=px(GAP), children=recipe))
 
     @staticmethod
     def _power(text):
         return [
-            UISpace(width=8, height=0),
-            UIImage(texture=ui_atlas.icon("bolt", BLUE), width=ICON, height=ICON),
+            UISpace(width=px(8), height=0),
+            UIImage(texture=ui_atlas.icon("bolt", BLUE), width=tx(ICON), height=tx(ICON)),
             Label(text),
         ]
 

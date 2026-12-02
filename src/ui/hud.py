@@ -17,6 +17,8 @@ from src.ui.theme import (
     RED,
     TEXT_COLOR,
     VIOLET,
+    px,
+    tx,
 )
 from src.ui.widgets import Button, Divider, Label, Meter, Panel
 from src.world.resources import RESOURCES
@@ -54,10 +56,10 @@ class ResourceRow:
         self.pending = Label("", color=DIM_TEXT_COLOR, size=SMALL_FONT)
         left = UIBoxLayout(
             vertical=False,
-            space_between=GAP,
-            children=[UIImage(texture=sprites.item(kind), width=ITEM_SIZE, height=ITEM_SIZE), self.pending],
+            space_between=px(GAP),
+            children=[UIImage(texture=sprites.item(kind), width=tx(ITEM_SIZE), height=tx(ITEM_SIZE)), self.pending],
         )
-        self.row = UIAnchorLayout(width=RESOURCES_WIDTH, height=ROW_HEIGHT, size_hint=None)
+        self.row = UIAnchorLayout(width=px(RESOURCES_WIDTH), height=px(ROW_HEIGHT), size_hint=None)
         self.row.add(left, anchor_x="left")
         self.row.add(self.amount, anchor_x="right")
         self.tooltip = resource_name(kind)
@@ -94,11 +96,12 @@ class Hud:
         self.fps = Label(color=arcade.color.LIGHT_GREEN)
 
         self.root = UIAnchorLayout()
-        self.root.add(self.resources_panel, anchor_x="left", anchor_y="top", align_x=EDGE, align_y=-EDGE)
-        self.root.add(self.status_panel, anchor_x="right", anchor_y="top", align_x=-EDGE, align_y=-EDGE)
-        self.root.add(self.notice_panel, anchor_x="center", anchor_y="top", align_y=-EDGE)
+        edge = px(EDGE)
+        self.root.add(self.resources_panel, anchor_x="left", anchor_y="top", align_x=edge, align_y=-edge)
+        self.root.add(self.status_panel, anchor_x="right", anchor_y="top", align_x=-edge, align_y=-edge)
+        self.root.add(self.notice_panel, anchor_x="center", anchor_y="top", align_y=-edge)
         self.root.add(self.message_panel, anchor_x="center", anchor_y="center")
-        self.root.add(self.fps, anchor_x="right", anchor_y="top", align_x=-EDGE, align_y=-FPS_OFFSET)
+        self.root.add(self.fps, anchor_x="right", anchor_y="top", align_x=-edge, align_y=-px(FPS_OFFSET))
 
     def _build_resources(self):
         self.collapse_button = Button(
@@ -109,7 +112,7 @@ class Hud:
             tooltip="Згорнути",
             image=ui_atlas.icon("collapse", DIM_TEXT_COLOR),
         )
-        header = UIAnchorLayout(width=RESOURCES_WIDTH, height=HEADER_HEIGHT, size_hint=None)
+        header = UIAnchorLayout(width=px(RESOURCES_WIDTH), height=px(HEADER_HEIGHT), size_hint=None)
         header.add(Label("Ресурси", color=GOLD), anchor_x="left")
         header.add(self.collapse_button, anchor_x="right")
 
@@ -120,19 +123,19 @@ class Hud:
 
         self.energy_meter = Meter(ENERGY_METER_WIDTH, METER_HEIGHT, BLUE)
         self.energy_text = Label("", size=SMALL_FONT)
-        self.energy_icon = UIImage(texture=ui_atlas.icon("bolt", BLUE), width=18, height=18)
+        self.energy_icon = UIImage(texture=ui_atlas.icon("bolt", BLUE), width=tx(18), height=tx(18))
         energy = UIBoxLayout(
             vertical=False,
-            space_between=GAP,
+            space_between=px(GAP),
             children=[self.energy_icon, self.energy_meter],
         )
-        energy_row = UIAnchorLayout(width=RESOURCES_WIDTH, height=HEADER_HEIGHT, size_hint=None)
+        energy_row = UIAnchorLayout(width=px(RESOURCES_WIDTH), height=px(HEADER_HEIGHT), size_hint=None)
         energy_row.add(energy, anchor_x="left")
         energy_row.add(self.energy_text, anchor_x="right")
 
         self.body = UIBoxLayout(
             vertical=True,
-            space_between=GAP,
+            space_between=px(GAP),
             children=[self.raw_rows, self.processed_rows, energy_row],
         )
         self.resources_panel = Panel([header, self.body], space=GAP, accent="gold")
@@ -141,9 +144,9 @@ class Hud:
         self.threat_value = Label("")
         self.threat_rate = Label("", color=DIM_TEXT_COLOR, size=SMALL_FONT)
         values = UIBoxLayout(
-            vertical=False, space_between=8, children=[self.threat_rate, self.threat_value]
+            vertical=False, space_between=px(8), children=[self.threat_rate, self.threat_value]
         )
-        header = UIAnchorLayout(width=STATUS_WIDTH, height=HEADER_HEIGHT, size_hint=None)
+        header = UIAnchorLayout(width=px(STATUS_WIDTH), height=px(HEADER_HEIGHT), size_hint=None)
         header.add(Label("Загроза", color=VIOLET), anchor_x="left")
         header.add(values, anchor_x="right")
         self.threat_meter = Meter(STATUS_WIDTH, METER_HEIGHT, VIOLET)
@@ -171,18 +174,20 @@ class Hud:
         }
         controls = UIBoxLayout(
             vertical=False,
-            space_between=GAP,
+            space_between=px(GAP),
             children=[self.pause_button, *self.speed_buttons.values()],
         )
         self.time = Label("", color=DIM_TEXT_COLOR)
         self.save_icon = UIImage(
-            texture=ui_atlas.icon("save", DIM_TEXT_COLOR), width=SAVE_ICON_SIZE, height=SAVE_ICON_SIZE
+            texture=ui_atlas.icon("save", DIM_TEXT_COLOR),
+            width=tx(SAVE_ICON_SIZE),
+            height=tx(SAVE_ICON_SIZE),
         )
         self.save_icon.visible = False
         clock_box = UIBoxLayout(
-            vertical=False, space_between=GAP, children=[self.save_icon, self.time]
+            vertical=False, space_between=px(GAP), children=[self.save_icon, self.time]
         )
-        time_row = UIAnchorLayout(width=STATUS_WIDTH, height=TIME_BUTTON_SIZE, size_hint=None)
+        time_row = UIAnchorLayout(width=px(STATUS_WIDTH), height=px(TIME_BUTTON_SIZE), size_hint=None)
         time_row.add(controls, anchor_x="left")
         time_row.add(clock_box, anchor_x="right")
 

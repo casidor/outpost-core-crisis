@@ -4,7 +4,7 @@ from src.game.state import MAX_TARGET
 from src.ui import sprites
 from src.ui.names import resource_name
 from src.ui.sprite_layout import ITEM_SIZE
-from src.ui.theme import DIM_TEXT_COLOR, FONT_SIZE, GOLD, GREEN, RED
+from src.ui.theme import DIM_TEXT_COLOR, FONT_SIZE, GOLD, GREEN, RED, px, tx
 from src.ui.widgets import Label, Panel, Slider, fixed_cell
 from src.world.resources import RESOURCES
 
@@ -55,11 +55,11 @@ class TargetRow:
             space_between=0,
             children=[Label(resource_name(kind)), self.status],
         )
-        icon = UIImage(texture=sprites.item(self.kind), width=ITEM_SIZE, height=ITEM_SIZE)
-        left = UIBoxLayout(vertical=False, space_between=8, align="center", children=[icon, name])
+        icon = UIImage(texture=sprites.item(self.kind), width=tx(ITEM_SIZE), height=tx(ITEM_SIZE))
+        left = UIBoxLayout(vertical=False, space_between=px(8), align="center", children=[icon, name])
         self.row = UIBoxLayout(
             vertical=False,
-            space_between=GAP,
+            space_between=px(GAP),
             align="center",
             children=[
                 fixed_cell(left, NAME_WIDTH, "left", ROW_HEIGHT),
@@ -92,10 +92,10 @@ class ProductionPanel:
             for kind, spec in RESOURCES.items()
             if not spec.raw
         ]
-        header = UIAnchorLayout(width=WIDTH, height=22, size_hint=None)
+        header = UIAnchorLayout(width=px(WIDTH), height=px(22), size_hint=None)
         header.add(Label("Цілі виробництва", color=GOLD), anchor_x="left")
         self.panel = Panel(
-            [UISpace(width=WIDTH, height=0), header, *(row.row for row in self._rows)],
+            [UISpace(width=px(WIDTH), height=0), header, *(row.row for row in self._rows)],
             space=4,
             align="left",
             accent="gold",

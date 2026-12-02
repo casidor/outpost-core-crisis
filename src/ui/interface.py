@@ -48,6 +48,7 @@ class Interface:
         on_toggle_pause,
         on_set_speed,
         on_set_target,
+        on_ui_scale,
         settings,
         music,
     ):
@@ -75,12 +76,17 @@ class Interface:
         )
         self._on_save = on_save
         self.pause_menu = PauseMenu(on_resume, self.open_saves, self.open_settings, on_menu)
-        self.settings_menu = SettingsMenu(settings, music, self.close_settings)
+        self.settings_menu = SettingsMenu(settings, music, self.close_settings, on_ui_scale)
         self.save_menu = SaveMenu(SAVE, self._save_to, self.close_saves)
         self.tooltip = Tooltip()
         self.hover_info = HoverInfo()
         self.world = state.world
+        self._state = state
         state.subscribe(self._on_game_event)
+
+    def dispose(self):
+        self._state.unsubscribe(self._on_game_event)
+        self.inspector.dispose()
 
     def _on_game_event(self, event, *args):
         text = EVENT_TEXTS.get(event)

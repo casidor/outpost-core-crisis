@@ -31,13 +31,43 @@ ACCENTS = {"gold": GOLD, "violet": VIOLET, "orange": ORANGE, "blue": BLUE, "gree
 BAR_HEIGHT = 35
 ICON_SIZE = 48
 
+UI_SCALES = (1.0, 1.25, 1.5, 1.75, 2.0)
+_ui_scale = 1.0
+
+
+def set_ui_scale(scale: float) -> None:
+    global _ui_scale
+    _ui_scale = max(1.0, float(scale))
+
+
+def ui_scale() -> float:
+    return _ui_scale
+
+
+def px(value: float) -> int:
+    """Розмір інтерфейсу (відступи, ширини кнопок) — дробовий множник, ціле число пікселів."""
+    return round(value * _ui_scale)
+
+
+def tex_scale() -> int:
+    """Піксель-арт текстури масштабуються лише в ціле число разів."""
+    return int(_ui_scale)
+
+
+def tx(value: int) -> int:
+    return value * tex_scale()
+
+
+def font_size(size: float) -> float:
+    return size * _ui_scale
+
 
 def load_fonts():
     arcade.resources.load_liberation_fonts()
 
 
 def button_style(size=FONT_SIZE) -> dict[str, UIStyleBase]:
-    normal = UITextureButtonStyle(font_name=FONT_NAME, font_size=size, font_color=TEXT_COLOR)
+    normal = UITextureButtonStyle(font_name=FONT_NAME, font_size=font_size(size), font_color=TEXT_COLOR)
     return {
         "normal": normal,
         "hover": normal,

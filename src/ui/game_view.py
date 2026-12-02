@@ -12,6 +12,7 @@ from src.input.keyboard import KeyState
 from src.input.mouse import MouseGestures
 from src.ui.camera import WorldCamera
 from src.ui.interface import Interface
+from src.ui.theme import set_ui_scale
 from src.ui.ui_manager import LazyUIManager
 from src.ui.world_renderer import WorldRenderer
 
@@ -20,6 +21,7 @@ class GameView(UIView):
     def __init__(self, game, on_menu, settings, music):
         super().__init__()
         self.ui = LazyUIManager()
+        self._rebuild_pending = False
         self.background_color = arcade.color.DARK_SLATE_GRAY
 
         self.game = game
@@ -33,7 +35,33 @@ class GameView(UIView):
         self.renderer = WorldRenderer(game.state.world, self.camera, game.network)
         self.keys = KeyState()
         self.camera_controller = CameraController(self.camera, self.keys)
-        self.interface = Interface(
+        self.interface = self._make_interface()
+        for root in self.interface.roots:
+            self.add_widget(root)
+        self.controller = WorldController(game, self.camera, self.blocks)
+        game.state.subscribe(self._on_game_event)
+
+        self.hotkeys = Hotkeys()
+        self.hotkeys.bind(arcade.key.ESCAPE, self.escape)
+        self.hotkeys.bind(arcade.key.M, self.toggle_music)
+        self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active)
+        self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished)
+        self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.active)
+        sections = ((arcade.key.B, "build"), (arcade.key.E, "energy"), (arcade.key.P, "production"))
+        for key, section in sections:
+            self.hotkeys.bind(key, partial(self.interface.toggle_section, section), when=self.active)
+        for key, speed in ((arcade.key.KEY_1, 1), (arcade.key.KEY_2, 2), (arcade.key.KEY_3, 3)):
+            self.hotkeys.bind(key, partial(game.clock.set_speed, speed), when=self.active)
+
+        self.mouse = MouseGestures()
+        self.mouse.bind_press(arcade.MOUSE_BUTTON_LEFT, self.field_click)
+        self.mouse.bind_click(arcade.MOUSE_BUTTON_RIGHT, lambda x, y: self.clear_tool())
+        self.mouse.bind_drag(arcade.MOUSE_BUTTON_RIGHT, self.camera_controller.drag)
+        self.mouse.bind_drag(arcade.MOUSE_BUTTON_MIDDLE, self.camera_controller.drag)
+
+    def _make_interface(self):
+        game = self.game
+        return Interface(
             game.state,
             game.clock,
             game.network,
@@ -54,31 +82,28 @@ class GameView(UIView):
             on_toggle_pause=game.clock.toggle_pause,
             on_set_speed=game.clock.set_speed,
             on_set_target=game.state.set_target,
-            settings=settings,
-            music=music,
+            on_ui_scale=self.change_ui_scale,
+            settings=self.settings,
+            music=self.music,
         )
+
+    def change_ui_scale(self, scale):
+        set_ui_scale(scale)
+        self._rebuild_pending = True
+
+    def _rebuild_interface(self):
+        self._rebuild_pending = False
+        for root in self.interface.roots:
+            self.ui.remove(root)
+        self.interface.dispose()
+        self.interface = self._make_interface()
         for root in self.interface.roots:
             self.add_widget(root)
-        self.controller = WorldController(game, self.camera, self.interface.blocks)
-        game.state.subscribe(self._on_game_event)
-
-        self.hotkeys = Hotkeys()
-        self.hotkeys.bind(arcade.key.ESCAPE, self.escape)
-        self.hotkeys.bind(arcade.key.M, self.toggle_music)
-        self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active)
-        self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished)
-        self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.active)
-        sections = ((arcade.key.B, "build"), (arcade.key.E, "energy"), (arcade.key.P, "production"))
-        for key, section in sections:
-            self.hotkeys.bind(key, partial(self.interface.toggle_section, section), when=self.active)
-        for key, speed in ((arcade.key.KEY_1, 1), (arcade.key.KEY_2, 2), (arcade.key.KEY_3, 3)):
-            self.hotkeys.bind(key, partial(game.clock.set_speed, speed), when=self.active)
-
-        self.mouse = MouseGestures()
-        self.mouse.bind_press(arcade.MOUSE_BUTTON_LEFT, self.field_click)
-        self.mouse.bind_click(arcade.MOUSE_BUTTON_RIGHT, lambda x, y: self.clear_tool())
-        self.mouse.bind_drag(arcade.MOUSE_BUTTON_RIGHT, self.camera_controller.drag)
-        self.mouse.bind_drag(arcade.MOUSE_BUTTON_MIDDLE, self.camera_controller.drag)
+        self.interface.set_selected(self.controller.tool)
+        self.interface.inspect(self.controller.selected_cell)
+        self.interface.show_pause(self.menu_open)
+        if self.menu_open:
+            self.interface.open_settings()
 
     def on_show_view(self):
         super().on_show_view()
@@ -135,6 +160,8 @@ class GameView(UIView):
             self.open_menu()
 
     def on_update(self, delta_time):
+        if self._rebuild_pending:
+            self._rebuild_interface()
         self.interface.update(
             arcade.get_fps(),
             delta_time,
@@ -150,11 +177,14 @@ class GameView(UIView):
             self.camera_controller.update(delta_time)
             self.controller.update()
 
+    def blocks(self, x, y):
+        return self.interface.blocks(x, y)
+
     def on_mouse_motion(self, x, y, dx, dy):
         self.controller.mouse_move(x, y)
 
     def on_mouse_press(self, x, y, button, modifiers):
-        if self.active() and not self.interface.blocks(x, y):
+        if self.active() and not self.blocks(x, y):
             self.mouse.press(x, y, button)
 
     def on_mouse_drag(self, x, y, dx, dy, buttons, modifiers):
@@ -165,7 +195,7 @@ class GameView(UIView):
         self.mouse.release(x, y, button)
 
     def on_mouse_scroll(self, x, y, scroll_x, scroll_y):
-        if self.active() and not self.interface.blocks(x, y):
+        if self.active() and not self.blocks(x, y):
             self.camera_controller.zoom_at(x, y, scroll_y)
 
     def field_click(self, x, y):

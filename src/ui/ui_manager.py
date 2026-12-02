@@ -4,6 +4,8 @@ from arcade.gui import UIManager, UIWidget
 
 
 class LazyUIManager(UIManager):
+    _pixelated = True
+
     def __init__(self) -> None:
         super().__init__()
         self._resized = True

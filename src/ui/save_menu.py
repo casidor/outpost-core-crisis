@@ -6,7 +6,7 @@ from arcade.gui import UIAnchorLayout, UIBoxLayout, UIWidget
 from src.game.save.slots import SaveInfo, autosaves, delete_save, manual_slots
 from src.ui.confirm_dialog import ConfirmDialog
 from src.ui.hud import clock_text
-from src.ui.theme import DIM_TEXT_COLOR, FONT_SIZE_BIG
+from src.ui.theme import DIM_TEXT_COLOR, FONT_SIZE_BIG, px
 from src.ui.widgets import Button, Label, Panel, fixed_cell
 
 LOAD = "load"
@@ -52,12 +52,12 @@ class SaveMenu:
             tab: Button(TAB_NAMES[tab], partial(self.show_tab, tab), TAB_WIDTH, TAB_HEIGHT)
             for tab in tabs
         }
-        self.rows = UIBoxLayout(vertical=True, space_between=8, align="left")
+        self.rows = UIBoxLayout(vertical=True, space_between=px(8), align="left")
         children: list[UIWidget] = [Label(TITLES[mode], size=FONT_SIZE_BIG)]
         if len(tabs) > 1:
             children.append(
                 UIBoxLayout(
-                    vertical=False, space_between=8, children=list(self.tab_buttons.values())
+                    vertical=False, space_between=px(8), children=list(self.tab_buttons.values())
                 )
             )
         children += [self.rows, Button("Назад", on_back, BACK_WIDTH, BACK_HEIGHT)]
@@ -104,7 +104,7 @@ class SaveMenu:
             self.rows.add(self._row(name, info))
 
     def _row(self, name: str, info: SaveInfo) -> UIBoxLayout:
-        row = UIBoxLayout(vertical=False, space_between=8)
+        row = UIBoxLayout(vertical=False, space_between=px(8))
         row.add(fixed_cell(Label(f"{name} · {describe(info)}"), INFO_WIDTH, height=ACTION_HEIGHT))
         if self.mode == LOAD:
             load = self._action("Завантажити", partial(self.on_pick, info.path))

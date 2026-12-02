@@ -4,7 +4,7 @@ from arcade.gui import UIAnchorLayout, UIBoxLayout, UISpace
 
 from src.ui import ui_atlas
 from src.ui.inspector.describers import TABS, Gauge
-from src.ui.theme import BAR_HEIGHT, DIM_TEXT_COLOR, FONT_SIZE
+from src.ui.theme import BAR_HEIGHT, DIM_TEXT_COLOR, FONT_SIZE, px
 from src.ui.widgets import Button, Label, Meter, Panel, Portrait, fixed_cell
 
 WIDTH = 280
@@ -29,7 +29,7 @@ class GaugeRow:
         self.text = Label(gauge.text)
         self.row = UIBoxLayout(
             vertical=False,
-            space_between=GAP,
+            space_between=px(GAP),
             children=[
                 fixed_cell(self.label, GAUGE_LABEL_WIDTH, "left"),
                 self.meter,
@@ -69,8 +69,8 @@ class Inspector:
             tooltip="Закрити (Esc)",
             image=ui_atlas.icon("close", DIM_TEXT_COLOR),
         )
-        tabs = UIBoxLayout(vertical=False, space_between=GAP, children=self._tab_buttons)
-        header = UIAnchorLayout(size_hint=(1, None), height=TAB_SIZE)
+        tabs = UIBoxLayout(vertical=False, space_between=px(GAP), children=self._tab_buttons)
+        header = UIAnchorLayout(size_hint=(1, None), height=px(TAB_SIZE))
         header.add(tabs, anchor_x="left")
         header.add(self._close_button, anchor_x="right")
 
@@ -78,16 +78,16 @@ class Inspector:
         self.title = Label(" ", size=TITLE_SIZE)
         summary = UIBoxLayout(
             vertical=False,
-            space_between=10,
+            space_between=px(10),
             align="top",
             children=[self.portrait, self.title],
         )
-        self.gauges = UIBoxLayout(vertical=True, space_between=4, align="left")
-        self.lines = UIBoxLayout(vertical=True, space_between=2, align="left")
-        self.actions = UIBoxLayout(vertical=False, space_between=GAP)
+        self.gauges = UIBoxLayout(vertical=True, space_between=px(4), align="left")
+        self.lines = UIBoxLayout(vertical=True, space_between=px(2), align="left")
+        self.actions = UIBoxLayout(vertical=False, space_between=px(GAP))
 
         self.panel = Panel(
-            [UISpace(width=WIDTH, height=0), header, summary, self.gauges, self.lines, self.actions],
+            [UISpace(width=px(WIDTH), height=0), header, summary, self.gauges, self.lines, self.actions],
             space=8,
             align="left",
             accent="orange",
@@ -99,12 +99,16 @@ class Inspector:
             self.panel,
             anchor_x="right",
             anchor_y="bottom",
-            align_x=-EDGE,
-            align_y=BAR_HEIGHT + GAP,
+            align_x=-px(EDGE),
+            align_y=px(BAR_HEIGHT) + px(GAP),
         )
 
         world.deposits.subscribe(self._on_cell_changed)
         world.buildings.subscribe(self._on_cell_changed)
+
+    def dispose(self):
+        self.world.deposits.unsubscribe(self._on_cell_changed)
+        self.world.buildings.unsubscribe(self._on_cell_changed)
 
     def inspect(self, cell):
         if cell is None or cell == self.cell:
