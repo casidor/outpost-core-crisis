@@ -55,7 +55,7 @@ class Interface:
         self._panel_left = 0.0
         self._panel_elapsed = 0.0
         self.hud = Hud(
-            state, clock, network, settings, on_restart, on_toggle_pause, on_set_speed
+            state, clock, network, settings, on_restart, on_menu, on_toggle_pause, on_set_speed
         )
         commands = {
             "demolish": on_demolish,
@@ -82,6 +82,7 @@ class Interface:
         self.hover_info = HoverInfo()
         self.world = state.world
         self._state = state
+        self._finished = False
         state.subscribe(self._on_game_event)
 
     def dispose(self):
@@ -132,6 +133,8 @@ class Interface:
         return None
 
     def update(self, fps, delta_time, hover, mouse, show_heat):
+        if not self._state.playing and not self._finished:
+            self._finish()
         self.hover_info.update(self._hover_lines(hover, show_heat), mouse)
         self.tooltip.update(self._hovered_tooltip_button())
         self.hud.update_controls()
@@ -144,6 +147,17 @@ class Interface:
         self.bottom_bar.update()
         self._panel_elapsed = 0.0
         self._panel_left = PANEL_REFRESH
+
+    def _finish(self):
+        self._finished = True
+        self.close_panels()
+        self.close_inspector()
+        self._set_enabled(False)
+
+    def _set_enabled(self, enabled):
+        self.bottom_bar.set_enabled(enabled)
+        self.inspector.set_enabled(enabled)
+        self.hud.set_enabled(enabled)
 
     def _hover_lines(self, cell, show_heat):
         if cell is None:
@@ -219,6 +233,5 @@ class Interface:
         self.pause_menu.visible = visible
         self.settings_menu.visible = False
         self.save_menu.visible = False
-        self.bottom_bar.set_enabled(not visible)
-        self.inspector.set_enabled(not visible)
-        self.hud.set_enabled(not visible)
+        self.hud.set_menu_open(visible)
+        self._set_enabled(not visible and self._state.playing)

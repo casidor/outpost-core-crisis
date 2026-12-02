@@ -15,13 +15,16 @@ from src.ui.theme import (
     DIVIDER_COLOR,
     FONT_NAME,
     FONT_SIZE,
+    FONT_SIZE_BIG,
     GOLD,
     OUTLINE_COLOR,
     TEXT_COLOR,
+    TITLE_FONT,
     WELL_COLOR,
     button_style,
     font_size,
     px,
+    title_font_size,
     tx,
 )
 
@@ -34,16 +37,31 @@ class Blocker:
 
 
 class Label(UILabel):
+    font = FONT_NAME
+    scale_font = staticmethod(font_size)
+
     def __init__(self, text="", color=TEXT_COLOR, size=FONT_SIZE, **kwargs):
         if "width" in kwargs:
             kwargs["width"] = px(kwargs["width"])
         super().__init__(
-            text=text, font_name=FONT_NAME, font_size=font_size(size), text_color=color, **kwargs
+            text=text,
+            font_name=self.font,
+            font_size=self.scale_font(size),
+            text_color=color,
+            **kwargs,
         )
 
     def set_text(self, text):
         if self.text != text:
             self.text = text
+
+
+class Title(Label):
+    font = TITLE_FONT
+    scale_font = staticmethod(title_font_size)
+
+    def __init__(self, text="", color=TEXT_COLOR, size=FONT_SIZE_BIG, **kwargs):
+        super().__init__(text, color, size, **kwargs)
 
 
 class Button(UITextureButton):
@@ -57,6 +75,7 @@ class Button(UITextureButton):
         accent="orange",
         image=None,
         size=FONT_SIZE,
+        title=False,
         **kwargs,
     ):
         self.tooltip = tooltip
@@ -72,7 +91,7 @@ class Button(UITextureButton):
             texture_hovered=ui_atlas.button("hover"),
             texture_pressed=ui_atlas.button("press"),
             texture_disabled=ui_atlas.button("disabled"),
-            style=button_style(size),
+            style=button_style(size, title),
             **kwargs,
         )
 

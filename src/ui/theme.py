@@ -1,4 +1,5 @@
 from dataclasses import replace
+from pathlib import Path
 
 import arcade
 from arcade.gui.style import UIStyleBase
@@ -6,6 +7,9 @@ from arcade.gui.widgets.buttons import UITextureButtonStyle
 from arcade.types import Color
 
 FONT_NAME = ("Tahoma", "Arial",)
+TITLE_FONT = ("Pixeloid Sans",)
+TITLE_PIXEL_PT = 6.75  # Pixeloid is drawn on a 9px grid: 9px = 6.75pt at 96 dpi
+FONT_DIR = Path(__file__).resolve().parents[2] / "assets" / "fonts"
 
 FONT_SIZE = 12
 FONT_SIZE_BIG = 36
@@ -62,12 +66,23 @@ def font_size(size: float) -> float:
     return size * _ui_scale
 
 
+def title_font_size(size: float) -> float:
+    """Піксельний шрифт чіткий лише в розмірах, кратних його сітці, мінімум 2 пікселі сітки."""
+    return max(2, round(size * _ui_scale / TITLE_PIXEL_PT)) * TITLE_PIXEL_PT
+
+
 def load_fonts():
     arcade.resources.load_liberation_fonts()
+    for path in sorted(FONT_DIR.glob("*.ttf")):
+        arcade.load_font(path)
 
 
-def button_style(size=FONT_SIZE) -> dict[str, UIStyleBase]:
-    normal = UITextureButtonStyle(font_name=FONT_NAME, font_size=font_size(size), font_color=TEXT_COLOR)
+def button_style(size=FONT_SIZE, title=False) -> dict[str, UIStyleBase]:
+    normal = UITextureButtonStyle(
+        font_name=TITLE_FONT if title else FONT_NAME,
+        font_size=title_font_size(size) if title else font_size(size),
+        font_color=TEXT_COLOR,
+    )
     return {
         "normal": normal,
         "hover": normal,

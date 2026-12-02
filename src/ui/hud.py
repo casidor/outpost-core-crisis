@@ -20,7 +20,7 @@ from src.ui.theme import (
     px,
     tx,
 )
-from src.ui.widgets import Button, Divider, Label, Meter, Panel
+from src.ui.widgets import Button, Divider, Label, Meter, Panel, Title
 from src.world.resources import RESOURCES
 
 EDGE = 4
@@ -36,7 +36,10 @@ METER_HEIGHT = 10
 SMALL_FONT = FONT_SIZE - 2
 FPS_OFFSET = 104
 NOTICE_TIME = 2.0
-MESSAGES = {Status.WON: "ПЕРЕМОГА", Status.LOST: "ПОРАЗКА"}
+OUTCOMES = {
+    Status.WON: ("ПЕРЕМОГА", "Мегаструктуру завершено", GOLD, "gold"),
+    Status.LOST: ("ПОРАЗКА", "Командний центр зруйновано", RED, None),
+}
 RESTART_WIDTH = 200
 RESTART_HEIGHT = 40
 TIME_BUTTON_SIZE = 28
@@ -71,7 +74,7 @@ class ResourceRow:
 
 class Hud:
     def __init__(
-        self, state, clock, network, settings, on_restart, on_toggle_pause, on_set_speed
+        self, state, clock, network, settings, on_restart, on_menu, on_toggle_pause, on_set_speed
     ):
         self.state = state
         self.clock = clock
@@ -80,13 +83,25 @@ class Hud:
         self._notice_left = 0.0
         self._save_icon_left = 0.0
         self._collapsed = False
+        self._shown_status = None
+        self._menu_open = False
 
         self._build_resources()
         self._build_status(on_toggle_pause, on_set_speed)
 
-        self.message = Label(size=FONT_SIZE_BIG)
-        self.restart_button = Button("Заново", on_restart, RESTART_WIDTH, RESTART_HEIGHT)
-        self.message_panel = Panel([self.message, self.restart_button], space=20, padding=30)
+        self.message = Title(" ", size=FONT_SIZE_BIG)
+        self.outcome_reason = Label(" ", color=DIM_TEXT_COLOR)
+        outcome_buttons = UIBoxLayout(
+            vertical=False,
+            space_between=px(GAP * 2),
+            children=[
+                Button("Заново", on_restart, RESTART_WIDTH, RESTART_HEIGHT),
+                Button("В меню", on_menu, RESTART_WIDTH, RESTART_HEIGHT),
+            ],
+        )
+        self.message_panel = Panel(
+            [self.message, self.outcome_reason, outcome_buttons], space=20, padding=30
+        )
         self.message_panel.visible = False
 
         self.notice = Label(" ")
@@ -227,10 +242,24 @@ class Hud:
         self._update_energy()
         self._update_status()
 
-        message = MESSAGES.get(self.state.status, "")
-        self.message.set_text(message)
-        self.message_panel.visible = bool(message)
+        self._update_outcome()
         self.fps.set_text(f"FPS: {fps:.0f}" if self.settings.show_fps else "")
+
+    def _update_outcome(self):
+        status = self.state.status
+        outcome = OUTCOMES.get(status)
+        if outcome is not None and status != self._shown_status:
+            self._shown_status = status
+            title, reason, color, accent = outcome
+            self.message.set_text(title)
+            self.message.update_font(font_color=color)
+            self.outcome_reason.set_text(f"{reason} · {clock_text(self.state.elapsed)}")
+            self.message_panel.with_background(texture=ui_atlas.panel(accent))
+        self.message_panel.visible = outcome is not None and not self._menu_open
+
+    def set_menu_open(self, menu_open):
+        self._menu_open = menu_open
+        self._update_outcome()
 
     def _update_notice(self, delta_time):
         if self._notice_left <= 0:

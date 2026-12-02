@@ -46,12 +46,12 @@ class GameView(UIView):
         self.hotkeys.bind(arcade.key.M, self.toggle_music)
         self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active)
         self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished)
-        self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.active)
+        self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.playing)
         sections = ((arcade.key.B, "build"), (arcade.key.E, "energy"), (arcade.key.P, "production"))
         for key, section in sections:
-            self.hotkeys.bind(key, partial(self.interface.toggle_section, section), when=self.active)
+            self.hotkeys.bind(key, partial(self.interface.toggle_section, section), when=self.playing)
         for key, speed in ((arcade.key.KEY_1, 1), (arcade.key.KEY_2, 2), (arcade.key.KEY_3, 3)):
-            self.hotkeys.bind(key, partial(game.clock.set_speed, speed), when=self.active)
+            self.hotkeys.bind(key, partial(game.clock.set_speed, speed), when=self.playing)
 
         self.mouse = MouseGestures()
         self.mouse.bind_press(arcade.MOUSE_BUTTON_LEFT, self.field_click)
@@ -140,6 +140,9 @@ class GameView(UIView):
     def active(self):
         return not self.menu_open
 
+    def playing(self):
+        return self.active() and self.game.state.playing
+
     def finished(self):
         return self.active() and not self.game.state.playing
 
@@ -176,6 +179,11 @@ class GameView(UIView):
                 self.interface.show_saved()
             self.camera_controller.update(delta_time)
             self.controller.update()
+        if not self.game.state.playing:
+            if self.controller.busy:
+                self.clear_tool()
+            if self.controller.selected_cell is not None:
+                self.deselect()
 
     def blocks(self, x, y):
         return self.interface.blocks(x, y)
@@ -199,6 +207,8 @@ class GameView(UIView):
             self.camera_controller.zoom_at(x, y, scroll_y)
 
     def field_click(self, x, y):
+        if not self.game.state.playing:
+            return
         reason = self.controller.click(x, y)
         if reason:
             self.interface.notify(reason)
