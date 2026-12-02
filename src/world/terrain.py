@@ -39,8 +39,8 @@ def is_passable(tile):
     return TILE_PASSABLE.get(tile, False)
 
 
-def build_terrain(cols, rows, rng):
-    rock = [[rng.random() < Terrain.ROCK_FILL for _ in range(cols)] for _ in range(rows)]
+def build_terrain(cols, rows, rng, config):
+    rock = [[rng.random() < config.rock_fill for _ in range(cols)] for _ in range(rows)]
     for _ in range(Terrain.SMOOTH_STEPS):
         rock = _smooth(rock)
     center = (cols // 2, rows // 2)

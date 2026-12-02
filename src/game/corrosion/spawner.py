@@ -16,7 +16,7 @@ class CoreSpawner:
     def update(self, state, delta_time):
         if state.threat < MAX_THREAT:
             return
-        if len(self.world.corrosion.cores) >= Corrosion.MAX_CORES:
+        if len(self.world.corrosion.cores) >= self.world.config.max_cores:
             return
         cell = self._spawn_cell()
         if cell is None:

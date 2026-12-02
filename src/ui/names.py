@@ -42,12 +42,33 @@ BUILDING_DESCRIPTIONS = {
 }
 
 
+MAP_TYPE_NAMES = {
+    "canyons": "Каньйони",
+    "mixed": "Змішана",
+    "wasteland": "Пустир",
+}
+
+DIFFICULTY_NAMES = {
+    "easy": "Легка",
+    "normal": "Нормальна",
+    "hard": "Важка",
+}
+
+
 def resource_name(kind: str) -> str:
     return RESOURCE_NAMES.get(kind, kind)
 
 
 def building_name(kind: str) -> str:
     return BUILDING_NAMES.get(kind, kind)
+
+
+def map_type_name(kind: str) -> str:
+    return MAP_TYPE_NAMES.get(kind, kind)
+
+
+def difficulty_name(kind: str) -> str:
+    return DIFFICULTY_NAMES.get(kind, kind)
 
 
 def building_description(kind: str) -> str:

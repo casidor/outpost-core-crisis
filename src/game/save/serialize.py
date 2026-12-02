@@ -3,6 +3,7 @@ from typing import Any
 from src.game.state import GameState, Status
 from src.game.stock import Stock
 from src.world.buildings import BUILDING_TYPES, BuildingLayer
+from src.world.config import WorldConfig
 from src.world.deposits import Deposit, DepositLayer
 from src.world.terrain import SYMBOL_TILES, TILE_SYMBOLS, TerrainLayer
 from src.world.world import World
@@ -21,6 +22,7 @@ def state_to_dict(state: GameState) -> SaveData:
     return {
         "version": SAVE_VERSION,
         "seed": world.seed,
+        "config": world.config.to_dict(),
         "elapsed": state.elapsed,
         "threat": state.threat,
         "status": state.status.value,
@@ -48,6 +50,7 @@ def state_from_dict(data: SaveData) -> GameState:
         _read_deposits(data["deposits"], cols, rows),
         _read_buildings(data["buildings"], cols, rows),
         data["seed"],
+        WorldConfig.from_dict(data.get("config", {})),
     )
     world.corrosion.restore(data["corrosion"])
     state = GameState(world)

@@ -86,11 +86,13 @@ def _near_rock(terrain, x, y):
     )
 
 
-def _amount(distance):
-    return Deposits.AMOUNT + round(distance * Deposits.AMOUNT_PER_DISTANCE)
+def _amount(distance, multiplier):
+    return round((Deposits.AMOUNT + distance * Deposits.AMOUNT_PER_DISTANCE) * multiplier)
 
 
-def _place_cluster(deposits, terrain, rng, kind, size, center, ring, centers, start=False):
+def _place_cluster(
+    deposits, terrain, rng, kind, size, center, ring, centers, multiplier, start=False
+):
     low, high = ring
     cx, cy = center
     for _ in range(MAX_ATTEMPTS):
@@ -103,23 +105,27 @@ def _place_cluster(deposits, terrain, rng, kind, size, center, ring, centers, st
             continue
         if not start and not _near_rock(terrain, x, y) and rng.random() > Deposits.OPEN_CHANCE:
             continue
-        if _grow_cluster(deposits, terrain, rng, kind, size, (x, y), _amount(distance)):
+        if _grow_cluster(deposits, terrain, rng, kind, size, (x, y), _amount(distance, multiplier)):
             centers.append((x, y))
             return True
     return False
 
 
-def build_deposits(cols, rows, terrain, rng):
+def build_deposits(cols, rows, terrain, rng, config):
     deposits = DepositLayer(cols, rows)
     center = (cols // 2, rows // 2)
     centers = []
 
     start_ring = (2, Deposits.START_SPREAD)
     for kind, size in Deposits.START_CLUSTERS.items():
-        _place_cluster(deposits, terrain, rng, kind, size, center, start_ring, centers, start=True)
+        _place_cluster(
+            deposits, terrain, rng, kind, size, center, start_ring, centers, 1.0, start=True
+        )
 
     for kind, (count, size_range, ring) in Deposits.CLUSTERS.items():
-        for _ in range(count):
+        for _ in range(round(count * config.deposit_count)):
             size = rng.randint(*size_range)
-            _place_cluster(deposits, terrain, rng, kind, size, center, ring, centers)
+            _place_cluster(
+                deposits, terrain, rng, kind, size, center, ring, centers, config.deposit_amount
+            )
     return deposits

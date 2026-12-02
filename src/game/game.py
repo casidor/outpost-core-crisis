@@ -15,6 +15,7 @@ from src.game.systems import (
     ThreatSystem,
 )
 from src.game.telemetry import Telemetry
+from src.world.config import WorldConfig
 from src.world.world import build_world
 
 
@@ -38,8 +39,8 @@ class Game:
         self.telemetry = Telemetry(self.network) if telemetry else None
 
     @classmethod
-    def new(cls, telemetry: bool = False):
-        return cls(GameState(build_world()), telemetry)
+    def new(cls, telemetry: bool = False, config: WorldConfig | None = None):
+        return cls(GameState(build_world(config=config)), telemetry)
 
     @classmethod
     def from_save(cls, path: str) -> "Game":
