@@ -7,7 +7,7 @@ from src.game.save.slots import SaveInfo, autosaves, delete_save, manual_slots
 from src.ui.confirm_dialog import ConfirmDialog
 from src.ui.hud import clock_text
 from src.ui.theme import DIM_TEXT_COLOR, FONT_SIZE_BIG, px
-from src.ui.widgets import Button, Label, Panel, fixed_cell
+from src.ui.widgets import Button, Label, Panel, Title, fixed_cell
 
 LOAD = "load"
 SAVE = "save"
@@ -53,7 +53,7 @@ class SaveMenu:
             for tab in tabs
         }
         self.rows = UIBoxLayout(vertical=True, space_between=px(8), align="left")
-        children: list[UIWidget] = [Label(TITLES[mode], size=FONT_SIZE_BIG)]
+        children: list[UIWidget] = [Title(TITLES[mode], size=FONT_SIZE_BIG)]
         if len(tabs) > 1:
             children.append(
                 UIBoxLayout(

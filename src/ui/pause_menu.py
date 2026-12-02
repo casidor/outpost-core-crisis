@@ -1,7 +1,7 @@
 from arcade.gui import UIAnchorLayout
 
 from src.ui.theme import FONT_SIZE_BIG
-from src.ui.widgets import Button, Label, Panel
+from src.ui.widgets import Button, Panel, Title
 
 BUTTON_WIDTH = 260
 BUTTON_HEIGHT = 44
@@ -19,7 +19,7 @@ class PauseMenu:
             )
         ]
         self.panel = Panel(
-            [Label("Пауза", size=FONT_SIZE_BIG), *buttons], space=14, padding=30
+            [Title("Пауза", size=FONT_SIZE_BIG), *buttons], space=14, padding=30
         )
         self.panel.visible = False
 

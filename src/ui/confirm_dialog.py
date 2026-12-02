@@ -3,7 +3,7 @@ from collections.abc import Callable
 from arcade.gui import UIBoxLayout
 
 from src.ui.theme import FONT_SIZE_BIG, px
-from src.ui.widgets import Button, Label, Panel
+from src.ui.widgets import Button, Label, Panel, Title
 
 BUTTON_WIDTH = 120
 BUTTON_HEIGHT = 40
@@ -26,7 +26,7 @@ class ConfirmDialog:
             ],
         )
         self.panel = Panel(
-            [Label("Ви впевнені?", size=TITLE_SIZE), self.message, buttons],
+            [Title("Ви впевнені?", size=TITLE_SIZE), self.message, buttons],
             space=14,
             padding=30,
         )

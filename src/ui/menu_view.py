@@ -9,9 +9,9 @@ from src.ui.game_view import GameView
 from src.ui.menu_background import BACKDROP, MenuBackground
 from src.ui.save_menu import LOAD, SaveMenu
 from src.ui.settings_menu import SettingsMenu
-from src.ui.theme import DIM_TEXT_COLOR, FONT_SIZE_BIG, ORANGE, px, set_ui_scale
+from src.ui.theme import FONT_SIZE_BIG, ORANGE, px, set_ui_scale
 from src.ui.ui_manager import LazyUIManager
-from src.ui.widgets import Button, Label
+from src.ui.widgets import Button, Label, Title
 
 BUTTON_WIDTH = 320
 BUTTON_HEIGHT = 52
@@ -19,12 +19,10 @@ NOTICE_SIZE = 14
 TITLE_SIZE = FONT_SIZE_BIG + 12
 SUBTITLE_SIZE = FONT_SIZE_BIG - 12
 MARGIN_LEFT = 110
-MARGIN_BOTTOM = 36
 COLUMN_SHIFT = 40
 SHADE_WIDTH = 0.35
 SHADE_ALPHA = 215
 SHADE_STEPS = 256
-FOOTER = "KHNURE · Python Labs"
 
 
 def make_shade_texture() -> arcade.Texture:
@@ -52,14 +50,14 @@ class MenuView(UIView):
             space_between=px(14),
             align="left",
             children=[
-                Label("OUTPOST", size=TITLE_SIZE),
-                Label("CORE CRISIS", color=ORANGE, size=SUBTITLE_SIZE),
+                Title("OUTPOST", size=TITLE_SIZE),
+                Title("CORE CRISIS", color=ORANGE, size=SUBTITLE_SIZE),
                 UISpace(height=px(10)),
                 *self._continue_buttons(),
-                Button("Нова гра", self.new_game, BUTTON_WIDTH, BUTTON_HEIGHT),
-                Button("Завантажити", self.open_saves, BUTTON_WIDTH, BUTTON_HEIGHT),
-                Button("Налаштування", self.open_settings, BUTTON_WIDTH, BUTTON_HEIGHT),
-                Button("Вийти", arcade.exit, BUTTON_WIDTH, BUTTON_HEIGHT),
+                Button("Нова гра", self.new_game, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
+                Button("Завантажити", self.open_saves, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
+                Button("Налаштування", self.open_settings, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
+                Button("Вийти", arcade.exit, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
                 self.notice,
             ],
         )
@@ -74,13 +72,6 @@ class MenuView(UIView):
             anchor_y="center",
             align_x=px(MARGIN_LEFT),
             align_y=px(COLUMN_SHIFT),
-        )
-        root.add(
-            Label(FOOTER, color=DIM_TEXT_COLOR),
-            anchor_x="left",
-            anchor_y="bottom",
-            align_x=px(MARGIN_LEFT),
-            align_y=px(MARGIN_BOTTOM),
         )
         self.add_widget(root)
         self.add_widget(self.settings_menu.root)
@@ -112,7 +103,9 @@ class MenuView(UIView):
     def _continue_buttons(self):
         if latest_save() is None:
             return []
-        return [Button("Продовжити", self.continue_game, BUTTON_WIDTH, BUTTON_HEIGHT)]
+        return [
+            Button("Продовжити", self.continue_game, BUTTON_WIDTH, BUTTON_HEIGHT, title=True)
+        ]
 
     def open_settings(self):
         self.box.visible = False
