@@ -1,10 +1,9 @@
 import math
 
-from src.balance import Corrosion
+from src.balance import Corrosion, Director
 from src.game.corrosion.decay import CorrosionDecay
 from src.game.corrosion.pathing import PathPlanner
 from src.game.corrosion.shields import ShieldField
-from src.game.corrosion.spawner import CoreSpawner
 from src.game.corrosion.tentacles import TentacleMover
 from src.game.systems import System
 from src.world.corrosion import CorrosionCore, Tentacle, damage_rate
@@ -16,11 +15,9 @@ class CorrosionSystem(System):
         self.shields = ShieldField(world)
         self.planner = PathPlanner(world, rng, self.shields)
         self.mover = TentacleMover(world, self.planner, self.shields)
-        self.spawner = CoreSpawner(world, rng, self.spawn_core)
         self.decay = CorrosionDecay(world)
 
     def update(self, state, delta_time):
-        self.spawner.update(state, delta_time)
         self.decay.reap(state)
         if self.shields.update():
             self.planner.invalidate()
@@ -39,6 +36,14 @@ class CorrosionSystem(System):
         self.world.corrosion.add_core(core)
         self.planner.invalidate()
         return core
+
+    def empower(self, core: CorrosionCore) -> bool:
+        if not core.empower(Director.EMPOWER_POWER, Director.MAX_CORE_POWER):
+            return False
+        if len(core.tentacles) < Director.MAX_TENTACLES:
+            core.tentacles.append(Tentacle(core))
+        self.planner.invalidate()
+        return True
 
     def apply_pulse(self, x, y, radius, strength, core_damage):
         corrosion = self.world.corrosion

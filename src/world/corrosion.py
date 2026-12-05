@@ -39,6 +39,14 @@ class CorrosionCore(Damageable, GridEntity):
         core.tentacles = [Tentacle.from_dict(core, item) for item in data["tentacles"]]
         return core
 
+    def empower(self, amount: float, limit: float) -> bool:
+        if self.power >= limit:
+            return False
+        self.power = min(limit, self.power + amount)
+        self.max_hp = Corrosion.CORE_HP * self.power
+        self.hp = self.max_hp
+        return True
+
     def __str__(self):
         return f"Ядро корозії ({self.x}, {self.y})"
 

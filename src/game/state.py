@@ -1,5 +1,6 @@
 from enum import Enum
 
+from src.game.director.state import DirectorState
 from src.game.production import ProductionStats
 from src.game.stock import Stock
 from src.world.observable import Observable
@@ -26,6 +27,7 @@ class GameState(Observable):
         self.elapsed = 0.0
         self.threat = 0.0
         self.threat_rate = 0.0
+        self.director = DirectorState()
         self.status = Status.PLAYING
 
     def set_target(self, kind: str, amount: int) -> None:

@@ -21,6 +21,8 @@ EVENT_TEXTS = {
     "building_ruined": lambda building: (
         f"Корозія зруйнувала: {building_name(building.spec.kind)} ({building.x}, {building.y})"
     ),
+    "core_incoming": lambda x, y: f"Вірус готує нове ядро корозії ({x}, {y})",
+    "core_empowered": lambda core: f"Ядро корозії посилилось ({core.x}, {core.y})",
     "core_destroyed": lambda core: f"Ядро корозії знищено ({core.x}, {core.y})",
 }
 

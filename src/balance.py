@@ -16,6 +16,7 @@ class Corrosion:
     TENTACLE_MAX_SIDE: Final = 2
     PATH_NOISE: Final = 2.0
     TARGET_TOLERANCE: Final = 0.1
+    ISLAND_RADIUS: Final = 8
     WITHER_RATE: Final = 0.15
     REGROW_DELAY: Final = 15.0
     SHIELD_COST: Final = 50.0
@@ -25,6 +26,20 @@ class Corrosion:
     GROUND_COST: Final = 1.0
     DEPOSIT_COST: Final = 2.0
     INFECTED_COST: Final = 0.5
+
+
+class Director:
+    BASE_PAUSE: Final = 60.0
+    MAX_PAUSE_FACTOR: Final = 2.5
+    WARNING_TIME: Final = 15.0
+    SPAWN_ATTEMPTS: Final = 200
+    BUILDING_DISTANCE: Final = 12
+    MERCY: Final = 0.6
+    RUIN_WINDOW: Final = 60.0
+    RUIN_SATURATION: Final = 5
+    EMPOWER_POWER: Final = 0.25
+    MAX_CORE_POWER: Final = 3.0
+    MAX_TENTACLES: Final = 3
 
 
 class Terrain:

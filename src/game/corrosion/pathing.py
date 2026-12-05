@@ -54,9 +54,14 @@ class PathPlanner:
         self._refresh_left = PATH_REFRESH
         self._cooldown = PATH_MIN_INTERVAL
         targets = []
+        taken: dict[int, list[tuple[int, int]]] = {}
         for tentacle in tentacles:
-            tentacle.target = self._choose_target(tentacle.head)
-            if tentacle.target is not None and tentacle.target not in targets:
+            siblings = taken.setdefault(id(tentacle.core), [])
+            tentacle.target = self._choose_target(tentacle.head, siblings)
+            if tentacle.target is None:
+                continue
+            siblings.append(tentacle.target)
+            if tentacle.target not in targets:
                 targets.append(tentacle.target)
         self._maps = {target: self._maps[target] for target in targets if target in self._maps}
         self._pending = deque(targets)
@@ -73,7 +78,7 @@ class PathPlanner:
                 goals.add((tentacle.core.x, tentacle.core.y))
         self._maps[target] = self._build_path_map(target, goals)
 
-    def _choose_target(self, head):
+    def _choose_target(self, head, taken):
         heat = self.world.heat
         scored = [
             (self._score(heat[x, y], (x, y)), (x, y))
@@ -82,6 +87,13 @@ class PathPlanner:
         ]
         if not scored:
             return None
+        island = [
+            item
+            for item in scored
+            if all(math.dist(item[1], other) > Corrosion.ISLAND_RADIUS for other in taken)
+        ]
+        untaken = [item for item in scored if item[1] not in taken]
+        scored = island or untaken or scored
         hottest = max(value for value, _ in scored)
         threshold = hottest * (1 - Corrosion.TARGET_TOLERANCE)
         candidates = [cell for value, cell in scored if value >= threshold]

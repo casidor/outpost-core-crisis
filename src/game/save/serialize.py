@@ -1,5 +1,6 @@
 from typing import Any
 
+from src.game.director.state import DirectorState
 from src.game.state import GameState, Status
 from src.game.stock import Stock
 from src.world.buildings import BUILDING_TYPES, BuildingLayer
@@ -25,6 +26,7 @@ def state_to_dict(state: GameState) -> SaveData:
         "config": world.config.to_dict(),
         "elapsed": state.elapsed,
         "threat": state.threat,
+        "director": state.director.to_dict(),
         "status": state.status.value,
         "resources": dict(state.stock.amounts),
         "targets": dict(state.targets),
@@ -58,6 +60,7 @@ def state_from_dict(data: SaveData) -> GameState:
     state.targets.update(data["targets"])
     state.elapsed = data["elapsed"]
     state.threat = data["threat"]
+    state.director = DirectorState.from_dict(data.get("director", {}))
     state.status = Status(data["status"])
     return state
 

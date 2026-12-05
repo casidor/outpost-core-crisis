@@ -4,6 +4,7 @@ from src.game.building_manager import BuildingManager
 from src.game.clock import TICK, Clock
 from src.game.corrosion import CorrosionSystem
 from src.game.defense_manager import DefenseManager
+from src.game.director.director import Director
 from src.game.network import NetworkSystem
 from src.game.save import load_game
 from src.game.state import GameState
@@ -12,7 +13,6 @@ from src.game.systems import (
     HeatSystem,
     OutcomeSystem,
     ProcessingSystem,
-    ThreatSystem,
 )
 from src.game.telemetry import Telemetry
 from src.world.config import WorldConfig
@@ -32,8 +32,8 @@ class Game:
             ProcessingSystem(),
             BuildingSystem(),
             HeatSystem(state.world),
+            Director(state, self.corrosion),
             self.corrosion,
-            ThreatSystem(),
             OutcomeSystem(),
         ]
         self.telemetry = Telemetry(self.network) if telemetry else None
