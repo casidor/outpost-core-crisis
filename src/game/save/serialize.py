@@ -67,7 +67,7 @@ def state_from_dict(data: SaveData) -> GameState:
 
 def _terrain_rows(world: World) -> list[str]:
     return [
-        "".join(TILE_SYMBOLS[world.terrain.get(x, y)] for x in range(world.cols))
+        "".join(TILE_SYMBOLS[world.terrain.tile(x, y)] for x in range(world.cols))
         for y in reversed(range(world.rows))
     ]
 

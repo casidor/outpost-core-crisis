@@ -1,3 +1,5 @@
+"""Registry of every building kind: costs, stats and behavior classes."""
+
 from src.world.buildings.specs import (
     BuildingSpec,
     ChargeableSpec,

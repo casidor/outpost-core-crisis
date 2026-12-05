@@ -1,3 +1,5 @@
+"""Buildings package: base class, behavior types, specs, catalog and layer."""
+
 from src.world.buildings.base import Building
 from src.world.buildings.catalog import BUILDING_TYPES
 from src.world.buildings.layer import BuildingLayer

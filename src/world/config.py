@@ -1,3 +1,5 @@
+"""World creation settings: map type, difficulty and their presets."""
+
 from dataclasses import asdict, dataclass, fields, replace
 from typing import Any
 
@@ -21,6 +23,13 @@ DEFAULT_DIFFICULTY = "normal"
 
 @dataclass(frozen=True)
 class WorldConfig:
+    """Parameters a world is generated with; saved with the game.
+
+    rock_fill is the starting rock chance for cave generation, deposit_count and
+    deposit_amount scale the number and size of deposits, threat scales the
+    threat meter speed and max_cores limits living corrosion cores.
+    """
+
     map_type: str = DEFAULT_MAP_TYPE
     difficulty: str = DEFAULT_DIFFICULTY
     rock_fill: float = Terrain.ROCK_FILL
@@ -34,6 +43,7 @@ class WorldConfig:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "WorldConfig":
+        """Build a config from saved data, ignoring keys this version does not know."""
         known = {field.name for field in fields(cls)}
         return cls(**{key: value for key, value in data.items() if key in known})
 
@@ -41,6 +51,7 @@ class WorldConfig:
 def make_config(
     map_type: str = DEFAULT_MAP_TYPE, difficulty: str = DEFAULT_DIFFICULTY
 ) -> WorldConfig:
+    """Return the preset config for a map type and difficulty from MAP_TYPES and DIFFICULTIES."""
     return replace(
         WorldConfig(),
         map_type=map_type,

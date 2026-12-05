@@ -1,8 +1,12 @@
+"""Registry of resource kinds; display names live in ui/names.py."""
+
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class ResourceSpec:
+    """A resource kind; raw resources come from deposits, the rest from processors."""
+
     kind: str
     raw: bool
 

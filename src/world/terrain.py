@@ -1,7 +1,11 @@
+"""Terrain layer and cave generation with a cellular automaton."""
+
 from collections import deque
+from random import Random
 
 from src.balance import Terrain
-from src.world.layer import Layer
+from src.world.config import WorldConfig
+from src.world.layer import Cell, Layer
 
 TILE_TYPES = {
     "ground": 0,
@@ -26,20 +30,38 @@ NEIGHBORS_8 = tuple((dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or 
 RockMap = list[list[bool]]
 
 
-class TerrainLayer(Layer):
-    def __init__(self, cols, rows):
+class TerrainLayer(Layer[int]):
+    """Tile ids from TILE_TYPES; every cell starts as ground."""
+
+    def __init__(self, cols: int, rows: int) -> None:
         super().__init__(cols, rows, TILE_TYPES["ground"])
 
+    def tile(self, x: int, y: int) -> int:
+        """Return the tile id of an in-bounds cell (never None, unlike get)."""
+        value = self.get(x, y)
+        if value is None:
+            raise IndexError(f"cell ({x}, {y}) is out of bounds")
+        return value
 
-def is_buildable(tile):
-    return TILE_BUILDABLE.get(tile, False)
+
+def is_buildable(tile: int | None) -> bool:
+    """Return True if buildings may stand on this tile."""
+    return TILE_BUILDABLE.get(tile, False) if tile is not None else False
 
 
-def is_passable(tile):
-    return TILE_PASSABLE.get(tile, False)
+def is_passable(tile: int | None) -> bool:
+    """Return True if corrosion may grow through this tile."""
+    return TILE_PASSABLE.get(tile, False) if tile is not None else False
 
 
-def build_terrain(cols, rows, rng, config):
+def build_terrain(cols: int, rows: int, rng: Random, config: WorldConfig) -> TerrainLayer:
+    """Generate cave-like rock formations that are fully connected to the map center.
+
+    1. Fill cells with rock at random (chance = config.rock_fill).
+    2. Smooth SMOOTH_STEPS times with a cellular automaton (see _smooth).
+    3. Clear a round safe zone around the center for the command center.
+    4. Turn every open cell the center cannot reach into rock, so no pocket is cut off.
+    """
     rock = [[rng.random() < config.rock_fill for _ in range(cols)] for _ in range(rows)]
     for _ in range(Terrain.SMOOTH_STEPS):
         rock = _smooth(rock)
@@ -65,6 +87,9 @@ def _rock_neighbors(rock: RockMap, x: int, y: int) -> int:
 
 
 def _smooth(rock: RockMap) -> RockMap:
+    """One automaton step: rock survives with >= ROCK_SURVIVE rock neighbors,
+    ground turns into rock with >= ROCK_BIRTH of them (out of 8).
+    """
     smoothed = []
     for y, row in enumerate(rock):
         new_row = []
@@ -76,7 +101,7 @@ def _smooth(rock: RockMap) -> RockMap:
     return smoothed
 
 
-def _clear_safe_zone(rock: RockMap, center: tuple[int, int]) -> None:
+def _clear_safe_zone(rock: RockMap, center: Cell) -> None:
     cx, cy = center
     radius = Terrain.SAFE_RADIUS
     for y in range(cy - radius, cy + radius + 1):
@@ -86,7 +111,8 @@ def _clear_safe_zone(rock: RockMap, center: tuple[int, int]) -> None:
                 rock[y][x] = False
 
 
-def _fill_unreachable(rock: RockMap, start: tuple[int, int]) -> None:
+def _fill_unreachable(rock: RockMap, start: Cell) -> None:
+    """Breadth-first search from start over open cells; fill everything not reached."""
     rows, cols = len(rock), len(rock[0])
     reached = {start}
     queue = deque([start])

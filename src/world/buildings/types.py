@@ -1,3 +1,5 @@
+"""Behavior classes of the building kinds."""
+
 from __future__ import annotations
 
 import math
@@ -22,6 +24,7 @@ C = TypeVar("C", bound=ChargeableSpec)
 
 
 def supply_reason(building: Building) -> str | None:
+    """Return why a consumer gets no power, or None if it is supplied."""
     if building.network is None:
         return "Немає підключення до мережі"
     if not building.network.has_storage:
@@ -32,10 +35,14 @@ def supply_reason(building: Building) -> str | None:
 
 
 class Node(Building[BuildingSpec]):
+    """Network node: links to nodes in link_range and supplies buildings in supply_radius."""
+
     is_node = True
 
 
 class CommandCenter(Node):
+    """Starting node and the storage; vital, so losing it loses the game."""
+
     is_storage = True
     removable = False
     switchable = False
@@ -43,10 +50,12 @@ class CommandCenter(Node):
 
 
 class Generator(Building[BuildingSpec]):
-    pass
+    """Produces a constant power_output while operational."""
 
 
 class Drill(Building[DrillSpec]):
+    """Mines the deposit under it; speed scales with the power it gets."""
+
     def __init__(self, spec: DrillSpec, x: int, y: int) -> None:
         super().__init__(spec, x, y)
         self._timer = 0.0
@@ -78,6 +87,8 @@ class Drill(Building[DrillSpec]):
 
 
 class Processor(Building[ProcessorSpec]):
+    """Crafts one batch at a time; the processing system decides when to start()."""
+
     def __init__(self, spec: ProcessorSpec, x: int, y: int) -> None:
         super().__init__(spec, x, y)
         self.working = False
@@ -105,6 +116,7 @@ class Processor(Building[ProcessorSpec]):
         return super().heat if self.working else 0.0
 
     def start(self) -> None:
+        """Begin a new batch; inputs are already taken by the processing system."""
         self.working = True
         self.progress = 0.0
         self.waiting = None
@@ -121,6 +133,8 @@ class Processor(Building[ProcessorSpec]):
 
 
 class RepairStation(Building[RepairStationSpec]):
+    """Heals damaged buildings in its radius that do not stand on corrosion."""
+
     def __init__(self, spec: RepairStationSpec, x: int, y: int) -> None:
         super().__init__(spec, x, y)
         self._timer = 0.0
@@ -164,6 +178,8 @@ class RepairStation(Building[RepairStationSpec]):
 
 
 class ChargeableBuilding(Chargeable, Building[C]):
+    """Building that fills its charge from the network while not full."""
+
     @property
     def capacity(self) -> float:
         return self.spec.capacity
@@ -176,7 +192,7 @@ class ChargeableBuilding(Chargeable, Building[C]):
         self.charge = data["charge"]
 
     @property
-    def power_use(self):
+    def power_use(self) -> float:
         if self.full:
             return 0.0
         return super().power_use
@@ -188,11 +204,19 @@ class ChargeableBuilding(Chargeable, Building[C]):
 
 
 class PulseEmitter(ChargeableBuilding[PulseSpec]):
-    def in_range(self, x, y):
+    """Fires a corrosion pulse at a cell within fire_range once fully charged."""
+
+    def in_range(self, x: int, y: int) -> bool:
+        """Return True if (x, y) is within fire_range."""
         return math.dist((self.x, self.y), (x, y)) <= self.spec.fire_range
 
 
 class Shield(ChargeableBuilding[ShieldSpec]):
+    """Dome that absorbs corrosion with its charge.
+
+    When the charge runs out it breaks, rests for cooldown seconds and rises again
+    only after charging fully."""
+
     def __init__(self, spec: ShieldSpec, x: int, y: int) -> None:
         super().__init__(spec, x, y)
         self.broken = True
@@ -230,6 +254,7 @@ class Shield(ChargeableBuilding[ShieldSpec]):
         return {}
 
     def absorb(self, amount: float) -> None:
+        """Take a corrosion hit; breaks the dome when the charge runs out."""
         if not self.active:
             return
         self.charge -= amount
@@ -239,6 +264,8 @@ class Shield(ChargeableBuilding[ShieldSpec]):
 
 
 class Megastructure(ChargeableBuilding[ChargeableSpec]):
+    """Final objective: the game is won when its charge is full."""
+
     @property
     def objective_complete(self) -> bool:
         return self.full
