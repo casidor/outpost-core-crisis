@@ -6,6 +6,12 @@ START_INTENSITY = 0.1
 MAX_INTENSITY = 1.0
 
 
+def damage_rate(intensity: float, head: bool) -> float:
+    if head:
+        return Corrosion.HEAD_DAMAGE
+    return Corrosion.TRAIL_DAMAGE * intensity
+
+
 def _cell(value: list[int]) -> tuple[int, int]:
     x, y = value
     return x, y
@@ -164,9 +170,10 @@ class CorrosionLayer(Layer):
         return None
 
     def head_at(self, x, y):
-        return any(
-            tentacle.head == (x, y) for core in self.cores for tentacle in core.tentacles
-        )
+        return (x, y) in self.head_cells()
+
+    def head_cells(self) -> set[tuple[int, int]]:
+        return {tentacle.head for core in self.cores for tentacle in core.tentacles}
 
     def clean(self, x, y):
         if self.infected(x, y):

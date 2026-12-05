@@ -7,7 +7,7 @@ from src.game.corrosion.shields import ShieldField
 from src.game.corrosion.spawner import CoreSpawner
 from src.game.corrosion.tentacles import TentacleMover
 from src.game.systems import System
-from src.world.corrosion import CorrosionCore, Tentacle
+from src.world.corrosion import CorrosionCore, Tentacle, damage_rate
 
 
 class CorrosionSystem(System):
@@ -73,10 +73,12 @@ class CorrosionSystem(System):
 
     def _damage(self, state, delta_time):
         buildings = self.world.buildings
+        heads = self.world.corrosion.head_cells()
         for x, y, intensity in self.world.corrosion:
             building = buildings[x, y]
             if building is None or building.ruined:
                 continue
-            if building.damage(Corrosion.DAMAGE_RATE * intensity * delta_time):
+            rate = damage_rate(intensity, (x, y) in heads)
+            if building.damage(rate * delta_time):
                 buildings.notify(x, y)
                 state.emit("building_ruined", building)

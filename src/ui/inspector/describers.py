@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 import arcade
 from arcade.types import Color
 
-from src.balance import Corrosion
 from src.game.building_manager import restore_cost
 from src.ui import sprites
 from src.ui.building_renderer import SPRITE_KINDS
@@ -22,6 +21,7 @@ from src.world.buildings import (
     RepairStation,
     Shield,
 )
+from src.world.corrosion import damage_rate
 from src.world.terrain import TILE_TYPES, is_buildable
 
 TERRAIN_NAMES = {
@@ -328,7 +328,8 @@ class CorrosionDescriber(Describer):
             lines.append("Росте")
         building = world.buildings[cell]
         if building is not None:
-            lines.append(f"Шкода будівлі: {Corrosion.DAMAGE_RATE * intensity:.1f} HP/с")
+            rate = damage_rate(intensity, world.corrosion.head_at(*cell))
+            lines.append(f"Шкода будівлі: {rate:.1f} HP/с")
         return lines
 
 

@@ -9,7 +9,8 @@ class Corrosion:
     MAX_POWER: Final = 2.0
     SPAWN_DISTANCE: Final = 25
     GROWTH_RATE: Final = 0.05
-    DAMAGE_RATE: Final = 5.0
+    HEAD_DAMAGE: Final = 12.0
+    TRAIL_DAMAGE: Final = 1.0
     CORE_HP: Final = 400.0
     TENTACLE_STEP: Final = 1.5
     TENTACLE_MAX_SIDE: Final = 2
