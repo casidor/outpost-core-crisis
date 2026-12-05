@@ -95,7 +95,7 @@ _SPECS = (
         power_use=6.0,
         inputs={"wire": 2, "crystal": 1},
         outputs={"electronics": 1},
-        duration=4.0,
+        duration=3.0,
     ),
     ProcessorSpec(
         kind="quantum_lab",
@@ -117,7 +117,7 @@ _SPECS = (
         max_hp=100.0,
         heat=4.0,
         power_use=10.0,
-        capacity=600.0,
+        capacity=400.0,
         fire_range=12.0,
         radius=3,
         strength=0.8,
@@ -125,7 +125,7 @@ _SPECS = (
     ),
     ShieldSpec(
         kind="shield",
-        cost={"steel": 25, "electronics": 20, "crystal": 10},
+        cost={"steel": 25, "electronics": 10, "crystal": 10},
         color=(90, 180, 255),
         building_class=Shield,
         max_hp=120.0,
@@ -149,7 +149,7 @@ _SPECS = (
     ),
     ChargeableSpec(
         kind="megastructure",
-        cost={"steel": 150, "electronics": 80, "quantum_core": 3},
+        cost={"steel": 150, "electronics": 60, "quantum_core": 3},
         color=(180, 60, 220),
         building_class=Megastructure,
         max_hp=500.0,
