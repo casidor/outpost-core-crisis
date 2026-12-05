@@ -1,3 +1,5 @@
+"""Telemetry: CSV logs of a run for balance tuning."""
+
 import csv
 from collections.abc import Iterable
 from datetime import datetime
@@ -29,6 +31,8 @@ COLUMNS = (
 
 
 class Telemetry(System):
+    """Opt-in run log: writes a CSV row every INTERVAL seconds for balancing."""
+
     def __init__(self, network: NetworkSystem) -> None:
         self.network = network
         self._next_time = 0.0

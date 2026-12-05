@@ -1,3 +1,5 @@
+"""Director incidents: the actions the virus can take."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -12,16 +14,22 @@ if TYPE_CHECKING:
 
 
 class Incident(ABC):
+    """Something the director can make happen; picked by weight among runnable ones."""
+
     weight: float = 1.0
 
     @abstractmethod
-    def can_run(self, director: Director, state: GameState) -> bool: ...
+    def can_run(self, director: Director, state: GameState) -> bool:
+        """True if the incident makes sense right now."""
 
     @abstractmethod
-    def run(self, director: Director, state: GameState) -> bool: ...
+    def run(self, director: Director, state: GameState) -> bool:
+        """Start the incident; False if it could not happen after all."""
 
 
 class NewCore(Incident):
+    """A new core: choose a spot and start the warning countdown."""
+
     def can_run(self, director: Director, state: GameState) -> bool:
         return len(state.world.corrosion.cores) < director.max_cores(state)
 
@@ -34,6 +42,8 @@ class NewCore(Incident):
 
 
 class EmpowerCore(Incident):
+    """At the core limit: strengthen the weakest core instead of adding one."""
+
     def can_run(self, director: Director, state: GameState) -> bool:
         cores = state.world.corrosion.cores
         return bool(cores) and len(cores) >= director.max_cores(state)

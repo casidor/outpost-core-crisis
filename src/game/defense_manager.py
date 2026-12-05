@@ -1,3 +1,5 @@
+"""Defense commands."""
+
 from src.game.commands import OK, CommandManager, Result
 from src.game.corrosion import CorrosionSystem
 from src.game.state import GameState
@@ -7,6 +9,8 @@ Cell = tuple[int, int]
 
 
 class DefenseManager(CommandManager):
+    """Player commands for defense buildings (pulse firing)."""
+
     def __init__(self, state: GameState, corrosion: CorrosionSystem) -> None:
         super().__init__(state)
         self.corrosion = corrosion
@@ -26,6 +30,7 @@ class DefenseManager(CommandManager):
         return OK
 
     def fire_pulse(self, emitter_cell: Cell, target_cell: Cell) -> Result:
+        """Spend a charged emitter to pulse target_cell if it is in range."""
         ok, reason = self.check_pulse(emitter_cell)
         if not ok:
             return False, reason

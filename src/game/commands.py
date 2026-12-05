@@ -1,11 +1,16 @@
+"""Shared helpers for player command managers."""
+
 from src.game.state import GameState
 from src.world.buildings import Building
 
 Result = tuple[bool, str]
+"""(ok, reason): reason is a player-facing message when ok is False."""
 OK: Result = (True, "")
 
 
 class CommandManager:
+    """Base for player commands that validate input before changing the state."""
+
     def __init__(self, state: GameState) -> None:
         self.state = state
 

@@ -1,3 +1,5 @@
+"""Reading and writing save files."""
+
 from __future__ import annotations
 
 import json
@@ -16,6 +18,7 @@ FLAT_LIST = re.compile(r"\[[^\[\]{}\"]*\]")
 
 
 def save_game(game: Game, path: str) -> None:
+    """Write the game as JSON through a temp file, so a crash never leaves half a save."""
     text = _to_json(state_to_dict(game.state))
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     temp_path = f"{path}.tmp"
@@ -25,6 +28,7 @@ def save_game(game: Game, path: str) -> None:
 
 
 def load_game(path: str) -> GameState:
+    """Read a save file; raises SaveError if its content is broken."""
     with open(path, encoding="utf-8") as file:
         try:
             return state_from_dict(json.load(file))

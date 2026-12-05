@@ -1,3 +1,5 @@
+"""Save slots: manual slots, rotating autosaves and their metadata."""
+
 import json
 import os
 from dataclasses import dataclass
@@ -13,6 +15,8 @@ AUTOSAVE_COUNT = 3
 
 @dataclass(frozen=True)
 class SaveInfo:
+    """What the save menu shows about one slot file."""
+
     path: str
     exists: bool
     readable: bool = False
@@ -38,6 +42,7 @@ def _slot_paths() -> list[str]:
 
 
 def next_autosave_path() -> str:
+    """First free autosave file, otherwise the oldest one (rotation)."""
     paths = _autosave_paths()
     for path in paths:
         if not os.path.exists(path):
@@ -46,6 +51,7 @@ def next_autosave_path() -> str:
 
 
 def read_info(path: str) -> SaveInfo:
+    """Read slot details without loading the game; broken files are marked unreadable."""
     if not os.path.exists(path):
         return SaveInfo(path, exists=False)
     saved_at = datetime.fromtimestamp(os.path.getmtime(path))
@@ -72,6 +78,7 @@ def delete_save(path: str) -> None:
 
 
 def latest_save() -> str | None:
+    """Path of the newest readable save, manual or auto, for "Continue"."""
     infos = [read_info(path) for path in _slot_paths() + _autosave_paths()]
     readable = [info for info in infos if info.readable and info.saved_at is not None]
     latest = max(readable, key=lambda info: info.saved_at or datetime.min, default=None)

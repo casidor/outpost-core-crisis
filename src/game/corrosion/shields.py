@@ -1,19 +1,34 @@
+"""Coverage of dome shields used by corrosion pathing and damage."""
+
+from __future__ import annotations
+
 import math
+from typing import TYPE_CHECKING
 
 from src.game.corrosion.pathing import NEIGHBORS
 from src.world.buildings import Shield
+
+if TYPE_CHECKING:
+    from src.world.world import World
 
 Cell = tuple[int, int]
 
 
 class ShieldField:
-    def __init__(self, world) -> None:
+    """Which cells active dome shields cover and which cells touch their edge.
+
+    A cell covered by several domes belongs to the nearest one. Rebuilt only when
+    the set of active shields changes.
+    """
+
+    def __init__(self, world: World) -> None:
         self.world = world
         self._cover: dict[Cell, Shield] = {}
         self._edges: dict[Shield, list[Cell]] = {}
         self._key: frozenset[Cell] = frozenset()
 
     def update(self) -> bool:
+        """Rebuild coverage if active shields changed; return True if it did."""
         shields = [
             building
             for _, _, building in self.world.buildings
@@ -34,6 +49,7 @@ class ShieldField:
         return self._cover.get(cell)
 
     def crossing(self, a: Cell, b: Cell) -> Shield | None:
+        """Return the shield whose border lies between neighbor cells a and b, if any."""
         inside_a = a in self._cover
         inside_b = b in self._cover
         if inside_a == inside_b:
@@ -41,6 +57,7 @@ class ShieldField:
         return self._cover[b] if inside_b else self._cover[a]
 
     def contacts(self, shield: Shield) -> list[Cell]:
+        """Cells just outside a shield's border, where corrosion presses on it."""
         return self._edges.get(shield, [])
 
     @property

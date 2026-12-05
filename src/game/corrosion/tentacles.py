@@ -1,16 +1,29 @@
+"""Tentacle movement and growth along planned paths."""
+
+from __future__ import annotations
+
 import math
+from typing import TYPE_CHECKING
 
 from src.balance import Corrosion
-from src.game.corrosion.pathing import NEIGHBORS, passable
+from src.game.corrosion.pathing import NEIGHBORS, PathPlanner, passable
+from src.world.corrosion import Tentacle
+
+if TYPE_CHECKING:
+    from src.game.corrosion.shields import ShieldField
+    from src.world.world import World
 
 
 class TentacleMover:
-    def __init__(self, world, planner, shields):
+    """Moves tentacle heads one cell at a time down the planner's distance maps."""
+
+    def __init__(self, world: World, planner: PathPlanner, shields: ShieldField) -> None:
         self.world = world
         self.planner = planner
         self.shields = shields
 
-    def advance(self, tentacles, step):
+    def advance(self, tentacles: list[Tentacle], step: float) -> None:
+        """Step each tentacle every TENTACLE_STEP seconds, faster for stronger cores."""
         for tentacle in tentacles:
             if tentacle.regrow_timer > 0:
                 tentacle.regrow_timer -= step
@@ -22,7 +35,12 @@ class TentacleMover:
                     tentacle.step_timer = 0.0
                     break
 
-    def _step(self, tentacle):
+    def _step(self, tentacle: Tentacle) -> bool:
+        """Move the head to the neighbor closest to the target and widen the trail.
+
+        A step across a shield border hits the shield instead. Returns False when the
+        tentacle cannot move (no map yet, target reached or blocked).
+        """
         distances = self.planner.distances(tentacle.target)
         if distances is None:
             return False
@@ -51,14 +69,17 @@ class TentacleMover:
             self._widen(tentacle, head_x, head_y, side_x, side_y, side)
         return True
 
-    def _side_width(self, tentacle, remaining):
+    def _side_width(self, tentacle: Tentacle, remaining: float) -> int:
+        """Width on each side: TENTACLE_MAX_SIDE near the core, tapering to 0 at the target."""
         total = tentacle.travelled + remaining
         if total <= 0:
             return 0
         left = remaining / total
         return round(Corrosion.TENTACLE_MAX_SIDE * left)
 
-    def _widen(self, tentacle, x, y, side_x, side_y, side):
+    def _widen(
+        self, tentacle: Tentacle, x: int, y: int, side_x: int, side_y: int, side: int
+    ) -> None:
         for offset in range(1, side + 1):
             cell_x, cell_y = x + side_x * offset, y + side_y * offset
             if not passable(self.world, cell_x, cell_y):
@@ -67,6 +88,6 @@ class TentacleMover:
                 return
             self._infect(tentacle, cell_x, cell_y)
 
-    def _infect(self, tentacle, x, y):
+    def _infect(self, tentacle: Tentacle, x: int, y: int) -> None:
         self.world.corrosion.infect(x, y)
         tentacle.cells.add((x, y))

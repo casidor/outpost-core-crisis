@@ -1,4 +1,8 @@
+"""Game: wires state, systems and player commands together."""
+
 import random
+
+from src.game.systems.base import System
 
 from src.game.building_manager import BuildingManager
 from src.game.clock import TICK, Clock
@@ -20,14 +24,20 @@ from src.world.world import build_world
 
 
 class Game:
-    def __init__(self, state, telemetry: bool = False):
+    """The conductor of a match: owns the state, the clock, systems and managers.
+
+    Systems run in a fixed order every tick: network, processing, buildings, heat,
+    director, corrosion, outcome.
+    """
+
+    def __init__(self, state: GameState, telemetry: bool = False) -> None:
         self.state = state
         self.clock = Clock()
         self.builder = BuildingManager(state)
         self.network = NetworkSystem(state.world)
         self.corrosion = CorrosionSystem(state.world, random.Random(state.world.seed))
         self.defense = DefenseManager(state, self.corrosion)
-        self.systems = [
+        self.systems: list[System] = [
             self.network,
             ProcessingSystem(),
             BuildingSystem(),
@@ -44,20 +54,23 @@ class Game:
         telemetry: bool = False,
         config: WorldConfig | None = None,
         seed: int | None = None,
-    ):
+    ) -> "Game":
+        """Start a match on a newly generated world."""
         return cls(GameState(build_world(seed=seed, config=config)), telemetry)
 
     @classmethod
     def from_save(cls, path: str) -> "Game":
+        """Continue a match from a save file."""
         return cls(load_game(path))
 
-    def update(self, delta_time):
+    def update(self, delta_time: float) -> None:
+        """Run as many ticks as the clock gives for this frame."""
         for _ in range(self.clock.advance(delta_time)):
             if not self.state.playing:
                 return
             self._tick()
 
-    def _tick(self):
+    def _tick(self) -> None:
         state = self.state
         state.elapsed += TICK
         for system in self.systems:

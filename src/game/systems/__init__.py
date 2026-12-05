@@ -1,3 +1,5 @@
+"""Simulation systems that run every tick."""
+
 from src.game.systems.base import System
 from src.game.systems.buildings import BuildingSystem
 from src.game.systems.heat import HeatSystem

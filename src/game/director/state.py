@@ -1,3 +1,5 @@
+"""Saved state of the virus director."""
+
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -5,6 +7,8 @@ from src.world.entity import StateData
 
 
 class DirectorPhase(Enum):
+    """Buildup fills the threat meter, warning counts down to a new core, calm rests."""
+
     BUILDUP = "buildup"
     WARNING = "warning"
     CALM = "calm"
@@ -12,6 +16,8 @@ class DirectorPhase(Enum):
 
 @dataclass
 class DirectorState:
+    """Saved director memory; pressure is recomputed every tick and not saved."""
+
     phase: DirectorPhase = DirectorPhase.BUILDUP
     timer: float = 0.0
     pending: tuple[int, int] | None = None

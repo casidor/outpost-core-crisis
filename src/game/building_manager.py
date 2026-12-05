@@ -1,3 +1,5 @@
+"""Building commands: build, demolish, restore and switch on/off."""
+
 from src.game.commands import OK, CommandManager, Result
 from src.world.buildings import BUILDING_TYPES, BuildingSpec
 from src.world.terrain import is_buildable
@@ -11,14 +13,21 @@ def _share(spec: BuildingSpec, rate: float) -> dict[str, int]:
 
 
 def refund(spec: BuildingSpec) -> dict[str, int]:
+    """Resources returned when a working building is demolished."""
     return _share(spec, REFUND_RATE)
 
 
 def restore_cost(spec: BuildingSpec) -> dict[str, int]:
+    """Price of restoring a ruin."""
     return _share(spec, RESTORE_RATE)
 
 
 class BuildingManager(CommandManager):
+    """Player commands on buildings: build, demolish, restore and toggle.
+
+    Every command has a can_* check returning (ok, reason) for the UI.
+    """
+
     def can_build(self, kind: str, x: int, y: int) -> Result:
         spec = BUILDING_TYPES.get(kind)
         if spec is None:
@@ -64,6 +73,7 @@ class BuildingManager(CommandManager):
             return False, reason
         state = self.state
         building = state.world.buildings.get(x, y)
+        assert building is not None
         if not building.ruined:
             state.stock.add(refund(building.spec))
         state.world.buildings.set(x, y, None)
@@ -87,6 +97,7 @@ class BuildingManager(CommandManager):
             return False, reason
         buildings = self.state.world.buildings
         building = buildings.get(x, y)
+        assert building is not None
         self.state.stock.take(restore_cost(building.spec))
         building.hp = building.max_hp
         buildings.notify(x, y)
@@ -108,6 +119,7 @@ class BuildingManager(CommandManager):
             return False, reason
         buildings = self.state.world.buildings
         building = buildings.get(x, y)
+        assert building is not None
         building.enabled = not building.enabled
         buildings.notify(x, y)
         return OK

@@ -1,9 +1,17 @@
+"""Production statistics for the UI."""
+
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 
 @dataclass
 class ProductionStats:
+    """Per-tick summary of processors by output resource, shown in the Production tab.
+
+    pending: units being made, working: busy processors, starved: waiting for inputs,
+    satisfied: idle because the target is reached.
+    """
+
     pending: dict[str, int] = field(default_factory=dict)
     working: dict[str, int] = field(default_factory=dict)
     starved: dict[str, int] = field(default_factory=dict)

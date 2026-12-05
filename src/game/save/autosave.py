@@ -1,3 +1,5 @@
+"""Autosave by game time."""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -12,6 +14,8 @@ AUTOSAVE_INTERVAL = 120.0
 
 
 class Autosaver:
+    """Saves every AUTOSAVE_INTERVAL seconds of game time into rotating files."""
+
     def __init__(self, game: Game) -> None:
         self.game = game
         self.next_at = game.state.elapsed + AUTOSAVE_INTERVAL

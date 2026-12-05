@@ -1,3 +1,5 @@
+"""Energy network: graph model and the system that maintains it."""
+
 from src.game.network.graph import (
     Network,
     NetworkCell,

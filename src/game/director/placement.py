@@ -1,3 +1,5 @@
+"""Where new corrosion cores may appear."""
+
 import math
 from random import Random
 
@@ -9,6 +11,12 @@ Cell = tuple[int, int]
 
 
 def find_core_cell(world: World, rng: Random) -> Cell | None:
+    """Pick a free cell for a new corrosion core.
+
+    The cell must be passable, empty, at least SPAWN_DISTANCE from the command center
+    and, if possible, BUILDING_DISTANCE from every building. If no random try is far
+    enough from buildings, the farthest one found is used; None only without a center.
+    """
     buildings = [(building.x, building.y) for _, _, building in world.buildings.occupied()]
     storages = [
         (building.x, building.y)

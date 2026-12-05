@@ -1,3 +1,5 @@
+"""Saving and loading games."""
+
 from src.game.save.autosave import Autosaver
 from src.game.save.files import load_game, save_game
 from src.game.save.serialize import SaveError

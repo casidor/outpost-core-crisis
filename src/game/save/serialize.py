@@ -1,3 +1,5 @@
+"""Conversion of the game state to and from save data."""
+
 from typing import Any
 
 from src.game.director.state import DirectorState
@@ -15,10 +17,13 @@ SaveData = dict[str, Any]
 
 
 class SaveError(Exception):
+    """A save file is broken or from an unsupported version."""
+
     pass
 
 
 def state_to_dict(state: GameState) -> SaveData:
+    """Turn the whole match into JSON-ready data; every class saves its own part."""
     world = state.world
     return {
         "version": SAVE_VERSION,
@@ -41,6 +46,7 @@ def state_to_dict(state: GameState) -> SaveData:
 
 
 def state_from_dict(data: SaveData) -> GameState:
+    """Rebuild a match from saved data; raises SaveError for unknown versions."""
     if data.get("version") != SAVE_VERSION:
         raise SaveError("Непідтримувана версія збереження")
     terrain = _read_terrain(data["terrain"])

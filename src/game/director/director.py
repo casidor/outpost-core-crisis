@@ -1,3 +1,5 @@
+"""Virus director: phases, pressure and incident choice."""
+
 from __future__ import annotations
 
 from random import Random
@@ -15,6 +17,14 @@ if TYPE_CHECKING:
 
 
 class Director(System):
+    """Global virus AI that decides when and what the corrosion does.
+
+    Cycles through buildup (threat meter grows with base heat), warning (a new core
+    is announced) and calm (a pause that is longer when the player is under pressure).
+    When the meter is full it picks an incident by weight. The corrosion only executes
+    its commands: spawn_core() and empower().
+    """
+
     def __init__(self, state: GameState, corrosion: CorrosionSystem) -> None:
         self.corrosion = corrosion
         self.rng = Random(state.world.seed + 1)
@@ -38,6 +48,9 @@ class Director(System):
             self._build_up(state, delta_time)
 
     def pressure(self, state: GameState) -> float:
+        """How hard the player is pressed, 0..1: mean of living cores / limit,
+        ruins in the last RUIN_WINDOW (saturating) and lost command center HP.
+        """
         world = state.world
         cores = len(world.corrosion.cores) / max(1, self.max_cores(state))
         window = Balance.RUIN_WINDOW
@@ -55,10 +68,12 @@ class Director(System):
         return state.world.config.max_cores
 
     def core_power(self, state: GameState) -> float:
+        """Strength of a new core, from total base heat."""
         power = state.world.heat.total / Corrosion.POWER_HEAT
         return max(Corrosion.MIN_POWER, min(Corrosion.MAX_POWER, power))
 
     def warn(self, state: GameState, cell: tuple[int, int], power: float) -> None:
+        """Announce a core at cell; it spawns after WARNING_TIME."""
         memory = state.director
         memory.phase = DirectorPhase.WARNING
         memory.timer = Balance.WARNING_TIME
@@ -67,6 +82,7 @@ class Director(System):
         state.emit("core_incoming", *cell)
 
     def rest(self, state: GameState) -> None:
+        """Start a calm pause scaled by pressure, capped at MAX_PAUSE_FACTOR."""
         memory = state.director
         factor = min(Balance.MAX_PAUSE_FACTOR, 1 + memory.pressure)
         memory.phase = DirectorPhase.CALM
