@@ -1,4 +1,7 @@
+"""Key-to-direction mapping for camera movement."""
+
 import math
+from collections.abc import Iterable
 
 import arcade
 
@@ -14,7 +17,8 @@ KEY_DIRECTIONS = {
 }
 
 
-def pan_vector(held):
+def pan_vector(held: Iterable[int]) -> tuple[float, float]:
+    """Unit direction from held movement keys; opposite keys cancel out."""
     directions = [KEY_DIRECTIONS[key] for key in held if key in KEY_DIRECTIONS]
     dx = sum(x for x, _ in directions)
     dy = sum(y for _, y in directions)

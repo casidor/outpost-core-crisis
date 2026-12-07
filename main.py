@@ -1,6 +1,4 @@
-# import pyglet
-
-# pyglet.options.text_antialiasing = False
+"""Outpost: Core Crisis entry point."""
 
 import arcade
 
@@ -16,7 +14,7 @@ MIN_HEIGHT = 540
 TITLE = "Outpost: Core Crisis"
 
 
-def main():
+def main() -> None:
     window = arcade.Window(START_WIDTH, START_HEIGHT, TITLE, resizable=True)
     window.set_minimum_size(MIN_WIDTH, MIN_HEIGHT)
     arcade.enable_timings()

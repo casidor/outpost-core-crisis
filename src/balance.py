@@ -1,7 +1,11 @@
+"""Balance constants in one place, grouped by system."""
+
 from typing import Final
 
 
 class Corrosion:
+    """Corrosion cores, tentacles, growth and damage."""
+
     THREAT_RATE: Final = 0.009
     MAX_CORES: Final = 3
     POWER_HEAT: Final = 100.0
@@ -29,6 +33,8 @@ class Corrosion:
 
 
 class Director:
+    """Virus director pacing, pressure and core empowerment."""
+
     BASE_PAUSE: Final = 60.0
     MAX_PAUSE_FACTOR: Final = 2.5
     WARNING_TIME: Final = 15.0
@@ -43,6 +49,8 @@ class Director:
 
 
 class Terrain:
+    """Cave generation."""
+
     ROCK_FILL: Final = 0.45
     SMOOTH_STEPS: Final = 4
     ROCK_BIRTH: Final = 5
@@ -51,6 +59,8 @@ class Terrain:
 
 
 class Deposits:
+    """Deposit placement and amounts."""
+
     AMOUNT: Final = 500
     AMOUNT_PER_DISTANCE: Final = 6
     START_CLUSTERS: Final = {"iron": 4, "coal": 3}
