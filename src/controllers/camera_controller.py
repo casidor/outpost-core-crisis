@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from src.input.keyboard import KeyState
-    from src.ui.camera import WorldCamera
+    from src.ui.render.camera import WorldCamera
 
 PAN_SPEED = 600
 

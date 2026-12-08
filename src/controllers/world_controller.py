@@ -10,7 +10,7 @@ from src.world.layer import Cell
 
 if TYPE_CHECKING:
     from src.game.game import Game
-    from src.ui.camera import WorldCamera
+    from src.ui.render.camera import WorldCamera
 
 
 class WorldController:

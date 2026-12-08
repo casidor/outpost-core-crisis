@@ -4,8 +4,8 @@ import arcade
 
 from src.audio.music import Music
 from src.settings import Settings
-from src.ui.menu_view import MenuView
 from src.ui.theme import load_fonts, set_ui_scale
+from src.ui.views.menu_view import MenuView
 
 START_WIDTH = 1280
 START_HEIGHT = 720

@@ -2,7 +2,7 @@ from functools import partial
 
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UISpace
 
-from src.ui import ui_atlas
+from src.ui.graphics import ui_atlas
 from src.ui.inspector.describers import TABS, Gauge
 from src.ui.theme import BAR_HEIGHT, DIM_TEXT_COLOR, FONT_SIZE, px
 from src.ui.widgets import Button, Label, Meter, Panel, Portrait, fixed_cell

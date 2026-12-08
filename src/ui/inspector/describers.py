@@ -5,13 +5,13 @@ import arcade
 from arcade.types import Color
 
 from src.game.building_manager import restore_cost
-from src.ui import sprites
-from src.ui.building_renderer import SPRITE_KINDS
-from src.ui.corrosion_renderer import corrosion_color
-from src.ui.deposit_renderer import deposit_color, deposit_texture
-from src.ui.heat_renderer import heat_color
+from src.ui.graphics import sprites
 from src.ui.names import building_name, format_cost, resource_name
-from src.ui.terrain_renderer import tile_color
+from src.ui.render.building_renderer import SPRITE_KINDS
+from src.ui.render.corrosion_renderer import corrosion_color
+from src.ui.render.deposit_renderer import deposit_color, deposit_texture
+from src.ui.render.heat_renderer import heat_color
+from src.ui.render.terrain_renderer import tile_color
 from src.ui.theme import BLUE, GREEN, ORANGE, VIOLET
 from src.world.buildings import (
     ChargeableBuilding,

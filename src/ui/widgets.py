@@ -12,7 +12,7 @@ from arcade.gui import (
     UIWidget,
 )
 
-from src.ui import ui_atlas
+from src.ui.graphics import ui_atlas
 from src.ui.theme import (
     BAR_COLOR,
     DIVIDER_COLOR,

@@ -2,8 +2,6 @@
 
 import random
 
-from src.game.systems.base import System
-
 from src.game.building_manager import BuildingManager
 from src.game.clock import TICK, Clock
 from src.game.corrosion import CorrosionSystem
@@ -18,6 +16,7 @@ from src.game.systems import (
     OutcomeSystem,
     ProcessingSystem,
 )
+from src.game.systems.base import System
 from src.game.telemetry import Telemetry
 from src.world.config import WorldConfig
 from src.world.world import build_world
