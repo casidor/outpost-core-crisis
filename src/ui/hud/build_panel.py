@@ -1,7 +1,11 @@
+"""Build panel: category tabs, a slot per building and a card with cost and text."""
+
+from collections.abc import Callable, Mapping
 from functools import partial
 
-from arcade.gui import UIAnchorLayout, UIBoxLayout, UIImage, UISpace
+from arcade.gui import UIAnchorLayout, UIBoxLayout, UIImage, UISpace, UIWidget
 
+from src.game.stock import Stock
 from src.ui.graphics import sprites, ui_atlas
 from src.ui.graphics.sprite_layout import ITEM_SIZE
 from src.ui.names import building_description, building_name
@@ -39,12 +43,15 @@ TITLE_SIZE = FONT_SIZE + 3
 ICON = 18
 
 
-def category_width(name):
+def category_width(name: str) -> int:
     return len(name) * CATEGORY_CHAR_WIDTH + CATEGORY_PADDING
 
 
-def amounts_row(amounts, stock=None):
-    children = []
+def amounts_row(
+    amounts: Mapping[str, int], stock: Stock | None = None
+) -> list[UIWidget]:
+    """Icon and amount per resource; amounts the stock cannot pay are red."""
+    children: list[UIWidget] = []
     for kind, amount in amounts.items():
         lacking = stock is not None and stock.get(kind) < amount
         children.append(UIImage(texture=sprites.item(kind), width=tx(ITEM_SIZE), height=tx(ITEM_SIZE)))
@@ -53,11 +60,18 @@ def amounts_row(amounts, stock=None):
 
 
 class BuildPanel:
-    def __init__(self, on_select, on_clear, stock):
+    """Pick a building to place; the card shows the selected or first one of a tab."""
+
+    def __init__(
+        self,
+        on_select: Callable[[str], None],
+        on_clear: Callable[[], None],
+        stock: Stock,
+    ) -> None:
         self.stock = stock
         self._on_clear = on_clear
-        self._selected = None
-        self._card_key = None
+        self._selected: str | None = None
+        self._card_key: tuple[str, tuple[bool, ...]] | None = None
 
         self._category_buttons = {
             name: Button(
@@ -101,7 +115,8 @@ class BuildPanel:
         self.category = next(iter(CATEGORIES))
         self._show_category(self.category)
 
-    def _show_category(self, name):
+    def _show_category(self, name: str) -> None:
+        """Switch tab; a selected building from another tab is deselected."""
         self.category = name
         if self._selected is not None and self._selected not in CATEGORIES[name]:
             self._on_clear()
@@ -113,14 +128,16 @@ class BuildPanel:
         self._show_card(self.shown_kind)
 
     @property
-    def shown_kind(self):
+    def shown_kind(self) -> str:
+        """Building shown on the card: the selected one, else the first of the tab."""
         return self._selected or CATEGORIES[self.category][0]
 
-    def update(self):
+    def update(self) -> None:
         if self.panel.visible:
             self._show_card(self.shown_kind)
 
-    def _show_card(self, kind):
+    def _show_card(self, kind: str) -> None:
+        """Rebuild the card only when the building or what is affordable changes."""
         cost = BUILDING_TYPES[kind].cost
         lacking = tuple(self.stock.get(resource) < amount for resource, amount in cost.items())
         key = (kind, lacking)
@@ -153,19 +170,19 @@ class BuildPanel:
             self.card.add(UIBoxLayout(vertical=False, space_between=px(GAP), children=recipe))
 
     @staticmethod
-    def _power(text):
+    def _power(text: str) -> list[UIWidget]:
         return [
             UISpace(width=px(8), height=0),
             UIImage(texture=ui_atlas.icon("bolt", BLUE), width=tx(ICON), height=tx(ICON)),
             Label(text),
         ]
 
-    def set_selected(self, selected_kind):
+    def set_selected(self, selected_kind: str | None) -> None:
         self._selected = selected_kind
         for kind, button in self._buttons.items():
             button.selected = kind == selected_kind
         self._show_card(self.shown_kind)
 
-    def set_enabled(self, enabled):
+    def set_enabled(self, enabled: bool) -> None:
         for button in (*self._buttons.values(), *self._category_buttons.values()):
             button.disabled = not enabled

@@ -1,11 +1,17 @@
+"""Bottom bar: section buttons that open the build, energy and production panels."""
+
+from collections.abc import Callable
 from functools import partial
 
+import arcade
 from arcade.gui import UIAnchorLayout, UIBoxLayout
 
+from src.game.network import NetworkSystem
+from src.game.state import GameState
 from src.ui.graphics import ui_atlas
 from src.ui.hud.build_panel import BuildPanel
 from src.ui.hud.energy_panel import EnergyPanel
-from src.ui.hud.production_panel import ProductionPanel
+from src.ui.hud.production_panel import ProductionPanel, TargetHandler
 from src.ui.theme import BAR_HEIGHT, BLUE, DIM_TEXT_COLOR, GOLD, ORANGE, RED, px
 from src.ui.widgets import Bar, Button
 
@@ -23,14 +29,24 @@ SECTIONS = {
 }
 
 
-def heat_icon(enabled):
+def heat_icon(enabled: bool) -> arcade.Texture:
     return ui_atlas.icon("heat", RED if enabled else DIM_TEXT_COLOR)
 
 
 class BottomBar:
+    """The bar itself and its three panels; at most one panel is open at a time."""
+
     def __init__(
-        self, on_select, on_clear, on_toggle_heat, on_menu, show_heat, network, state, on_set_target
-    ):
+        self,
+        on_select: Callable[[str], None],
+        on_clear: Callable[[], None],
+        on_toggle_heat: Callable[[], bool],
+        on_menu: Callable[[], None],
+        show_heat: bool,
+        network: NetworkSystem,
+        state: GameState,
+        on_set_target: TargetHandler,
+    ) -> None:
         self._on_toggle_heat = on_toggle_heat
         self.build_panel = BuildPanel(on_select, on_clear, state.stock)
         self.energy_panel = EnergyPanel(network)
@@ -92,35 +108,36 @@ class BottomBar:
                 align_y=px(BAR_HEIGHT) + px(PANEL_GAP),
             )
 
-    def toggle(self, section):
+    def toggle(self, section: str) -> None:
+        """Open section and close the others, or close it if it is already open."""
         for name, panel in self._panels.items():
             panel.visible = (name == section) and not panel.visible
             self._section_buttons[name].selected = panel.visible
 
     @property
-    def panel_open(self):
+    def panel_open(self) -> bool:
         return any(panel.visible for panel in self._panels.values())
 
-    def close_panels(self):
+    def close_panels(self) -> None:
         for name, panel in self._panels.items():
             panel.visible = False
             self._section_buttons[name].selected = False
 
-    def update(self):
+    def update(self) -> None:
         self.energy_panel.update()
         self.build_panel.update()
         self.production_panel.update()
 
-    def _toggle_heat(self):
+    def _toggle_heat(self) -> None:
         enabled = self._on_toggle_heat()
         self.heat_button.selected = enabled
         self.heat_button.image = heat_icon(enabled)
         self.heat_button.trigger_render()
 
-    def set_selected(self, kind):
+    def set_selected(self, kind: str | None) -> None:
         self.build_panel.set_selected(kind)
 
-    def set_enabled(self, enabled):
+    def set_enabled(self, enabled: bool) -> None:
         for button in (*self._section_buttons.values(), self.heat_button, self.menu_button):
             button.disabled = not enabled
         self.build_panel.set_enabled(enabled)

@@ -1,3 +1,7 @@
+"""Small box next to the cursor with details of the hovered cell."""
+
+from typing import Any
+
 from arcade.gui import UIAnchorLayout, UIBoxLayout
 
 from src.ui.graphics import ui_atlas
@@ -10,17 +14,20 @@ OFFSET = 16
 
 
 class HoverInfo:
-    def __init__(self):
+    """Shows lines of text near the mouse; hidden when there is nothing to say."""
+
+    def __init__(self) -> None:
         self.box = UIBoxLayout(vertical=True, space_between=px(SPACE), align="left")
         self.box.with_padding(all=px(PADDING))
         self.box.with_background(texture=ui_atlas.panel(None))
         self.box.visible = False
         self.root = UIAnchorLayout()
         self.root.add(self.box)
-        self._lines = []
-        self._position = None
+        self._lines: list[str] = []
+        self._position: tuple[float, float] | None = None
 
-    def update(self, lines, position):
+    def update(self, lines: list[str], position: tuple[float, float] | None) -> None:
+        """Show lines near the mouse; labels are rebuilt only when lines change."""
         if not lines or position is None:
             self.box.visible = False
             return
@@ -35,7 +42,7 @@ class HoverInfo:
             self.root.add(self.box, **self._placement(*position))
         self.box.visible = True
 
-    def _placement(self, x, y):
+    def _placement(self, x: float, y: float) -> dict[str, Any]:
         screen = self.root.rect
         offset = px(OFFSET)
         if x > screen.width / 2:

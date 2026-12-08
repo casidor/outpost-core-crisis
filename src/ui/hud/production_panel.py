@@ -1,6 +1,12 @@
-from arcade.gui import UIAnchorLayout, UIBoxLayout, UIImage, UISpace
+"""Production targets: a slider per crafted resource and its factories' status."""
 
-from src.game.state import MAX_TARGET
+from collections.abc import Callable
+
+from arcade.gui import UIAnchorLayout, UIBoxLayout, UIImage, UIOnChangeEvent, UISpace
+from arcade.types import Color
+
+from src.game.production import ProductionStats
+from src.game.state import MAX_TARGET, GameState
 from src.ui.graphics import sprites
 from src.ui.graphics.sprite_layout import ITEM_SIZE
 from src.ui.names import resource_name
@@ -18,11 +24,12 @@ TARGET_STEP = 5
 SMALL_FONT = FONT_SIZE - 2
 
 
-def working_text(count):
+def working_text(count: int) -> str:
     return f"{count} {'працює' if count == 1 else 'працюють'}"
 
 
-def status(stats, kind, target):
+def status(stats: ProductionStats, kind: str, target: int) -> tuple[str, Color]:
+    """Status line and its colour for a resource: idle, working, starved or done."""
     working = stats.working.get(kind, 0)
     starved = stats.starved.get(kind, 0)
     satisfied = stats.satisfied.get(kind, 0)
@@ -39,11 +46,16 @@ def status(stats, kind, target):
     return "немає заводів", DIM_TEXT_COLOR
 
 
+TargetHandler = Callable[[str, int], None]
+
+
 class TargetRow:
-    def __init__(self, kind, target, on_change):
+    """Icon, name, status, slider and value for one resource."""
+
+    def __init__(self, kind: str, target: int, on_change: TargetHandler) -> None:
         self.kind = kind
         self.status = Label("", color=DIM_TEXT_COLOR, size=SMALL_FONT)
-        self._status_text = None
+        self._status_text: tuple[str, Color] | None = None
         self.value = Label(str(target))
         self.slider = Slider(SLIDER_WIDTH, target, 0, MAX_TARGET, step=TARGET_STEP)
         self.slider.event("on_change")(self._changed)
@@ -68,12 +80,13 @@ class TargetRow:
             ],
         )
 
-    def _changed(self, event):
+    def _changed(self, event: UIOnChangeEvent) -> None:
         amount = int(self.slider.value)
         self.value.set_text(str(amount))
         self._on_change(self.kind, amount)
 
-    def update(self, stats, target):
+    def update(self, stats: ProductionStats, target: int) -> None:
+        """Follow the target unless the player is dragging the slider right now."""
         if not self.slider.pressed and int(self.slider.value) != target:
             self.slider.value = target
             self.value.set_text(str(target))
@@ -85,7 +98,7 @@ class TargetRow:
 
 
 class ProductionPanel:
-    def __init__(self, state, on_set_target):
+    def __init__(self, state: GameState, on_set_target: TargetHandler) -> None:
         self.state = state
         self._rows = [
             TargetRow(kind, state.targets.get(kind, 0), on_set_target)
@@ -102,12 +115,12 @@ class ProductionPanel:
         )
         self.panel.visible = False
 
-    def update(self):
+    def update(self) -> None:
         if not self.panel.visible:
             return
         for row in self._rows:
             row.update(self.state.production, self.state.targets.get(row.kind, 0))
 
-    def set_enabled(self, enabled):
+    def set_enabled(self, enabled: bool) -> None:
         for row in self._rows:
             row.slider.disabled = not enabled

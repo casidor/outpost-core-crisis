@@ -1,12 +1,25 @@
-from collections.abc import Iterator
+"""Interface: every in-game UI piece in one place, and the rules of which is open.
+
+GameView talks only to Interface; Interface owns the HUD, bottom bar, inspector,
+menus, dialogs, tooltip and hover box, and decides what is shown on top of what.
+"""
+
+from collections.abc import Callable, Iterator
+from typing import Any
 
 from arcade.gui import UIAnchorLayout, UIWidget
 
+from src.audio.music import Music
+from src.game.clock import Clock
+from src.game.network import NetworkSystem
+from src.game.state import GameState
+from src.settings import Settings
 from src.ui.hud.bottom_bar import BottomBar
 from src.ui.hud.hover_info import HoverInfo
 from src.ui.hud.hud import NOTICE_TIME, Hud
+from src.ui.hud.production_panel import TargetHandler
 from src.ui.hud.tooltip import Tooltip
-from src.ui.inspector.inspector import Inspector
+from src.ui.inspector.inspector import Command, Inspector
 from src.ui.menus.confirm_dialog import ConfirmDialog
 from src.ui.menus.error_dialog import ErrorDialog
 from src.ui.menus.pause_menu import PauseMenu
@@ -14,10 +27,15 @@ from src.ui.menus.save_menu import LOAD, SAVE, SaveMenu
 from src.ui.menus.settings_menu import SettingsMenu
 from src.ui.names import building_name, difficulty_name, map_type_name
 from src.ui.widgets import Blocker, Button
+from src.world.layer import Cell
+from src.world.world import World
+
+Action = Callable[[], None]
+PathHandler = Callable[[str], None]
 
 EVENT_NOTICE_TIME = 5.0
 PANEL_REFRESH = 0.25
-EVENT_TEXTS = {
+EVENT_TEXTS: dict[str, Callable[..., str]] = {
     "corrosion_started": lambda x, y: f"Віддалені спостерігачі помітили невідому речовину: формується ядро ({x}, {y})",
     "corrosion_returned": lambda x, y: f"Сформувалося нове ядро корозії ({x}, {y})",
     "building_ruined": lambda building: (
@@ -29,7 +47,8 @@ EVENT_TEXTS = {
 }
 
 
-def world_summary(world):
+def world_summary(world: World) -> str:
+    """"Map type · difficulty · seed N" line for the pause menu."""
     config = world.config
     return (
         f"{map_type_name(config.map_type)} · {difficulty_name(config.difficulty)}"
@@ -38,33 +57,35 @@ def world_summary(world):
 
 
 class Interface:
+    """All in-game UI; the on_* callbacks are GameView actions the widgets trigger."""
+
     def __init__(
         self,
-        state,
-        clock,
-        network,
-        show_heat,
-        on_select,
-        on_clear_tool,
-        on_demolish,
-        on_toggle,
-        on_aim,
-        on_restore,
-        on_deselect,
-        on_toggle_heat,
-        on_pause,
-        on_resume,
-        on_save,
-        on_load,
-        on_menu,
-        on_restart,
-        on_toggle_pause,
-        on_set_speed,
-        on_set_target,
-        on_ui_scale,
-        settings,
-        music,
-    ):
+        state: GameState,
+        clock: Clock,
+        network: NetworkSystem,
+        show_heat: bool,
+        on_select: Callable[[str], None],
+        on_clear_tool: Action,
+        on_demolish: Command,
+        on_toggle: Command,
+        on_aim: Command,
+        on_restore: Command,
+        on_deselect: Action,
+        on_toggle_heat: Callable[[], bool],
+        on_pause: Action,
+        on_resume: Action,
+        on_save: PathHandler,
+        on_load: PathHandler,
+        on_menu: Action,
+        on_restart: Action,
+        on_toggle_pause: Action,
+        on_set_speed: Callable[[int], None],
+        on_set_target: TargetHandler,
+        on_ui_scale: Callable[[float], None],
+        settings: Settings,
+        music: Music,
+    ) -> None:
         self._panel_left = 0.0
         self._panel_elapsed = 0.0
         self.hud = Hud(
@@ -112,17 +133,19 @@ class Interface:
         self._finished = False
         state.subscribe(self._on_game_event)
 
-    def dispose(self):
+    def dispose(self) -> None:
+        """Unsubscribe from the game; call before the interface is rebuilt."""
         self._state.unsubscribe(self._on_game_event)
         self.inspector.dispose()
 
-    def _on_game_event(self, event, *args):
+    def _on_game_event(self, event: str, *args: Any) -> None:
         text = EVENT_TEXTS.get(event)
         if text is not None:
             self.hud.notify(text(*args), EVENT_NOTICE_TIME, accent="violet")
 
     @property
-    def roots(self):
+    def roots(self) -> list[UIWidget]:
+        """Top-level widgets to add to the UI manager, bottom to top."""
         return [
             self.hud.root,
             self.inspector.root,
@@ -148,20 +171,29 @@ class Interface:
         for child in widget.children:
             yield from cls._walk(child)
 
-    def blocks(self, x, y):
+    def blocks(self, x: float, y: float) -> bool:
+        """True if a visible panel covers the point: the click is not for the field."""
         point = (x, y)
         return any(
             isinstance(widget, Blocker) and widget.rect.point_in_rect(point)
             for widget in self._visible_widgets()
         )
 
-    def _hovered_tooltip_button(self):
+    def _hovered_tooltip_button(self) -> Button | None:
         for widget in self._visible_widgets():
             if isinstance(widget, Button) and widget.tooltip and widget.hovered:
                 return widget
         return None
 
-    def update(self, fps, delta_time, hover, mouse, show_heat):
+    def update(
+        self,
+        fps: float,
+        delta_time: float,
+        hover: Cell | None,
+        mouse: tuple[float, float] | None,
+        show_heat: bool,
+    ) -> None:
+        """Per-frame update; panels with text refresh every PANEL_REFRESH seconds."""
         if not self._state.playing and not self._finished:
             self._finish()
         self.hover_info.update(self._hover_lines(hover, show_heat), mouse)
@@ -177,120 +209,123 @@ class Interface:
         self._panel_elapsed = 0.0
         self._panel_left = PANEL_REFRESH
 
-    def _finish(self):
+    def _finish(self) -> None:
+        """Game over: close panels and disable controls, once."""
         self._finished = True
         self.close_panels()
         self.close_inspector()
         self._set_enabled(False)
 
-    def _set_enabled(self, enabled):
+    def _set_enabled(self, enabled: bool) -> None:
         self.bottom_bar.set_enabled(enabled)
         self.inspector.set_enabled(enabled)
         self.hud.set_enabled(enabled)
 
-    def _hover_lines(self, cell, show_heat):
+    def _hover_lines(self, cell: Cell | None, show_heat: bool) -> list[str]:
         if cell is None:
             return []
         world = self.world
-        lines = []
+        lines: list[str] = []
         if show_heat:
             lines.append(f"Тепло: {world.heat[cell]:.1f}")
         if world.corrosion.infected(*cell):
             lines.append(f"Корозія: {world.corrosion.intensity(*cell):.0%}")
         return lines
 
-    def notify(self, text, duration=NOTICE_TIME):
+    def notify(self, text: str, duration: float = NOTICE_TIME) -> None:
         self.hud.notify(text, duration)
 
-    def show_saved(self):
+    def show_saved(self) -> None:
         self.hud.show_saved()
 
-    def toggle_fps(self):
+    def toggle_fps(self) -> None:
         self.hud.toggle_fps()
 
-    def set_selected(self, kind):
+    def set_selected(self, kind: str | None) -> None:
         self.bottom_bar.set_selected(kind)
 
-    def inspect(self, cell):
+    def inspect(self, cell: Cell | None) -> None:
         self.inspector.inspect(cell)
 
-    def close_inspector(self):
+    def close_inspector(self) -> None:
         self.inspector.close()
 
-    def toggle_section(self, section):
+    def toggle_section(self, section: str) -> None:
         self.bottom_bar.toggle(section)
 
     @property
-    def panel_open(self):
+    def panel_open(self) -> bool:
         return self.bottom_bar.panel_open
 
-    def close_panels(self):
+    def close_panels(self) -> None:
         self.bottom_bar.close_panels()
 
     @property
-    def settings_open(self):
+    def settings_open(self) -> bool:
         return self.settings_menu.visible
 
-    def open_settings(self):
+    def open_settings(self) -> None:
         self.pause_menu.visible = False
         self.settings_menu.visible = True
 
-    def close_settings(self):
+    def close_settings(self) -> None:
         self.settings_menu.visible = False
         self.pause_menu.visible = True
 
     @property
-    def saves_open(self):
+    def saves_open(self) -> bool:
         return self.save_menu.visible or self.load_menu.visible
 
-    def open_saves(self):
+    def open_saves(self) -> None:
         self.pause_menu.visible = False
         self.save_menu.visible = True
 
-    def close_saves(self):
+    def close_saves(self) -> None:
         self.save_menu.visible = False
         self.pause_menu.visible = True
 
-    def open_loads(self):
+    def open_loads(self) -> None:
         self.pause_menu.visible = False
         self.load_menu.visible = True
 
-    def close_loads(self):
+    def close_loads(self) -> None:
         self.load_menu.visible = False
         self.pause_menu.visible = True
 
-    def escape_saves(self):
+    def escape_saves(self) -> None:
         menu = self.save_menu if self.save_menu.visible else self.load_menu
         menu.escape()
 
-    def _save_to(self, path):
+    def _save_to(self, path: str) -> None:
+        """Close the save menu first, so the pause menu does not hide an error."""
         self.close_saves()
         self._on_save(path)
 
     @property
-    def dialog_open(self):
+    def dialog_open(self) -> bool:
         return self.error_dialog.visible or self.exit_dialog.visible
 
-    def show_error(self, message):
+    def show_error(self, message: str) -> None:
         """Modal error with OK; the pause menu hides behind it and comes back after."""
         self.pause_menu.visible = False
         self.error_dialog.show(message, on_close=self._after_dialog)
 
-    def confirm_exit(self, message, on_exit):
+    def confirm_exit(self, message: str, on_exit: Action) -> None:
         """Ask before leaving when the progress could not be saved."""
         self.pause_menu.visible = False
         self.exit_dialog.show(message, on_exit, on_close=self._after_dialog)
 
-    def close_dialog(self):
+    def close_dialog(self) -> None:
         if self.error_dialog.visible:
             self.error_dialog.close()
         if self.exit_dialog.visible:
             self.exit_dialog.close()
 
-    def _after_dialog(self):
+    def _after_dialog(self) -> None:
         self.pause_menu.visible = self._menu_open
 
-    def show_pause(self, visible):
+    def show_pause(self, visible: bool) -> None:
+        """Open or close the pause menu; closing also closes its sub-menus."""
         self._menu_open = visible
         self.pause_menu.visible = visible
         self.settings_menu.visible = False
