@@ -1,8 +1,11 @@
+"""Repair radius of a selected or about-to-be-placed repair station."""
+
 from arcade.types import Color
 
 from src.ui.render.area import Area, cells_in_radius
 from src.ui.render.layer_renderer import LayerRenderer
 from src.world.buildings import BUILDING_TYPES, RepairStation, RepairStationSpec
+from src.world.world import World
 
 RADIUS_FILL = Color(120, 230, 150, 30)
 RADIUS_EDGE = Color(140, 240, 170, 180)
@@ -11,7 +14,7 @@ Cell = tuple[int, int]
 
 
 class RadiusRenderer(LayerRenderer):
-    def __init__(self, world) -> None:
+    def __init__(self, world: World) -> None:
         super().__init__(world)
         self._area = Area(RADIUS_FILL, RADIUS_EDGE)
         self._key: tuple[Cell, int] | None = None

@@ -1,9 +1,13 @@
+"""Energy network: links between nodes, supply lines, and placement previews."""
+
 import arcade
 
-from src.game.network import distance
+from src.game.network import NetworkSystem, Point, distance
 from src.ui.render.area import Area, cells_in_radius
 from src.ui.render.layer_renderer import LayerRenderer
-from src.world.buildings import BUILDING_TYPES
+from src.world.buildings import BUILDING_TYPES, Building, BuildingSpec
+from src.world.layer import Cell
+from src.world.world import World
 
 LINK_COLOR = arcade.types.Color(120, 220, 255, 220)
 CONNECTION_COLOR = arcade.types.Color(120, 220, 255, 90)
@@ -20,29 +24,32 @@ CONNECTION_WIDTH = 1.0
 EDGE_WIDTH = 1.5
 
 
-class _Preview:
-    def __init__(self, spec, x, y):
-        self.spec = spec
-        self.x = x
-        self.y = y
+Segments = list[tuple[float, float]]
 
 
 class NetworkRenderer(LayerRenderer):
-    def __init__(self, world, network):
+    """Draws the network; geometry is rebuilt only when its revision changes.
+
+    While a building is being placed it also previews supply coverage and, for a
+    node, the area it would supply and the links it would make.
+    """
+
+    def __init__(self, world: World, network: NetworkSystem) -> None:
         super().__init__(world)
         self.network = network
-        self._revision = None
-        self._links = []
-        self._connections = []
-        self._nodes = []
-        self._coverage_key = None
-        self._hover_key = None
-        self._covered = set()
+        self._revision: int | None = None
+        self._links: Segments = []
+        self._connections: Segments = []
+        self._nodes: list[Building] = []
+        self._coverage_key: tuple[int | None, bool] | None = None
+        self._hover_key: tuple[int | None, str, Cell] | None = None
+        self._covered: set[Cell] = set()
         self._coverage = Area()
         self._new_supply = Area(NEW_SUPPLY_FILL, NEW_SUPPLY_EDGE)
         self._link_area = Area(edge=LINK_AREA_EDGE)
 
-    def _sync(self):
+    def _sync(self) -> bool:
+        """Rebuild line segments if the network changed; returns True if it did."""
         networks = self.network.networks
         if self._revision == self.network.revision:
             return False
@@ -58,10 +65,11 @@ class NetworkRenderer(LayerRenderer):
                 self._connections += [self._center(supplier), self._center(building)]
         return True
 
-    def _center(self, building):
+    def _center(self, building: Building) -> tuple[float, float]:
         return self.cell_center(building.x, building.y)
 
-    def draw(self, zoom):
+    def draw(self, zoom: float) -> bool:
+        """Draw links and supply lines; returns True if the network changed."""
         changed = self._sync()
         if self._connections:
             arcade.draw_lines(self._connections, CONNECTION_COLOR, CONNECTION_WIDTH / zoom)
@@ -69,7 +77,8 @@ class NetworkRenderer(LayerRenderer):
             arcade.draw_lines(self._links, LINK_COLOR, LINK_WIDTH / zoom)
         return changed
 
-    def draw_preview(self, tool, cell, zoom):
+    def draw_preview(self, tool: str | None, cell: Cell | None, zoom: float) -> None:
+        """Coverage preview while placing tool; nodes also show new supply and links."""
         if tool is None or cell is None:
             return
         spec = BUILDING_TYPES[tool]
@@ -91,8 +100,8 @@ class NetworkRenderer(LayerRenderer):
             self._link_area.draw(line_width)
             self._draw_future_links(spec, cell, zoom)
 
-    def _build_coverage(self, is_node):
-        covered = set()
+    def _build_coverage(self, is_node: bool) -> None:
+        covered: set[Cell] = set()
         for node in self._nodes:
             covered.update(
                 cells_in_radius(self.world, node.x, node.y, node.spec.supply_radius)
@@ -103,16 +112,16 @@ class NetworkRenderer(LayerRenderer):
         else:
             self._coverage.build(covered, SUPPLY_AREA_FILL, SUPPLY_AREA_EDGE)
 
-    def _build_node_areas(self, spec, cell):
+    def _build_node_areas(self, spec: BuildingSpec, cell: Cell) -> None:
         x, y = cell
         supply = set(cells_in_radius(self.world, x, y, spec.supply_radius))
         self._new_supply.build(supply - self._covered)
         self._link_area.build(cells_in_radius(self.world, x, y, spec.link_range))
 
-    def _draw_future_links(self, spec, cell, zoom):
-        preview = _Preview(spec, *cell)
+    def _draw_future_links(self, spec: BuildingSpec, cell: Cell, zoom: float) -> None:
+        preview = Point(*cell)
         center = self.cell_center(*cell)
-        points = []
+        points: Segments = []
         for node in self._nodes:
             if distance(preview, node) <= max(spec.link_range, node.spec.link_range):
                 points += [center, self._center(node)]

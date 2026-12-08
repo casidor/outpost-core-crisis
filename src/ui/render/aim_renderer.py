@@ -1,9 +1,15 @@
+"""Pulse aiming: emitter range, target zone, and expanding rings after a shot."""
+
+from dataclasses import dataclass
+
 import arcade
 from arcade.types import Color
 
 from src.ui.render.area import Area, cells_in_radius
 from src.ui.render.layer_renderer import TILE_SIZE, LayerRenderer
 from src.world.buildings import PulseEmitter
+from src.world.layer import Cell
+from src.world.world import World
 
 RANGE_EDGE = Color(240, 80, 160, 170)
 ZONE_FILL = Color(240, 80, 160, 70)
@@ -16,22 +22,35 @@ RING_WIDTH = 3.0
 RING_START = 0.3
 
 
+@dataclass
+class _Ring:
+    """A fading circle drawn where a pulse hit; age grows until RING_TIME."""
+
+    x: int
+    y: int
+    radius: float
+    age: float = 0.0
+
+
 class AimRenderer(LayerRenderer):
-    def __init__(self, world):
+    """While a pulse emitter aims: its range and the zone under the cursor."""
+
+    def __init__(self, world: World) -> None:
         super().__init__(world)
-        self._rings = []
+        self._rings: list[_Ring] = []
         self._range = Area(edge=RANGE_EDGE)
         self._zone = Area(ZONE_FILL, ZONE_EDGE)
-        self._key = None
-        self._range_for = None
+        self._key: tuple[Cell, Cell | None] | None = None
+        self._range_for: Cell | None = None
 
-    def add_ring(self, x, y, radius):
-        self._rings.append([x, y, radius, 0.0])
+    def add_ring(self, x: int, y: int, radius: float) -> None:
+        """Start a ring animation at a pulse impact."""
+        self._rings.append(_Ring(x, y, radius))
 
-    def update(self, delta_time):
+    def update(self, delta_time: float) -> None:
         for ring in self._rings:
-            ring[3] += delta_time
-        self._rings = [ring for ring in self._rings if ring[3] < RING_TIME]
+            ring.age += delta_time
+        self._rings = [ring for ring in self._rings if ring.age < RING_TIME]
 
     def draw(
         self,
@@ -41,10 +60,11 @@ class AimRenderer(LayerRenderer):
     ) -> None:
         if aiming is not None:
             self._draw_aim(aiming, hover, line_width)
-        for x, y, radius, age in self._rings:
-            progress = age / RING_TIME
-            center_x, center_y = self.cell_center(x, y)
-            size = (radius + 0.5) * TILE_SIZE * (RING_START + (1 - RING_START) * progress)
+        for ring in self._rings:
+            progress = ring.age / RING_TIME
+            center_x, center_y = self.cell_center(ring.x, ring.y)
+            scale = RING_START + (1 - RING_START) * progress
+            size = (ring.radius + 0.5) * TILE_SIZE * scale
             color = Color(*RING_COLOR, int(255 * (1 - progress)))
             arcade.draw_circle_outline(center_x, center_y, size, color, RING_WIDTH)
 

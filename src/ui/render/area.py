@@ -1,9 +1,19 @@
+"""Highlighted groups of cells: a translucent fill plus an outline around them."""
+
+from collections.abc import Iterable, Iterator
+
 import arcade
+from arcade.types import RGBA255
 
 from src.ui.render.layer_renderer import TILE_SIZE
+from src.world.layer import Cell
+from src.world.world import World
 
 
-def cells_in_radius(world, center_x, center_y, radius):
+def cells_in_radius(
+    world: World, center_x: int, center_y: int, radius: float
+) -> Iterator[Cell]:
+    """Cells of the world within a circle around (center_x, center_y)."""
     reach = int(radius)
     for dy in range(-reach, reach + 1):
         for dx in range(-reach, reach + 1):
@@ -12,8 +22,9 @@ def cells_in_radius(world, center_x, center_y, radius):
                 yield x, y
 
 
-def outline_points(cells):
-    points = []
+def outline_points(cells: set[Cell]) -> list[tuple[int, int]]:
+    """Line segments (pairs of points) along the outer border of a group of cells."""
+    points: list[tuple[int, int]] = []
     for x, y in cells:
         left, bottom = x * TILE_SIZE, y * TILE_SIZE
         right, top = left + TILE_SIZE, bottom + TILE_SIZE
@@ -29,14 +40,24 @@ def outline_points(cells):
 
 
 class Area:
-    def __init__(self, fill=None, edge=None):
+    """A set of cells drawn with a fill colour, an edge colour, or both."""
+
+    def __init__(
+        self, fill: RGBA255 | None = None, edge: RGBA255 | None = None
+    ) -> None:
         self.fill = fill
         self.edge = edge
-        self._sprites = arcade.SpriteList()
-        self._by_cell = {}
-        self._outline = []
+        self._sprites: arcade.SpriteList[arcade.SpriteSolidColor] = arcade.SpriteList()
+        self._by_cell: dict[Cell, arcade.SpriteSolidColor] = {}
+        self._outline: list[tuple[int, int]] = []
 
-    def build(self, cells, fill=None, edge=None):
+    def build(
+        self,
+        cells: Iterable[Cell],
+        fill: RGBA255 | None = None,
+        edge: RGBA255 | None = None,
+    ) -> None:
+        """Show these cells; fill and edge replace the current colours when given."""
         cells = set(cells)
         if fill is not None and fill != self.fill:
             self.fill = fill
@@ -46,11 +67,12 @@ class Area:
         self._sync_sprites(cells if self.fill is not None else set())
         self._outline = outline_points(cells) if self.edge is not None else []
 
-    def clear(self):
+    def clear(self) -> None:
         self._sync_sprites(set())
         self._outline = []
 
-    def _sync_sprites(self, cells):
+    def _sync_sprites(self, cells: set[Cell]) -> None:
+        """Add fill sprites for new cells and remove those of cells no longer shown."""
         for cell in [cell for cell in self._by_cell if cell not in cells]:
             self._by_cell.pop(cell).remove_from_sprite_lists()
         if self.fill is None:
@@ -68,7 +90,7 @@ class Area:
             self._sprites.append(sprite)
             self._by_cell[(x, y)] = sprite
 
-    def draw(self, line_width):
+    def draw(self, line_width: float) -> None:
         self._sprites.draw()
         if self._outline and self.edge is not None:
             arcade.draw_lines(self._outline, self.edge, line_width)
