@@ -21,7 +21,7 @@ NEIGHBOR_OFFSETS = tuple(
     (dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy
 )
 
-_sheets = {}
+_sheets: dict[str, list[arcade.Texture]] = {}
 
 
 def _sheet(name):

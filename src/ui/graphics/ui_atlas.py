@@ -3,7 +3,7 @@ from pathlib import Path
 
 import arcade
 from arcade.gui import NinePatchTexture
-from PIL import Image
+from PIL import Image, ImageChops
 
 from src.ui.theme import tex_scale
 
@@ -99,9 +99,5 @@ def icon(name: str, color: tuple[int, int, int] | tuple[int, int, int, int]) -> 
 def _icon(name: str, color: tuple[int, int, int], scale: int) -> arcade.Texture:
     image = _crop(f"icon_{name}", scale)
     r, g, b = color[:3]
-    pixels = [
-        (r * pr // 255, g * pg // 255, b * pb // 255, pa) for pr, pg, pb, pa in image.getdata()
-    ]
-    tinted = Image.new("RGBA", image.size)
-    tinted.putdata(pixels)
+    tinted = ImageChops.multiply(image, Image.new("RGBA", image.size, (r, g, b, 255)))
     return arcade.Texture(tinted, hash=f"ui:icon:{name}:{r},{g},{b}:{scale}")

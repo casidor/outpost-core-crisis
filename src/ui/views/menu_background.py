@@ -85,7 +85,7 @@ def point_on(points: list[Point], t: float) -> Point:
 
 class SpritePool:
     def __init__(self, factory: Callable[[], arcade.Sprite]) -> None:
-        self.sprites = arcade.SpriteList()
+        self.sprites: arcade.SpriteList[arcade.Sprite] = arcade.SpriteList()
         self._factory = factory
         self._used = 0
 

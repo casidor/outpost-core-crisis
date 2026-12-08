@@ -19,6 +19,7 @@ BASE_RADIUS = 1
 def preview_image(world) -> Image.Image:
     image = Image.new("RGBA", (world.cols, world.rows), GROUND)
     pixels = image.load()
+    assert pixels is not None
     top = world.rows - 1
     for y in range(world.rows):
         for x in range(world.cols):

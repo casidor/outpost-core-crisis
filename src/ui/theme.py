@@ -78,9 +78,11 @@ def load_fonts():
 
 
 def button_style(size=FONT_SIZE, title=False) -> dict[str, UIStyleBase]:
+    # arcade types font_size as int, but takes floats; title sizes must stay on the
+    # 6.75 pt pixel grid, so they are not rounded.
     normal = UITextureButtonStyle(
         font_name=TITLE_FONT if title else FONT_NAME,
-        font_size=title_font_size(size) if title else font_size(size),
+        font_size=title_font_size(size) if title else font_size(size),  # type: ignore[arg-type]
         font_color=TEXT_COLOR,
     )
     return {

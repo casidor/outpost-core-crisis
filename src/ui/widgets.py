@@ -40,7 +40,7 @@ class Blocker:
 
 
 class Label(UILabel):
-    font = FONT_NAME
+    font: tuple[str, ...] = FONT_NAME
     scale_font = staticmethod(font_size)
 
     def __init__(self, text="", color=TEXT_COLOR, size=FONT_SIZE, **kwargs):
