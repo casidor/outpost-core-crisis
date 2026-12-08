@@ -1,3 +1,5 @@
+"""Where each sprite sits in its sheet: sheet sizes, rows and index formulas."""
+
 from src.world.resources import RESOURCES
 
 TILE_SIZE = 32
@@ -58,45 +60,48 @@ TENTACLE_HEAD_ROW = 1
 BUILDING_COLUMNS = SHEETS["buildings"][0]
 
 
-def ground_index(variant):
+def ground_index(variant: int) -> int:
     return variant
 
 
-def boulder_index(variant):
+def boulder_index(variant: int) -> int:
     return GROUND_VARIANTS + variant
 
 
-def rock_index(mask, variant):
+def rock_index(mask: int, variant: int) -> int:
+    """Rock tiles go mask by mask, ROCK_VARIANTS tiles for each neighbour mask."""
     return mask * ROCK_VARIANTS + variant
 
 
-def corrosion_index(mask, stage, variant):
+def corrosion_index(mask: int, stage: int, variant: int) -> int:
+    """Corrosion tiles are grouped by mask, then by growth stage, then by variant."""
     return (mask * CORROSION_STAGES + stage) * CORROSION_VARIANTS + variant
 
 
-def deposit_index(kind, variant, depleted):
+def deposit_index(kind: str, variant: int, depleted: bool) -> int:
+    """Each ore has ORE_VARIANTS full tiles followed by as many depleted ones."""
     return DEPOSIT_OFFSETS[kind] + (ORE_VARIANTS if depleted else 0) + variant
 
 
-def building_index(kind, frame):
+def building_index(kind: str, frame: int) -> int:
     return BUILDING_ROWS[kind] * BUILDING_COLUMNS + frame
 
 
-def drill_head_index(frame):
+def drill_head_index(frame: int) -> int:
     return DRILL_HEAD_ROW * BUILDING_COLUMNS + frame
 
 
-def core_index(frame):
+def core_index(frame: int) -> int:
     return CORE_ROW * SHEETS["cores"][0] + frame
 
 
-def tentacle_head_index(frame):
+def tentacle_head_index(frame: int) -> int:
     return TENTACLE_HEAD_ROW * SHEETS["cores"][0] + frame
 
 
-def ruin_index(kind):
+def ruin_index(kind: str) -> int:
     return RUIN_COLUMNS[kind]
 
 
-def item_index(kind):
+def item_index(kind: str) -> int:
     return ITEM_COLUMNS[kind]

@@ -1,3 +1,6 @@
+"""Game sprites cut from the sheets in assets/sprites, loaded once and cached."""
+
+from collections.abc import Callable
 from pathlib import Path
 
 import arcade
@@ -24,7 +27,8 @@ NEIGHBOR_OFFSETS = tuple(
 _sheets: dict[str, list[arcade.Texture]] = {}
 
 
-def _sheet(name):
+def _sheet(name: str) -> list[arcade.Texture]:
+    """All tiles of a TILE_SIZE sheet; the sheet is cut on first use."""
     textures = _sheets.get(name)
     if textures is None:
         columns, count = layout.SHEETS[name]
@@ -38,7 +42,8 @@ def _sheet(name):
     return textures
 
 
-def item(kind):
+def item(kind: str) -> arcade.Texture:
+    """Small resource icon; items use their own ITEM_SIZE grid."""
     textures = _sheets.get("items")
     if textures is None:
         textures = arcade.SpriteSheet(ASSET_DIR / "items.png").get_texture_grid(
@@ -51,43 +56,48 @@ def item(kind):
     return textures[layout.item_index(kind)]
 
 
-def ground(variant):
+def ground(variant: int) -> arcade.Texture:
     return _sheet("terrain")[layout.ground_index(variant)]
 
 
-def rock(mask, variant):
+def rock(mask: int, variant: int) -> arcade.Texture:
     return _sheet("rocks")[layout.rock_index(mask, variant)]
 
 
-def corrosion(mask, stage, variant):
+def corrosion(mask: int, stage: int, variant: int) -> arcade.Texture:
     return _sheet("corrosion")[layout.corrosion_index(mask, stage, variant)]
 
 
-def deposit(kind, variant, depleted):
+def deposit(kind: str, variant: int, depleted: bool) -> arcade.Texture:
     return _sheet("deposits")[layout.deposit_index(kind, variant, depleted)]
 
 
-def building(kind, frame):
+def building(kind: str, frame: int) -> arcade.Texture:
     return _sheet("buildings")[layout.building_index(kind, frame)]
 
 
-def drill_head(frame):
+def drill_head(frame: int) -> arcade.Texture:
     return _sheet("buildings")[layout.drill_head_index(frame)]
 
 
-def ruin(kind):
+def ruin(kind: str) -> arcade.Texture:
     return _sheet("ruins")[layout.ruin_index(kind)]
 
 
-def corrosion_core(frame):
+def corrosion_core(frame: int) -> arcade.Texture:
     return _sheet("cores")[layout.core_index(frame)]
 
 
-def tentacle_head(frame):
+def tentacle_head(frame: int) -> arcade.Texture:
     return _sheet("cores")[layout.tentacle_head_index(frame)]
 
 
-def blob_mask(occupied, x, y):
+def blob_mask(occupied: Callable[[int, int], bool], x: int, y: int) -> int:
+    """Bit mask of occupied neighbours for picking a connected (blob) tile.
+
+    A diagonal bit is set only when both adjacent sides are set too, which keeps
+    the number of distinct tiles small.
+    """
     mask = 0
     for bit, dx, dy in _CARDINALS:
         if occupied(x + dx, y + dy):
@@ -98,7 +108,8 @@ def blob_mask(occupied, x, y):
     return mask
 
 
-def variant(x, y, count):
+def variant(x: int, y: int, count: int) -> int:
+    """Stable pseudo-random variant 0..count-1 for a cell, the same every frame."""
     h = (x * 73856093) ^ (y * 19349663)
     h = (h ^ (h >> 13)) * 1274126177
     return (h ^ (h >> 16)) % count
@@ -107,7 +118,8 @@ def variant(x, y, count):
 _icons: dict[tuple[str, int], arcade.Texture] = {}
 
 
-def building_icon(kind, scale=2):
+def building_icon(kind: str, scale: int = 2) -> arcade.Texture:
+    """First frame of a building enlarged scale times; a drill gets its head on top."""
     key = (kind, scale)
     texture = _icons.get(key)
     if texture is None:

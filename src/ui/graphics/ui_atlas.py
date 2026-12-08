@@ -1,3 +1,5 @@
+"""UI textures cut from assets/ui/ui.png: panels, buttons, wells and tinted icons."""
+
 from functools import cache
 from pathlib import Path
 
@@ -80,6 +82,7 @@ def _nine_patch(name: str, border: int, scale: int) -> NinePatchTexture:
 
 
 def panel(accent: str | None) -> NinePatchTexture:
+    """Stretchable panel frame; accent is a colour name or None for a plain frame."""
     return _nine_patch(f"panel_{accent or 'none'}", PANEL_BORDER, tex_scale())
 
 
@@ -91,7 +94,10 @@ def well() -> NinePatchTexture:
     return _nine_patch("well", WELL_BORDER, tex_scale())
 
 
-def icon(name: str, color: tuple[int, int, int] | tuple[int, int, int, int]) -> arcade.Texture:
+def icon(
+    name: str, color: tuple[int, int, int] | tuple[int, int, int, int]
+) -> arcade.Texture:
+    """White icon tinted to color; alpha of color is ignored."""
     return _icon(name, tuple(color[:3]), tex_scale())
 
 
