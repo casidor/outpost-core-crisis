@@ -7,3 +7,4 @@ pyglet==2.1.19
 pymunk==6.9.0
 pytiled_parser==2.2.9
 typing_extensions==4.16.0
+pytest==9.2.0
