@@ -1,9 +1,21 @@
+"""New game menu: map type, difficulty, fine-tuning, seed and a live map preview."""
+
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from functools import partial
+from typing import Any
 
-from arcade.gui import UIAnchorLayout, UIBoxLayout, UIImage, UIInputText
+import arcade
+from arcade.gui import (
+    UIAnchorLayout,
+    UIBoxLayout,
+    UIImage,
+    UIInputText,
+    UIOnChangeEvent,
+    UIWidget,
+)
+from arcade.gui.widgets.text import UIInputTextStyle
 
 from src.ui.names import difficulty_name, map_type_name
 from src.ui.theme import (
@@ -57,6 +69,7 @@ def random_seed() -> int:
 
 
 def difficulty_of(config: WorldConfig) -> str:
+    """Preset whose values the config matches exactly, else "custom"."""
     for key, values in DIFFICULTIES.items():
         same = all(getattr(config, field) == value for field, value in values.items())
         if same and config.deposit_count == 1.0:
@@ -64,7 +77,7 @@ def difficulty_of(config: WorldConfig) -> str:
     return CUSTOM
 
 
-def seed_style():
+def seed_style() -> dict[str, UIInputTextStyle]:
     style = UIInputText.UIStyle
     normal = style(bg=WELL_COLOR, border=DIVIDER_COLOR, border_width=tx(2))
     return {
@@ -76,7 +89,7 @@ def seed_style():
     }
 
 
-def labeled(text: str, widget) -> UIBoxLayout:
+def labeled(text: str, widget: UIWidget) -> UIBoxLayout:
     return UIBoxLayout(
         vertical=False,
         children=[fixed_cell(Label(text), LABEL_WIDTH, height=ROW_HEIGHT), widget],
@@ -84,7 +97,16 @@ def labeled(text: str, widget) -> UIBoxLayout:
 
 
 class NewGameMenu:
-    def __init__(self, on_start: Callable[[WorldConfig, int], None], on_back: Callable[[], None]):
+    """Builds a WorldConfig and seed; on_start receives them when the player starts.
+
+    Changing a detail by hand switches the difficulty to "custom"; picking a
+    preset resets the details. The preview regenerates the map on every change
+    that affects its layout.
+    """
+
+    def __init__(
+        self, on_start: Callable[[WorldConfig, int], None], on_back: Callable[[], None]
+    ) -> None:
         self._on_start = on_start
         self.config = make_config()
         self.seed = random_seed()
@@ -170,7 +192,12 @@ class NewGameMenu:
         self.root.add(self.panel, anchor_x="center", anchor_y="center")
 
     @staticmethod
-    def _stepper(options, format_value, on_change, value) -> Stepper:
+    def _stepper(
+        options: Sequence[Any],
+        format_value: Callable[[Any], str],
+        on_change: Callable[[Any], None],
+        value: Any,
+    ) -> Stepper:
         return Stepper(options, format_value, on_change, STEPPER_WIDTH, ROW_HEIGHT, value)
 
     @property
@@ -196,7 +223,8 @@ class NewGameMenu:
         self._show_difficulty()
         self._refresh_preview()
 
-    def _set_detail(self, field: str, value) -> None:
+    def _set_detail(self, field: str, value: Any) -> None:
+        """Set one WorldConfig field by name; value is float or int, as in DETAILS."""
         self.config = replace(self.config, **{field: value})
         self.config = replace(self.config, difficulty=difficulty_of(self.config))
         self._show_difficulty()
@@ -211,7 +239,8 @@ class NewGameMenu:
             self.difficulty_stepper.set_value(self.config.difficulty)
             self.warning.set_text(" ")
 
-    def _seed_changed(self, event) -> None:
+    def _seed_changed(self, event: UIOnChangeEvent) -> None:
+        """Keep only digits (at most SEED_DIGITS) and regenerate the preview."""
         text = self.seed_input.text
         digits = "".join(char for char in text if char.isdigit())[:SEED_DIGITS]
         if digits != text:
@@ -225,7 +254,7 @@ class NewGameMenu:
     def _randomize_seed(self) -> None:
         self.seed_input.text = str(random_seed())
 
-    def _preview_texture(self):
+    def _preview_texture(self) -> arcade.Texture:
         world = build_world(seed=self.seed, config=self.config)
         return preview_texture(world, f"{self.seed}:{self.config.rock_fill}:{self.config.deposit_count}")
 

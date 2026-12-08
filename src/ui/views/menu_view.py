@@ -1,10 +1,14 @@
+"""Main menu: continue, new game, load, settings and quit over an animated backdrop."""
+
 import arcade
-from arcade.gui import UIAnchorLayout, UIBoxLayout, UISpace, UIView
+from arcade.gui import UIAnchorLayout, UIBoxLayout, UISpace, UIView, UIWidget
 from arcade.types import LBWH
 from PIL import Image
 
+from src.audio.music import Music
 from src.game.game import Game
 from src.game.save import SaveError, latest_save
+from src.settings import Settings
 from src.ui.menus.save_menu import LOAD, SaveMenu
 from src.ui.menus.settings_menu import SettingsMenu
 from src.ui.theme import FONT_SIZE_BIG, ORANGE, px, set_ui_scale
@@ -13,6 +17,7 @@ from src.ui.views.game_view import GameView
 from src.ui.views.menu_background import BACKDROP, MenuBackground
 from src.ui.views.new_game_menu import NewGameMenu
 from src.ui.widgets import Button, Label, Title
+from src.world.config import WorldConfig
 
 BUTTON_WIDTH = 320
 BUTTON_HEIGHT = 52
@@ -27,6 +32,7 @@ SHADE_STEPS = 256
 
 
 def make_shade_texture() -> arcade.Texture:
+    """Horizontal gradient that darkens the left side behind the buttons."""
     image = Image.new("RGBA", (SHADE_STEPS, 1))
     for x in range(SHADE_STEPS):
         alpha = int(SHADE_ALPHA * (1 - x / SHADE_STEPS) ** 1.4)
@@ -35,7 +41,11 @@ def make_shade_texture() -> arcade.Texture:
 
 
 class MenuView(UIView):
-    def __init__(self, settings, music, settings_open=False):
+    """Main menu screen; settings_open reopens settings after a UI scale change."""
+
+    def __init__(
+        self, settings: Settings, music: Music, settings_open: bool = False
+    ) -> None:
         super().__init__()
         self.ui = LazyUIManager()
         self._rebuild_pending = False
@@ -82,56 +92,58 @@ class MenuView(UIView):
         if settings_open:
             self.open_settings()
 
-    def on_show_view(self):
+    def on_show_view(self) -> None:
         super().on_show_view()
         self.background.resize(self.window.width, self.window.height)
 
-    def on_resize(self, width, height):
+    def on_resize(self, width: int, height: int) -> None:
         super().on_resize(width, height)
         self.background.resize(width, height)
 
-    def on_update(self, delta_time):
+    def on_update(self, delta_time: float) -> None:
+        """A scale change rebuilds the menu by replacing the view with a fresh one."""
         if self._rebuild_pending:
             self.window.show_view(MenuView(self.settings, self.music, settings_open=True))
             return
         self.background.update(delta_time)
 
-    def on_draw(self):
+    def on_draw(self) -> None:
         self.clear()
         self.background.draw()
         width, height = self.window.get_size()
         arcade.draw_texture_rect(self.shade, LBWH(0, 0, width * SHADE_WIDTH, height))
         self.ui.draw()
 
-    def _continue_buttons(self):
+    def _continue_buttons(self) -> list[UIWidget]:
+        """"Continue" button, only when there is a readable save."""
         if latest_save() is None:
             return []
         return [
             Button("Продовжити", self.continue_game, BUTTON_WIDTH, BUTTON_HEIGHT, title=True)
         ]
 
-    def open_settings(self):
+    def open_settings(self) -> None:
         self.box.visible = False
         self.settings_menu.visible = True
 
-    def change_ui_scale(self, scale):
+    def change_ui_scale(self, scale: float) -> None:
         set_ui_scale(scale)
         self._rebuild_pending = True
 
-    def close_settings(self):
+    def close_settings(self) -> None:
         self.settings_menu.visible = False
         self.box.visible = True
 
-    def open_saves(self):
+    def open_saves(self) -> None:
         self.notice.set_text("")
         self.box.visible = False
         self.save_menu.visible = True
 
-    def close_saves(self):
+    def close_saves(self) -> None:
         self.save_menu.visible = False
         self.box.visible = True
 
-    def on_key_press(self, symbol, modifiers):
+    def on_key_press(self, symbol: int, modifiers: int) -> bool | None:
         if symbol == arcade.key.ESCAPE and self.save_menu.visible:
             self.save_menu.escape()
             return True
@@ -143,24 +155,24 @@ class MenuView(UIView):
             return True
         return super().on_key_press(symbol, modifiers)
 
-    def open_new_game(self):
+    def open_new_game(self) -> None:
         self.notice.set_text("")
         self.box.visible = False
         self.new_game_menu.visible = True
 
-    def close_new_game(self):
+    def close_new_game(self) -> None:
         self.new_game_menu.visible = False
         self.box.visible = True
 
-    def create_game(self, config, seed):
+    def create_game(self, config: WorldConfig, seed: int) -> None:
         self.start(Game.new(self.settings.telemetry, config, seed))
 
-    def continue_game(self):
+    def continue_game(self) -> None:
         path = latest_save()
         if path is not None:
             self.load_from(path)
 
-    def load_from(self, path):
+    def load_from(self, path: str) -> None:
         try:
             game = Game.from_save(path)
         except (OSError, SaveError):
@@ -169,8 +181,8 @@ class MenuView(UIView):
             return
         self.start(game)
 
-    def start(self, game):
+    def start(self, game: Game) -> None:
         self.window.show_view(GameView(game, self.show_menu, self.settings, self.music))
 
-    def show_menu(self):
+    def show_menu(self) -> None:
         self.window.show_view(MenuView(self.settings, self.music))

@@ -1,8 +1,13 @@
+"""The game screen: runs the match, draws the world and routes input to the UI."""
+
+from collections.abc import Callable
 from functools import partial
+from typing import Any
 
 import arcade
 from arcade.gui import UIView
 
+from src.audio.music import Music
 from src.controllers.camera_controller import CameraController
 from src.controllers.world_controller import WorldController
 from src.game.game import Game
@@ -10,6 +15,7 @@ from src.game.save import Autosaver, AutosaveResult, SaveError, save_game
 from src.input.hotkeys import Hotkeys
 from src.input.keyboard import KeyState
 from src.input.mouse import MouseGestures
+from src.settings import Settings
 from src.ui.hud.interface import Interface
 from src.ui.render.camera import WorldCamera
 from src.ui.render.world_renderer import WorldRenderer
@@ -20,7 +26,15 @@ ERROR_NOTICE_TIME = 5.0
 
 
 class GameView(UIView):
-    def __init__(self, game, on_menu, settings, music):
+    """One match on screen; on_menu returns to the main menu.
+
+    Owns the Game, the world camera and renderer, the input controllers and the
+    Interface. Every frame it updates the game unless the pause menu is open.
+    """
+
+    def __init__(
+        self, game: Game, on_menu: Callable[[], None], settings: Settings, music: Music
+    ) -> None:
         super().__init__()
         self.ui = LazyUIManager()
         self._rebuild_pending = False
@@ -61,7 +75,7 @@ class GameView(UIView):
         self.mouse.bind_drag(arcade.MOUSE_BUTTON_RIGHT, self.camera_controller.drag)
         self.mouse.bind_drag(arcade.MOUSE_BUTTON_MIDDLE, self.camera_controller.drag)
 
-    def _make_interface(self):
+    def _make_interface(self) -> Interface:
         game = self.game
         return Interface(
             game.state,
@@ -90,11 +104,12 @@ class GameView(UIView):
             music=self.music,
         )
 
-    def change_ui_scale(self, scale):
+    def change_ui_scale(self, scale: float) -> None:
         set_ui_scale(scale)
         self._rebuild_pending = True
 
-    def _rebuild_interface(self):
+    def _rebuild_interface(self) -> None:
+        """Recreate all UI at the new scale, keeping tool, selection and open menus."""
         self._rebuild_pending = False
         for root in self.interface.roots:
             self.ui.remove(root)
@@ -108,22 +123,23 @@ class GameView(UIView):
         if self.menu_open:
             self.interface.open_settings()
 
-    def on_show_view(self):
+    def on_show_view(self) -> None:
         super().on_show_view()
         self.window.push_handlers(on_close=self._on_window_close)
 
-    def on_hide_view(self):
+    def on_hide_view(self) -> None:
         self.window.remove_handlers(on_close=self._on_window_close)
         super().on_hide_view()
 
-    def _on_window_close(self):
+    def _on_window_close(self) -> None:
+        """Autosave when the window is closed during a match."""
         self.autosaver.save_now()
 
-    def on_resize(self, width, height):
+    def on_resize(self, width: int, height: int) -> None:
         super().on_resize(width, height)
         self.camera.resize()
 
-    def on_draw(self):
+    def on_draw(self) -> None:
         self.clear()
         controller = self.controller
         self.renderer.draw(
@@ -131,25 +147,28 @@ class GameView(UIView):
         )
         self.ui.draw()
 
-    def on_key_press(self, symbol, modifiers):
+    def on_key_press(self, symbol: int, modifiers: int) -> bool | None:
         if self.hotkeys.handle(symbol):
             return True
         if self.active():
             self.keys.press(symbol)
+        return None
 
-    def on_key_release(self, symbol, modifiers):
+    def on_key_release(self, symbol: int, modifiers: int) -> None:
         self.keys.release(symbol)
 
-    def active(self):
+    def active(self) -> bool:
+        """Field input is accepted: no menu is open."""
         return not self.menu_open
 
-    def playing(self):
+    def playing(self) -> bool:
         return self.active() and self.game.state.playing
 
-    def finished(self):
+    def finished(self) -> bool:
         return self.active() and not self.game.state.playing
 
-    def escape(self):
+    def escape(self) -> None:
+        """Esc closes the top layer: dialog, sub-menu, menu, tool, selection, panel."""
         if self.interface.dialog_open:
             self.interface.close_dialog()
         elif self.interface.saves_open:
@@ -167,7 +186,7 @@ class GameView(UIView):
         else:
             self.open_menu()
 
-    def on_update(self, delta_time):
+    def on_update(self, delta_time: float) -> None:
         if self._rebuild_pending:
             self._rebuild_interface()
         self.interface.update(
@@ -193,28 +212,31 @@ class GameView(UIView):
             if self.controller.selected_cell is not None:
                 self.deselect()
 
-    def blocks(self, x, y):
+    def blocks(self, x: float, y: float) -> bool:
         return self.interface.blocks(x, y)
 
-    def on_mouse_motion(self, x, y, dx, dy):
+    def on_mouse_motion(self, x: int, y: int, dx: int, dy: int) -> None:
         self.controller.mouse_move(x, y)
 
-    def on_mouse_press(self, x, y, button, modifiers):
+    def on_mouse_press(self, x: int, y: int, button: int, modifiers: int) -> None:
         if self.active() and not self.blocks(x, y):
             self.mouse.press(x, y, button)
 
-    def on_mouse_drag(self, x, y, dx, dy, buttons, modifiers):
+    def on_mouse_drag(
+        self, x: int, y: int, dx: int, dy: int, buttons: int, modifiers: int
+    ) -> None:
         self.controller.mouse_move(x, y)
         self.mouse.drag(x, y, dx, dy, buttons)
 
-    def on_mouse_release(self, x, y, button, modifiers):
+    def on_mouse_release(self, x: int, y: int, button: int, modifiers: int) -> None:
         self.mouse.release(x, y, button)
 
-    def on_mouse_scroll(self, x, y, scroll_x, scroll_y):
+    def on_mouse_scroll(self, x: int, y: int, scroll_x: int, scroll_y: int) -> None:
         if self.active() and not self.blocks(x, y):
             self.camera_controller.zoom_at(x, y, scroll_y)
 
-    def field_click(self, x, y):
+    def field_click(self, x: float, y: float) -> None:
+        """Left click on the field: build, aim or select, and show why it failed."""
         if not self.game.state.playing:
             return
         reason = self.controller.click(x, y)
@@ -222,25 +244,26 @@ class GameView(UIView):
             self.interface.notify(reason)
         self.interface.inspect(self.controller.selected_cell)
 
-    def select_tool(self, kind):
+    def select_tool(self, kind: str) -> None:
         self.interface.set_selected(self.controller.select_tool(kind))
 
-    def demolish(self, x, y):
+    def demolish(self, x: int, y: int) -> None:
         ok, reason = self.game.builder.demolish(x, y)
         if not ok:
             self.interface.notify(reason)
 
-    def toggle(self, x, y):
+    def toggle(self, x: int, y: int) -> None:
         ok, reason = self.game.builder.toggle(x, y)
         if not ok:
             self.interface.notify(reason)
 
-    def restore(self, x, y):
+    def restore(self, x: int, y: int) -> None:
         ok, reason = self.game.builder.restore(x, y)
         if not ok:
             self.interface.notify(reason)
 
-    def aim(self, x, y):
+    def aim(self, x: int, y: int) -> None:
+        """Start aiming the pulse emitter at (x, y) if it can fire."""
         ok, reason = self.game.defense.check_pulse((x, y))
         if not ok:
             self.interface.notify(reason)
@@ -248,33 +271,34 @@ class GameView(UIView):
         self.controller.start_aim((x, y))
         self.interface.set_selected(None)
 
-    def _on_game_event(self, event, *args):
+    def _on_game_event(self, event: str, *args: Any) -> None:
         if event == "pulse_fired":
             self.renderer.aim_renderer.add_ring(*args)
 
-    def deselect(self):
+    def deselect(self) -> None:
         self.controller.deselect()
         self.interface.close_inspector()
 
-    def clear_tool(self):
+    def clear_tool(self) -> None:
         self.controller.clear_tool()
         self.interface.set_selected(None)
 
-    def open_menu(self):
+    def open_menu(self) -> None:
         self.menu_open = True
         self.keys.clear()
         self.mouse.clear()
         self.interface.show_pause(True)
 
-    def close_menu(self):
+    def close_menu(self) -> None:
         self.menu_open = False
         self.interface.show_pause(False)
 
-    def toggle_music(self):
+    def toggle_music(self) -> None:
         enabled = self.music.toggle()
         self.interface.notify(f"Музика: {'так' if enabled else 'ні'}")
 
-    def exit_to_menu(self):
+    def exit_to_menu(self) -> None:
+        """Autosave and leave; if saving fails, ask before leaving without it."""
         if self.autosaver.save_now() is AutosaveResult.FAILED:
             self.interface.confirm_exit(
                 "Не вдалося зберегти гру. Вийти без збереження?", self.on_menu
@@ -282,7 +306,7 @@ class GameView(UIView):
             return
         self.on_menu()
 
-    def save(self, path):
+    def save(self, path: str) -> None:
         try:
             save_game(self.game, path)
         except OSError:
@@ -291,7 +315,7 @@ class GameView(UIView):
         self.interface.show_saved()
         self.interface.notify("Збережено")
 
-    def load(self, path):
+    def load(self, path: str) -> None:
         try:
             game = Game.from_save(path)
         except (OSError, SaveError):
@@ -302,7 +326,8 @@ class GameView(UIView):
             return
         self.window.show_view(GameView(game, self.on_menu, self.settings, self.music))
 
-    def restart(self):
+    def restart(self) -> None:
+        """New match with the same world settings."""
         self.window.show_view(
             GameView(
                 Game.new(self.settings.telemetry, self.game.state.world.config),

@@ -1,3 +1,5 @@
+"""Animated pixel-art backdrop of the main menu: base, lights, lasers and corrosion."""
+
 import json
 import math
 import random

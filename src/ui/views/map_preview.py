@@ -1,7 +1,10 @@
+"""Small map picture for the new game menu: rock, deposits and the starting base."""
+
 import arcade
 from PIL import Image
 
 from src.world.terrain import TILE_TYPES
+from src.world.world import World
 
 GROUND = (104, 88, 68)
 ROCK = (148, 148, 156)
@@ -16,7 +19,8 @@ CELL = 3
 BASE_RADIUS = 1
 
 
-def preview_image(world) -> Image.Image:
+def preview_image(world: World) -> Image.Image:
+    """One pixel per cell, scaled up CELL times; the y axis is flipped for images."""
     image = Image.new("RGBA", (world.cols, world.rows), GROUND)
     pixels = image.load()
     assert pixels is not None
@@ -36,7 +40,7 @@ def preview_image(world) -> Image.Image:
     return image.resize(size, Image.Resampling.NEAREST)
 
 
-def preview_texture(world, key: str) -> arcade.Texture:
+def preview_texture(world: World, key: str) -> arcade.Texture:
     return arcade.Texture(
         preview_image(world),
         hash=f"map_preview:{key}",
