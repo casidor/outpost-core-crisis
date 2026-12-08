@@ -71,13 +71,17 @@ def title_font_size(size: float) -> float:
     return max(2, round(size * _ui_scale / TITLE_PIXEL_PT)) * TITLE_PIXEL_PT
 
 
-def load_fonts():
+def load_fonts() -> None:
+    """Register the bundled pixel fonts and arcade's fallback fonts."""
     arcade.resources.load_liberation_fonts()
     for path in sorted(FONT_DIR.glob("*.ttf")):
         arcade.load_font(path)
 
 
-def button_style(size=FONT_SIZE, title=False) -> dict[str, UIStyleBase]:
+def button_style(
+    size: float = FONT_SIZE, title: bool = False
+) -> dict[str, UIStyleBase]:
+    """Text styles of a button for each state: normal, hover, press and disabled."""
     # arcade types font_size as int, but takes floats; title sizes must stay on the
     # 6.75 pt pixel grid, so they are not rounded.
     normal = UITextureButtonStyle(

@@ -1,16 +1,19 @@
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
 import arcade
 from arcade.gui import (
+    Surface,
     UIAnchorLayout,
     UIBoxLayout,
     UILabel,
+    UIOnClickEvent,
     UISlider,
     UISpace,
     UITextureButton,
     UIWidget,
 )
+from arcade.types import RGBOrA255
 
 from src.ui.graphics import ui_atlas
 from src.ui.theme import (
@@ -36,14 +39,22 @@ PANEL_PADDING = 12
 
 
 class Blocker:
-    pass
+    """Marker mixin: clicks on a visible Blocker never reach the game field."""
 
 
 class Label(UILabel):
+    """Text in the UI font, sized by the current UI scale."""
+
     font: tuple[str, ...] = FONT_NAME
     scale_font = staticmethod(font_size)
 
-    def __init__(self, text="", color=TEXT_COLOR, size=FONT_SIZE, **kwargs):
+    def __init__(
+        self,
+        text: str = "",
+        color: RGBOrA255 = TEXT_COLOR,
+        size: float = FONT_SIZE,
+        **kwargs: Any,
+    ) -> None:
         if "width" in kwargs:
             kwargs["width"] = px(kwargs["width"])
         super().__init__(
@@ -54,33 +65,44 @@ class Label(UILabel):
             **kwargs,
         )
 
-    def set_text(self, text):
+    def set_text(self, text: str) -> None:
+        """Change the text only when it differs, so the label is not redrawn."""
         if self.text != text:
             self.text = text
 
 
 class Title(Label):
+    """Heading in the pixel font; its size snaps to the font's pixel grid."""
+
     font = TITLE_FONT
     scale_font = staticmethod(title_font_size)
 
-    def __init__(self, text="", color=TEXT_COLOR, size=FONT_SIZE_BIG, **kwargs):
+    def __init__(
+        self,
+        text: str = "",
+        color: RGBOrA255 = TEXT_COLOR,
+        size: float = FONT_SIZE_BIG,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(text, color, size, **kwargs)
 
 
 class Button(UITextureButton):
+    """Textured button that calls on_click; can be marked selected and carry an icon."""
+
     def __init__(
         self,
-        text,
-        on_click,
-        width,
-        height,
-        tooltip=None,
-        accent="orange",
-        image=None,
-        size=FONT_SIZE,
-        title=False,
-        **kwargs,
-    ):
+        text: str,
+        on_click: Callable[[], None],
+        width: float,
+        height: float,
+        tooltip: str | None = None,
+        accent: str = "orange",
+        image: arcade.Texture | None = None,
+        size: float = FONT_SIZE,
+        title: bool = False,
+        **kwargs: Any,
+    ) -> None:
         self.tooltip = tooltip
         self._handler = on_click
         self._selected = False
@@ -98,15 +120,15 @@ class Button(UITextureButton):
             **kwargs,
         )
 
-    def on_click(self, event):
+    def on_click(self, event: UIOnClickEvent) -> None:
         self._handler()
 
     @property
-    def selected(self):
+    def selected(self) -> bool:
         return self._selected
 
     @selected.setter
-    def selected(self, value):
+    def selected(self, value: bool) -> None:
         if self._selected == value:
             return
         self._selected = value
@@ -119,11 +141,12 @@ class Button(UITextureButton):
             self._textures["hover"] = ui_atlas.button("hover")
         self.trigger_render()
 
-    def do_render(self, surface):
+    def do_render(self, surface: Surface) -> None:
         super().do_render(surface)
         if self.image is None:
             return
         width, height = self.image.size
+        x: float
         if self.text:
             x = px(ICON_PADDING)
         else:
@@ -133,9 +156,17 @@ class Button(UITextureButton):
 
 
 class Panel(Blocker, UIBoxLayout):
+    """Box of widgets on a framed background; accent picks the frame colour."""
+
     def __init__(
-        self, children=(), space=4, padding=PANEL_PADDING, vertical=True, accent=None, **kwargs
-    ):
+        self,
+        children: Iterable[UIWidget] = (),
+        space: float = 4,
+        padding: float = PANEL_PADDING,
+        vertical: bool = True,
+        accent: str | None = None,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(
             vertical=vertical, space_between=px(space), children=children, **kwargs
         )
@@ -144,7 +175,9 @@ class Panel(Blocker, UIBoxLayout):
 
 
 class Bar(Blocker, UIAnchorLayout):
-    def __init__(self, height, **kwargs):
+    """Full-width strip with a border, used for the top and bottom bars."""
+
+    def __init__(self, height: float, **kwargs: Any) -> None:
         super().__init__(size_hint=(1, None), height=px(height), **kwargs)
         self.with_background(color=BAR_COLOR)
         self.with_border(color=OUTLINE_COLOR, width=tx(2))
@@ -158,34 +191,43 @@ def _quantize(value: float) -> float:
 
 
 class Meter(UIWidget):
-    def __init__(self, width, height, color, value=0.0, **kwargs):
+    """Horizontal progress bar; value is 0..1, rounded to METER_STEPS steps."""
+
+    def __init__(
+        self,
+        width: float,
+        height: float,
+        color: RGBOrA255,
+        value: float = 0.0,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(width=px(width), height=px(height), **kwargs)
         self._color = color
         self._value = _quantize(value)
         self.with_background(texture=ui_atlas.well())
 
     @property
-    def color(self):
+    def color(self) -> RGBOrA255:
         return self._color
 
     @color.setter
-    def color(self, color):
+    def color(self, color: RGBOrA255) -> None:
         if color != self._color:
             self._color = color
             self.trigger_render()
 
     @property
-    def value(self):
+    def value(self) -> float:
         return self._value
 
     @value.setter
-    def value(self, value):
+    def value(self, value: float) -> None:
         value = _quantize(value)
         if value != self._value:
             self._value = value
             self.trigger_render()
 
-    def do_render(self, surface):
+    def do_render(self, surface: Surface) -> None:
         self.prepare_render(surface)
         inset = tx(2)
         inner = self.content_width - 2 * inset
@@ -197,21 +239,24 @@ class Meter(UIWidget):
 
 
 class Portrait(UIWidget):
-    def __init__(self, size, **kwargs):
+    """Square well that shows a texture, or a plain colour when there is none."""
+
+    def __init__(self, size: int, **kwargs: Any) -> None:
         size = tx(size)
         super().__init__(width=size, height=size, **kwargs)
-        self._texture = None
-        self._color = None
+        self._texture: arcade.Texture | None = None
+        self._color: RGBOrA255 | None = None
         self.with_background(texture=ui_atlas.well())
 
-    def show(self, texture, color):
+    def show(self, texture: arcade.Texture | None, color: RGBOrA255 | None) -> None:
+        """Show a texture, or the colour if texture is None; redraws only on change."""
         if texture is self._texture and color == self._color:
             return
         self._texture = texture
         self._color = color
         self.trigger_render()
 
-    def do_render(self, surface):
+    def do_render(self, surface: Surface) -> None:
         self.prepare_render(surface)
         inset = tx(4)
         size = self.content_width - 2 * inset
@@ -222,12 +267,16 @@ class Portrait(UIWidget):
 
 
 class Divider(UISpace):
-    def __init__(self, width, height=2, **kwargs):
+    """Thin horizontal line between groups of widgets."""
+
+    def __init__(self, width: float, height: float = 2, **kwargs: Any) -> None:
         super().__init__(width=px(width), height=px(height), **kwargs)
         self.with_background(color=DIVIDER_COLOR)
 
 
 class Stepper(UIAnchorLayout):
+    """Value picker with ‹ and › buttons that steps through a fixed list of options."""
+
     def __init__(
         self,
         options: Sequence[Any],
@@ -236,7 +285,7 @@ class Stepper(UIAnchorLayout):
         width: int,
         height: int,
         value: Any = None,
-    ):
+    ) -> None:
         super().__init__(width=px(width), height=px(height), size_hint=None)
         self.options = list(options)
         self._format = format_value
@@ -256,6 +305,7 @@ class Stepper(UIAnchorLayout):
         return self.options[self._index]
 
     def set_value(self, value: Any) -> None:
+        """Select value, or the nearest option when it is not in the list."""
         if value in self.options:
             self._index = self.options.index(value)
         else:
@@ -266,10 +316,12 @@ class Stepper(UIAnchorLayout):
         self._refresh()
 
     def show_text(self, text: str) -> None:
+        """Show custom text instead of the value until the value changes."""
         self._override = text
         self._refresh()
 
     def step(self, delta: int) -> None:
+        """Move delta options left or right and report the new value."""
         index = self._index + delta
         if not 0 <= index < len(self.options):
             return
@@ -284,7 +336,10 @@ class Stepper(UIAnchorLayout):
         self.up.disabled = self._index == len(self.options) - 1
 
 
-def fixed_cell(widget, width, anchor_x="left", height=None):
+def fixed_cell(
+    widget: UIWidget, width: float, anchor_x: str = "left", height: float | None = None
+) -> UIAnchorLayout:
+    """Wrap widget in a cell of fixed width (and height), so table columns line up."""
     height = px(height) if height else widget.height
     cell = UIAnchorLayout(width=px(width), height=height, size_hint=None)
     cell.add(widget, anchor_x=anchor_x)
@@ -292,11 +347,21 @@ def fixed_cell(widget, width, anchor_x="left", height=None):
 
 
 class Slider(UISlider):
+    """Pixel-art slider: filled track in color and a textured knob."""
+
     KNOB_WIDTH = 10
     KNOB_HEIGHT = 24
     TRACK_HEIGHT = 10
 
-    def __init__(self, width, value=0, min_value=0, max_value=100, step=None, color=GOLD):
+    def __init__(
+        self,
+        width: float,
+        value: float = 0,
+        min_value: float = 0,
+        max_value: float = 100,
+        step: float | None = None,
+        color: RGBOrA255 = GOLD,
+    ) -> None:
         super().__init__(
             value=value,
             min_value=min_value,
@@ -308,7 +373,7 @@ class Slider(UISlider):
         self.color = color
         self._cursor_width = tx(self.KNOB_WIDTH) // 2
 
-    def _render_track(self, surface):
+    def _render_track(self, surface: Surface) -> None:
         track = tx(self.TRACK_HEIGHT)
         inset = tx(2)
         bottom = (self.content_height - track) // 2
@@ -323,10 +388,10 @@ class Slider(UISlider):
                 inset, bottom + inset, fill, track - 2 * inset, self.color
             )
 
-    def _render_steps(self, surface):
+    def _render_steps(self, surface: Surface) -> None:
         pass
 
-    def _render_thumb(self, surface):
+    def _render_thumb(self, surface: Surface) -> None:
         x = round(self._thumb_x - self.content_rect.left - self._cursor_width)
         y = (self.content_height - tx(self.KNOB_HEIGHT)) // 2
         rect = arcade.LBWH(x, y, tx(self.KNOB_WIDTH), tx(self.KNOB_HEIGHT))
