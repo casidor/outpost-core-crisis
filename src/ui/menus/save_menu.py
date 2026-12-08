@@ -1,3 +1,5 @@
+"""Save and load menus: slot list with tabs, actions per slot and confirmations."""
+
 from collections.abc import Callable
 from functools import partial
 
@@ -29,6 +31,7 @@ PathHandler = Callable[[str], None]
 
 
 def describe(info: SaveInfo) -> str:
+    """One-line slot summary: game time, save date and the result if finished."""
     if not info.exists:
         return "порожньо"
     if not info.readable or info.saved_at is None:
@@ -40,6 +43,12 @@ def describe(info: SaveInfo) -> str:
 
 
 class SaveMenu:
+    """Slot list for saving (manual slots) or loading (manual and auto tabs).
+
+    on_pick gets the chosen file path. Overwriting, deleting and, if asked,
+    loading go through a confirmation dialog that hides the list meanwhile.
+    """
+
     def __init__(
         self,
         mode: str,
@@ -90,6 +99,7 @@ class SaveMenu:
         self.panel.visible = value
 
     def escape(self) -> None:
+        """Esc closes the dialog first, then the menu."""
         if self.dialog.visible:
             self.dialog.close()
         else:
@@ -102,6 +112,7 @@ class SaveMenu:
         self.refresh()
 
     def refresh(self) -> None:
+        """Re-read slot files from disk and rebuild the rows of the current tab."""
         self.rows.clear()
         infos = manual_slots() if self.tab == MANUAL else autosaves()
         if not infos:
@@ -149,6 +160,7 @@ class SaveMenu:
         self.dialog.show(message, action, on_close=self._after_dialog)
 
     def _after_dialog(self) -> None:
+        """Show the list again (with fresh rows) if the menu is still open."""
         if self._open:
             self.panel.visible = True
             self.refresh()

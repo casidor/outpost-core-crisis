@@ -1,3 +1,7 @@
+"""Pause menu: resume, save, load, settings, exit to the main menu."""
+
+from collections.abc import Callable
+
 from arcade.gui import UIAnchorLayout
 
 from src.ui.theme import DIM_TEXT_COLOR, FONT_SIZE_BIG
@@ -7,8 +11,21 @@ BUTTON_WIDTH = 260
 BUTTON_HEIGHT = 44
 
 
+Action = Callable[[], None]
+
+
 class PauseMenu:
-    def __init__(self, on_resume, on_save, on_load, on_settings, on_menu, info=""):
+    """Centred panel with the pause actions; info is a dim line under the title."""
+
+    def __init__(
+        self,
+        on_resume: Action,
+        on_save: Action,
+        on_load: Action,
+        on_settings: Action,
+        on_menu: Action,
+        info: str = "",
+    ) -> None:
         buttons = [
             Button(text, handler, BUTTON_WIDTH, BUTTON_HEIGHT)
             for text, handler in (
@@ -30,9 +47,9 @@ class PauseMenu:
         self.root.add(self.panel, anchor_x="center", anchor_y="center")
 
     @property
-    def visible(self):
-        return self.panel.visible
+    def visible(self) -> bool:
+        return bool(self.panel.visible)
 
     @visible.setter
-    def visible(self, value):
+    def visible(self, value: bool) -> None:
         self.panel.visible = value

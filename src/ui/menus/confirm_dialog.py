@@ -1,3 +1,5 @@
+"""Yes/No confirmation dialog."""
+
 from collections.abc import Callable
 
 from arcade.gui import UIBoxLayout
@@ -13,6 +15,8 @@ Action = Callable[[], None]
 
 
 class ConfirmDialog:
+    """Asks "Are you sure?"; on_yes runs on Yes, on_close after either answer."""
+
     def __init__(self) -> None:
         self._on_yes: Action | None = None
         self._on_close: Action | None = None
