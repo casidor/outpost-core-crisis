@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from enum import Enum
 from typing import TYPE_CHECKING
 
 from src.game.save.files import save_game
@@ -13,6 +14,14 @@ if TYPE_CHECKING:
 AUTOSAVE_INTERVAL = 120.0
 
 
+class AutosaveResult(Enum):
+    """What an autosave attempt did, so the UI can tell a skip from a failure."""
+
+    SKIPPED = "skipped"
+    SAVED = "saved"
+    FAILED = "failed"
+
+
 class Autosaver:
     """Saves every AUTOSAVE_INTERVAL seconds of game time into rotating files."""
 
@@ -20,15 +29,19 @@ class Autosaver:
         self.game = game
         self.next_at = game.state.elapsed + AUTOSAVE_INTERVAL
 
-    def update(self) -> bool:
+    def update(self) -> AutosaveResult:
         if self.game.state.elapsed < self.next_at:
-            return False
+            return AutosaveResult.SKIPPED
         return self.save_now()
 
-    def save_now(self) -> bool:
+    def save_now(self) -> AutosaveResult:
         state = self.game.state
         if not state.playing:
-            return False
-        save_game(self.game, next_autosave_path())
-        self.next_at = state.elapsed + AUTOSAVE_INTERVAL
-        return True
+            return AutosaveResult.SKIPPED
+        try:
+            save_game(self.game, next_autosave_path())
+        except OSError:
+            return AutosaveResult.FAILED
+        finally:
+            self.next_at = state.elapsed + AUTOSAVE_INTERVAL
+        return AutosaveResult.SAVED

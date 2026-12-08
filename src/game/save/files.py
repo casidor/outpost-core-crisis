@@ -7,7 +7,7 @@ import os
 import re
 from typing import TYPE_CHECKING
 
-from src.game.save.serialize import SaveError, state_from_dict, state_to_dict
+from src.game.save.serialize import CorruptSaveError, state_from_dict, state_to_dict
 from src.game.state import GameState
 
 if TYPE_CHECKING:
@@ -22,18 +22,22 @@ def save_game(game: Game, path: str) -> None:
     text = _to_json(state_to_dict(game.state))
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     temp_path = f"{path}.tmp"
-    with open(temp_path, "w", encoding="utf-8") as file:
-        file.write(text)
-    os.replace(temp_path, path)
+    try:
+        with open(temp_path, "w", encoding="utf-8") as file:
+            file.write(text)
+        os.replace(temp_path, path)
+    finally:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
 
 
 def load_game(path: str) -> GameState:
-    """Read a save file; raises SaveError if its content is broken."""
+    """Read a save file; raises a SaveError subclass if it cannot be used."""
     with open(path, encoding="utf-8") as file:
         try:
             return state_from_dict(json.load(file))
         except (KeyError, TypeError, ValueError) as error:
-            raise SaveError("Файл збереження пошкоджено") from error
+            raise CorruptSaveError("Файл збереження пошкоджено") from error
 
 
 def _to_json(data: object) -> str:

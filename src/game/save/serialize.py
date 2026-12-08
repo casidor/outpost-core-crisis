@@ -17,9 +17,15 @@ SaveData = dict[str, Any]
 
 
 class SaveError(Exception):
-    """A save file is broken or from an unsupported version."""
+    """Base for every problem with a save file; the UI catches this one."""
 
-    pass
+
+class CorruptSaveError(SaveError):
+    """The file is not valid JSON or misses required fields."""
+
+
+class SaveVersionError(SaveError):
+    """The save was written by a format version this build cannot read."""
 
 
 def state_to_dict(state: GameState) -> SaveData:
@@ -46,9 +52,11 @@ def state_to_dict(state: GameState) -> SaveData:
 
 
 def state_from_dict(data: SaveData) -> GameState:
-    """Rebuild a match from saved data; raises SaveError for unknown versions."""
+    """Rebuild a match from saved data; raises a SaveError subclass if unusable."""
+    if not isinstance(data, dict):
+        raise CorruptSaveError("Файл збереження пошкоджено")
     if data.get("version") != SAVE_VERSION:
-        raise SaveError("Непідтримувана версія збереження")
+        raise SaveVersionError("Непідтримувана версія збереження")
     terrain = _read_terrain(data["terrain"])
     cols, rows = terrain.cols, terrain.rows
     world = World(

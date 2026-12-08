@@ -1,10 +1,12 @@
 from collections.abc import Iterator
 
-from arcade.gui import UIWidget
+from arcade.gui import UIAnchorLayout, UIWidget
 
 from src.ui.bottom_bar import BottomBar
+from src.ui.confirm_dialog import ConfirmDialog
+from src.ui.error_dialog import ErrorDialog
 from src.ui.hover_info import HoverInfo
-from src.ui.hud import Hud
+from src.ui.hud import NOTICE_TIME, Hud
 from src.ui.inspector.inspector import Inspector
 from src.ui.names import building_name, difficulty_name, map_type_name
 from src.ui.pause_menu import PauseMenu
@@ -97,6 +99,12 @@ class Interface:
         self.settings_menu = SettingsMenu(settings, music, self.close_settings, on_ui_scale)
         self.save_menu = SaveMenu(SAVE, self._save_to, self.close_saves)
         self.load_menu = SaveMenu(LOAD, on_load, self.close_loads, confirm_load=True)
+        self.error_dialog = ErrorDialog()
+        self.exit_dialog = ConfirmDialog()
+        self.dialogs = UIAnchorLayout()
+        self.dialogs.add(self.error_dialog.panel, anchor_x="center", anchor_y="center")
+        self.dialogs.add(self.exit_dialog.panel, anchor_x="center", anchor_y="center")
+        self._menu_open = False
         self.tooltip = Tooltip()
         self.hover_info = HoverInfo()
         self.world = state.world
@@ -123,6 +131,7 @@ class Interface:
             self.settings_menu.root,
             self.save_menu.root,
             self.load_menu.root,
+            self.dialogs,
             self.hover_info.root,
             self.tooltip.root,
         ]
@@ -190,8 +199,8 @@ class Interface:
             lines.append(f"Корозія: {world.corrosion.intensity(*cell):.0%}")
         return lines
 
-    def notify(self, text):
-        self.hud.notify(text)
+    def notify(self, text, duration=NOTICE_TIME):
+        self.hud.notify(text, duration)
 
     def show_saved(self):
         self.hud.show_saved()
@@ -255,10 +264,34 @@ class Interface:
         menu.escape()
 
     def _save_to(self, path):
-        self._on_save(path)
         self.close_saves()
+        self._on_save(path)
+
+    @property
+    def dialog_open(self):
+        return self.error_dialog.visible or self.exit_dialog.visible
+
+    def show_error(self, message):
+        """Modal error with OK; the pause menu hides behind it and comes back after."""
+        self.pause_menu.visible = False
+        self.error_dialog.show(message, on_close=self._after_dialog)
+
+    def confirm_exit(self, message, on_exit):
+        """Ask before leaving when the progress could not be saved."""
+        self.pause_menu.visible = False
+        self.exit_dialog.show(message, on_exit, on_close=self._after_dialog)
+
+    def close_dialog(self):
+        if self.error_dialog.visible:
+            self.error_dialog.close()
+        if self.exit_dialog.visible:
+            self.exit_dialog.close()
+
+    def _after_dialog(self):
+        self.pause_menu.visible = self._menu_open
 
     def show_pause(self, visible):
+        self._menu_open = visible
         self.pause_menu.visible = visible
         self.settings_menu.visible = False
         self.save_menu.visible = False

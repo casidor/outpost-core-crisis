@@ -6,7 +6,7 @@ from arcade.gui import UIView
 from src.controllers.camera_controller import CameraController
 from src.controllers.world_controller import WorldController
 from src.game.game import Game
-from src.game.save import Autosaver, SaveError, save_game
+from src.game.save import Autosaver, AutosaveResult, SaveError, save_game
 from src.input.hotkeys import Hotkeys
 from src.input.keyboard import KeyState
 from src.input.mouse import MouseGestures
@@ -15,6 +15,8 @@ from src.ui.interface import Interface
 from src.ui.theme import set_ui_scale
 from src.ui.ui_manager import LazyUIManager
 from src.ui.world_renderer import WorldRenderer
+
+ERROR_NOTICE_TIME = 5.0
 
 
 class GameView(UIView):
@@ -148,7 +150,9 @@ class GameView(UIView):
         return self.active() and not self.game.state.playing
 
     def escape(self):
-        if self.interface.saves_open:
+        if self.interface.dialog_open:
+            self.interface.close_dialog()
+        elif self.interface.saves_open:
             self.interface.escape_saves()
         elif self.interface.settings_open:
             self.interface.close_settings()
@@ -176,8 +180,11 @@ class GameView(UIView):
         if not self.menu_open:
             self.renderer.update(delta_time * self.game.clock.rate)
             self.game.update(delta_time)
-            if self.autosaver.update():
+            result = self.autosaver.update()
+            if result is AutosaveResult.SAVED:
                 self.interface.show_saved()
+            elif result is AutosaveResult.FAILED:
+                self.interface.notify("Автозбереження не вдалося", ERROR_NOTICE_TIME)
             self.camera_controller.update(delta_time)
             self.controller.update()
         if not self.game.state.playing:
@@ -268,11 +275,19 @@ class GameView(UIView):
         self.interface.notify(f"Музика: {'так' if enabled else 'ні'}")
 
     def exit_to_menu(self):
-        self.autosaver.save_now()
+        if self.autosaver.save_now() is AutosaveResult.FAILED:
+            self.interface.confirm_exit(
+                "Не вдалося зберегти гру. Вийти без збереження?", self.on_menu
+            )
+            return
         self.on_menu()
 
     def save(self, path):
-        save_game(self.game, path)
+        try:
+            save_game(self.game, path)
+        except OSError:
+            self.interface.show_error("Не вдалося зберегти гру")
+            return
         self.interface.show_saved()
         self.interface.notify("Збережено")
 
@@ -281,7 +296,9 @@ class GameView(UIView):
             game = Game.from_save(path)
         except (OSError, SaveError):
             self.interface.close_loads()
-            self.interface.notify("Немає збереження або файл пошкоджено")
+            self.interface.notify(
+                "Немає збереження або файл пошкоджено", ERROR_NOTICE_TIME
+            )
             return
         self.window.show_view(GameView(game, self.on_menu, self.settings, self.music))
 
