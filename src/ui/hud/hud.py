@@ -1,12 +1,14 @@
 """HUD: resources, energy, threat, game speed, notices and the end screen."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from functools import partial
 
 import arcade
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UIImage
 
+from src.balance import Endgame
 from src.game.clock import SPEEDS, Clock
+from src.game.director.director import find_megastructure
 from src.game.network import NetworkSystem
 from src.game.state import MAX_THREAT, GameState, Status
 from src.settings import Settings
@@ -14,6 +16,7 @@ from src.ui.graphics import sprites, ui_atlas
 from src.ui.graphics.sprite_layout import ITEM_SIZE
 from src.ui.names import resource_name
 from src.ui.theme import (
+    ACCENTS,
     BLUE,
     DIM_TEXT_COLOR,
     FONT_SIZE,
@@ -26,6 +29,7 @@ from src.ui.theme import (
     tx,
 )
 from src.ui.widgets import Button, Divider, Label, Meter, Panel, Title
+from src.world.buildings import Megastructure
 from src.world.resources import RESOURCES
 
 EDGE = 4
@@ -51,6 +55,7 @@ TIME_BUTTON_SIZE = 28
 
 SAVE_ICON_SIZE = 18
 SAVE_ICON_TIME = 1.5
+SYNC_MARKS = tuple(stage / Endgame.STAGES for stage in range(1, Endgame.STAGES))
 
 
 def clock_text(seconds: float) -> str:
@@ -186,7 +191,9 @@ class Hud:
             vertical=False, space_between=px(8), children=[self.threat_rate, self.threat_value]
         )
         header = UIAnchorLayout(width=px(STATUS_WIDTH), height=px(HEADER_HEIGHT), size_hint=None)
-        header.add(Label("Загроза", color=VIOLET), anchor_x="left")
+        self.status_title = Label("Загроза", color=VIOLET)
+        self._status_accent = "violet"
+        header.add(self.status_title, anchor_x="left")
         header.add(values, anchor_x="right")
         self.threat_meter = Meter(STATUS_WIDTH, METER_HEIGHT, VIOLET)
 
@@ -334,11 +341,39 @@ class Hud:
         self.energy_text.update_font(font_color=RED if deficit else TEXT_COLOR)
 
     def _update_status(self) -> None:
-        threat = self.state.threat / MAX_THREAT
-        self.threat_value.set_text(f"{threat:.0%}")
-        self.threat_meter.value = threat
-        self.threat_rate.set_text(f"+{self.state.threat_rate:.2f}%/с")
+        """Threat meter, or the megastructure sync meter once the final has begun."""
+        mega = find_megastructure(self.state.world) if self.state.director.final else None
+        if mega is None:
+            self._show_threat()
+        else:
+            self._show_sync(mega)
         self.time.set_text(clock_text(self.state.elapsed))
+
+    def _show_threat(self) -> None:
+        threat = self.state.threat / MAX_THREAT
+        self._set_status("Загроза", "violet", threat, ())
+        self.threat_value.set_text(f"{threat:.0%}")
+        self.threat_rate.set_text(f"+{self.state.threat_rate:.2f}%/с")
+
+    def _show_sync(self, mega: Megastructure) -> None:
+        share = mega.charge / mega.capacity
+        self._set_status("Синхронізація", "gold", share, SYNC_MARKS)
+        self.threat_value.set_text(f"{share:.0%}")
+        self.threat_rate.set_text("")
+
+    def _set_status(
+        self, title: str, accent: str, value: float, marks: Sequence[float]
+    ) -> None:
+        """Retitle and recolour the status panel; accent is a key of ACCENTS."""
+        self.status_title.set_text(title)
+        color = ACCENTS[accent]
+        if accent != self._status_accent:
+            self._status_accent = accent
+            self.status_title.update_font(font_color=color)
+            self.status_panel.with_background(texture=ui_atlas.panel(accent))
+        self.threat_meter.color = color
+        self.threat_meter.marks = marks
+        self.threat_meter.value = value
 
     def update_controls(self) -> None:
         """Highlight pause or the current speed; runs every frame, unlike update()."""

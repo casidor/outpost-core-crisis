@@ -184,6 +184,8 @@ class Bar(Blocker, UIAnchorLayout):
 
 
 METER_STEPS = 100
+MARK_FILLED_COLOR = (15, 15, 25, 220)
+MARK_EMPTY_COLOR = (120, 120, 140, 200)
 
 
 def _quantize(value: float) -> float:
@@ -191,7 +193,10 @@ def _quantize(value: float) -> float:
 
 
 class Meter(UIWidget):
-    """Horizontal progress bar; value is 0..1, rounded to METER_STEPS steps."""
+    """Horizontal progress bar; value is 0..1, rounded to METER_STEPS steps.
+
+    marks are 0..1 positions of thin dividers: dark over the fill, light over the rest.
+    """
 
     def __init__(
         self,
@@ -199,11 +204,13 @@ class Meter(UIWidget):
         height: float,
         color: RGBOrA255,
         value: float = 0.0,
+        marks: Sequence[float] = (),
         **kwargs: Any,
     ) -> None:
         super().__init__(width=px(width), height=px(height), **kwargs)
         self._color = color
         self._value = _quantize(value)
+        self._marks = tuple(marks)
         self.with_background(texture=ui_atlas.well())
 
     @property
@@ -227,15 +234,29 @@ class Meter(UIWidget):
             self._value = value
             self.trigger_render()
 
+    @property
+    def marks(self) -> tuple[float, ...]:
+        return self._marks
+
+    @marks.setter
+    def marks(self, marks: Sequence[float]) -> None:
+        new_marks = tuple(marks)
+        if new_marks != self._marks:
+            self._marks = new_marks
+            self.trigger_render()
+
     def do_render(self, surface: Surface) -> None:
         self.prepare_render(surface)
         inset = tx(2)
         inner = self.content_width - 2 * inset
+        height = self.content_height - 2 * inset
         fill = round(inner * self._value)
         if fill >= 1:
-            arcade.draw_lbwh_rectangle_filled(
-                inset, inset, fill, self.content_height - 2 * inset, self._color
-            )
+            arcade.draw_lbwh_rectangle_filled(inset, inset, fill, height, self._color)
+        for mark in self._marks:
+            x = inset + round(inner * mark)
+            color = MARK_FILLED_COLOR if mark <= self._value else MARK_EMPTY_COLOR
+            arcade.draw_lbwh_rectangle_filled(x, inset, tx(1), height, color)
 
 
 class Portrait(UIWidget):
