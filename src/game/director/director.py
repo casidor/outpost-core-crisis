@@ -82,10 +82,10 @@ class Director(System):
         return max(Corrosion.MIN_POWER, min(Corrosion.MAX_POWER, power))
 
     def warn(self, state: GameState, cell: tuple[int, int], power: float) -> None:
-        """Announce a core at cell; it spawns after WARNING_TIME."""
+        """Announce a core at cell; it spawns after WARNING_TIME (shorter in the final)."""
         memory = state.director
         memory.phase = DirectorPhase.WARNING
-        memory.timer = Balance.WARNING_TIME
+        memory.timer = Endgame.WARNING_TIME if memory.final else Balance.WARNING_TIME
         memory.pending = cell
         memory.pending_power = power
         state.emit("core_incoming", *cell)

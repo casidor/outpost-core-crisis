@@ -40,6 +40,10 @@ class DefenseManager(CommandManager):
             return False, "Поза радіусом дії"
         spec = emitter.spec
         emitter.spend()
-        self.corrosion.apply_pulse(*target_cell, spec.radius, spec.strength, spec.core_damage)
+        cuts = self.corrosion.apply_pulse(
+            *target_cell, spec.radius, spec.strength, spec.core_damage
+        )
         self.state.emit("pulse_fired", *target_cell, spec.radius)
+        for lost in cuts:
+            self.state.emit("tentacle_cut", lost)
         return OK

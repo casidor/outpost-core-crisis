@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import deque
 from typing import TYPE_CHECKING
 
@@ -40,10 +41,13 @@ class CorrosionDecay:
             for cell in tentacle.cells
         }
 
-    def check_cuts(self, tentacles: list[Tentacle]) -> None:
-        """Find tentacle parts no longer connected to their core after a pulse."""
-        for tentacle in tentacles:
-            self._check_cut(tentacle)
+    def check_cuts(self, tentacles: list[Tentacle]) -> list[int]:
+        """Find tentacle parts no longer connected to their core after a pulse.
+
+        Returns how many cells each cut-off head lost, one entry per cut tentacle.
+        """
+        lost = (self._check_cut(tentacle) for tentacle in tentacles)
+        return [cells for cells in lost if cells is not None]
 
     def update(self, delta_time: float) -> None:
         """Shrink every withering cell."""
@@ -51,16 +55,30 @@ class CorrosionDecay:
         for x, y in corrosion.withering_cells():
             corrosion.weaken(x, y, Corrosion.WITHER_RATE * delta_time)
 
-    def _check_cut(self, tentacle: Tentacle) -> None:
-        """Wither cells cut off from the core; if the head is cut off, regrow later."""
+    def _check_cut(self, tentacle: Tentacle) -> int | None:
+        """Wither cells cut off from the core; a cut-off head regrows from the cut.
+
+        The head moves to the surviving cell nearest to where it was, so a shot at
+        the tip costs the tentacle little, while a cut near the core sends it far back.
+        Returns the number of lost cells if the head was cut off, otherwise None.
+        """
         corrosion = self.world.corrosion
         core = (tentacle.core.x, tentacle.core.y)
         alive = {cell for cell in tentacle.cells if corrosion.infected(*cell)}
         connected = self._connected(core, alive)
-        self._wither_all(alive - connected)
+        cut_off = alive - connected
+        self._wither_all(cut_off)
+        lost = len(tentacle.cells) - len(connected)
         tentacle.cells = connected
-        if tentacle.head != core and tentacle.head not in connected:
+        if tentacle.head == core or tentacle.head in connected:
+            return None
+        if connected:
+            head = tentacle.head
+            cut = min(connected, key=lambda cell: math.dist(cell, head))
+            tentacle.regrow_from(cut, Corrosion.REGROW_DELAY)
+        else:
             tentacle.regrow(Corrosion.REGROW_DELAY)
+        return lost
 
     def _connected(self, start: Cell, cells: set[Cell]) -> set[Cell]:
         """Breadth-first search: the part of cells reachable from start."""

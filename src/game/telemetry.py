@@ -41,6 +41,7 @@ COLUMNS = (
     "core_power_max",
     "tentacles",
     "corrosion_cells",
+    "cut_cells",
     "built",
     "events",
     "status",
@@ -59,6 +60,7 @@ class Telemetry(System):
         self._next_time = 0.0
         self._finished = False
         self._events: Counter[str] = Counter()
+        self._cut_cells = 0
         state.subscribe(self._on_event)
         TELEMETRY_DIR.mkdir(exist_ok=True)
         name = datetime.now().strftime("run_%Y-%m-%d_%H-%M-%S.csv")
@@ -78,6 +80,8 @@ class Telemetry(System):
 
     def _on_event(self, event: str, *args: Any) -> None:
         self._events[event] += 1
+        if event == "tentacle_cut":
+            self._cut_cells += args[0]
 
     def _write(self, row: Iterable[object]) -> None:
         with open(self._path, "a", newline="", encoding="utf-8") as file:
@@ -113,11 +117,13 @@ class Telemetry(System):
             max((core.power for core in corrosion.cores), default=0.0),
             sum(len(core.tentacles) for core in corrosion.cores),
             len(corrosion.infected_cells()),
+            self._cut_cells,
             _counts(Counter(building.kind for building in standing)),
             _counts(self._events),
             state.status.value,
         ))
         self._events.clear()
+        self._cut_cells = 0
 
 
 def _corrosion_distance(cells: set[tuple[int, int]], target: Building | None) -> object:

@@ -104,8 +104,12 @@ class Tentacle:
 
     def regrow(self, delay: float) -> None:
         """Move the head back to the core and wait delay seconds before growing."""
-        self.head = (self.core.x, self.core.y)
+        self.regrow_from((self.core.x, self.core.y), delay)
         self.travelled = 0.0
+
+    def regrow_from(self, cell: Cell, delay: float) -> None:
+        """Move the head to cell (where it was cut) and wait delay seconds before growing."""
+        self.head = cell
         self.step_timer = 0.0
         self.regrow_timer = delay
 

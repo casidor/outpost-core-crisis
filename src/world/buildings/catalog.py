@@ -157,7 +157,7 @@ _SPECS = (
         max_hp=500.0,
         heat=5.0,
         power_use=20.0,
-        capacity=3000.0,
+        capacity=6000.0,
     ),
 )
 

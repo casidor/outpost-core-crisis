@@ -77,8 +77,11 @@ class CorrosionSystem(System):
 
     def apply_pulse(
         self, x: int, y: int, radius: int, strength: float, core_damage: float
-    ) -> None:
-        """Weaken corrosion in radius, damage cores inside it and check for cuts."""
+    ) -> list[int]:
+        """Weaken corrosion in radius, damage cores inside it and check for cuts.
+
+        Returns the cells lost by each tentacle whose head was cut off.
+        """
         corrosion = self.world.corrosion
         for cell_x, cell_y, _ in corrosion.cells_around(x, y, radius):
             if corrosion.core_at(cell_x, cell_y) is None:
@@ -86,7 +89,7 @@ class CorrosionSystem(System):
         for core in corrosion.cores:
             if math.dist((core.x, core.y), (x, y)) <= radius:
                 core.damage(core_damage)
-        self.decay.check_cuts(list(self._tentacles()))
+        return self.decay.check_cuts(list(self._tentacles()))
 
     def _tentacles(self) -> Iterator[Tentacle]:
         for core in self.world.corrosion.cores:
