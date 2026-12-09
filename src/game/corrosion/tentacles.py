@@ -42,7 +42,7 @@ class TentacleMover:
         A step across a shield border hits the shield instead. Returns False when the
         tentacle cannot move (no map yet, target reached or blocked).
         """
-        distances = self.planner.distances(tentacle.target)
+        distances = self.planner.distances(tentacle)
         if distances is None:
             return False
         x, y = tentacle.head

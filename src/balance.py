@@ -21,6 +21,11 @@ class Corrosion:
     PATH_NOISE: Final = 2.0
     TARGET_TOLERANCE: Final = 0.1
     ISLAND_RADIUS: Final = 8
+    FOCUS_SHARE: Final = 0.4
+    APPROACH_RADIUS: Final = 8
+    SECTOR_COST: Final = 8.0
+    SECTOR_SHARE: Final = 0.5
+    KEEP_BONUS: Final = 3.0
     WITHER_RATE: Final = 0.15
     REGROW_DELAY: Final = 15.0
     SHIELD_COST: Final = 50.0
@@ -86,3 +91,5 @@ class Endgame:
     NEAR_SPAWN_DISTANCE: Final = 15
     NEAR_SPAWN_MAX_DISTANCE: Final = 25
     WARNING_TIME: Final = 8.0
+    FOCUS_SHARE: Final = 0.6
+    LAST_STAGE_SHARE: Final = 0.8

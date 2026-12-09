@@ -50,12 +50,17 @@ class CorrosionSystem(System):
         self._damage(state, delta_time)
 
     def _follow_stage(self, state: GameState) -> None:
-        """Final stages: faster tentacles from stage 2, all on the hottest at the last."""
+        """Final stages: faster tentacles from stage 2 and more heads on the main target."""
         stage = state.director.stage if state.director.final else 0
         self.mover.speed = Endgame.TENTACLE_SPEEDUP if stage >= 2 else 1.0
-        focus = stage >= Endgame.STAGES
-        if focus != self.planner.focus:
-            self.planner.focus = focus
+        if stage >= Endgame.STAGES:
+            share = Endgame.LAST_STAGE_SHARE
+        elif stage:
+            share = Endgame.FOCUS_SHARE
+        else:
+            share = Corrosion.FOCUS_SHARE
+        if share != self.planner.share:
+            self.planner.share = share
             self.planner.invalidate()
 
     def spawn_core(self, x: int, y: int, power: float) -> CorrosionCore:
