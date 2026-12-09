@@ -36,7 +36,7 @@ def load_game(path: str) -> GameState:
     with open(path, encoding="utf-8") as file:
         try:
             return state_from_dict(json.load(file))
-        except (KeyError, TypeError, ValueError) as error:
+        except (KeyError, IndexError, AttributeError, TypeError, ValueError) as error:
             raise CorruptSaveError("Файл збереження пошкоджено") from error
 
 
