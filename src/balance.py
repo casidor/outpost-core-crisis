@@ -74,3 +74,13 @@ class Deposits:
     MIN_CLUSTER_DISTANCE: Final = 6
     EDGE_RADIUS: Final = 2
     OPEN_CHANCE: Final = 0.25
+
+
+class Endgame:
+    """Megastructure charging: stages and the pressure they bring."""
+
+    STAGES: Final = 3
+    CHARGING_HEAT: Final = 20.0
+    TENTACLE_SPEEDUP: Final = 1.5
+    EXTRA_CORES: Final = 1
+    NEAR_SPAWN_DISTANCE: Final = 15

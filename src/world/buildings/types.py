@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, TypeVar
 
+from src.balance import Endgame
 from src.world.buildings.base import Building
 from src.world.buildings.specs import (
     BuildingSpec,
@@ -264,8 +265,31 @@ class Shield(ChargeableBuilding[ShieldSpec]):
 
 
 class Megastructure(ChargeableBuilding[ChargeableSpec]):
-    """Final objective: the game is won when its charge is full."""
+    """Final objective: charges through STAGES stages; the game is won when full.
+
+    While charging it runs far hotter than any other building, so the corrosion
+    targets it on its own; a ruin falls back to the start of its current stage.
+    """
 
     @property
     def objective_complete(self) -> bool:
         return self.full
+
+    @property
+    def stage_size(self) -> float:
+        return self.capacity / Endgame.STAGES
+
+    @property
+    def stage(self) -> int:
+        """Current charging stage, 1..STAGES."""
+        return min(Endgame.STAGES, int(self.charge // self.stage_size) + 1)
+
+    @property
+    def heat(self) -> float:
+        if not self.operational or self.full:
+            return super().heat
+        return Endgame.CHARGING_HEAT * self.power
+
+    def reset_to_stage_start(self) -> None:
+        """Drop the charge back to where the current stage began."""
+        self.charge = (self.stage - 1) * self.stage_size
