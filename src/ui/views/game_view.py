@@ -317,7 +317,7 @@ class GameView(UIView):
 
     def load(self, path: str) -> None:
         try:
-            game = Game.from_save(path)
+            game = Game.from_save(path, self.settings.telemetry)
         except (OSError, SaveError):
             self.interface.close_loads()
             self.interface.notify(

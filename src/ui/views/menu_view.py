@@ -174,7 +174,7 @@ class MenuView(UIView):
 
     def load_from(self, path: str) -> None:
         try:
-            game = Game.from_save(path)
+            game = Game.from_save(path, self.settings.telemetry)
         except (OSError, SaveError):
             self.close_saves()
             self.notice.set_text("Немає збереження або файл пошкоджено")

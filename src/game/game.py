@@ -45,7 +45,7 @@ class Game:
             self.corrosion,
             OutcomeSystem(),
         ]
-        self.telemetry = Telemetry(self.network) if telemetry else None
+        self.telemetry = Telemetry(state, self.network) if telemetry else None
 
     @classmethod
     def new(
@@ -58,9 +58,9 @@ class Game:
         return cls(GameState(build_world(seed=seed, config=config)), telemetry)
 
     @classmethod
-    def from_save(cls, path: str) -> "Game":
+    def from_save(cls, path: str, telemetry: bool = False) -> "Game":
         """Continue a match from a save file."""
-        return cls(load_game(path))
+        return cls(load_game(path), telemetry)
 
     def update(self, delta_time: float) -> None:
         """Run as many ticks as the clock gives for this frame."""
