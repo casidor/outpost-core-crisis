@@ -11,6 +11,7 @@ from src.world.buildings.specs import (
     BuildingSpec,
     ChargeableSpec,
     DrillSpec,
+    FuelGeneratorSpec,
     ProcessorSpec,
     PulseSpec,
     RepairStationSpec,
@@ -52,6 +53,49 @@ class CommandCenter(Node):
 
 class Generator(Building[BuildingSpec]):
     """Produces a constant power_output while operational."""
+
+
+class FuelGenerator(Building[FuelGeneratorSpec]):
+    """Produces power and heat only while it has fuel burning.
+
+    The fuel system takes a unit from the stock whenever fuel_left runs out;
+    update() burns it down while the building is operational.
+    """
+
+    def __init__(self, spec: FuelGeneratorSpec, x: int, y: int) -> None:
+        super().__init__(spec, x, y)
+        self.fuel_left = 0.0
+
+    def to_dict(self) -> StateData:
+        return {**super().to_dict(), "fuel_left": self.fuel_left}
+
+    def restore(self, data: StateData) -> None:
+        super().restore(data)
+        self.fuel_left = data["fuel_left"]
+
+    @property
+    def burning(self) -> bool:
+        return self.operational and self.fuel_left > 0
+
+    @property
+    def power_output(self) -> float:
+        return self.spec.power_output if self.burning else 0.0
+
+    @property
+    def heat(self) -> float:
+        return self.spec.heat if self.burning else 0.0
+
+    @property
+    def idle_reason(self) -> str | None:
+        if self.network is None:
+            return "Немає підключення до мережі"
+        if not self.network.has_storage:
+            return "Немає зв'язку зі сховищем"
+        return None if self.burning else "Немає вугілля"
+
+    def update(self, world: World, delta_time: float) -> dict[str, int]:
+        self.fuel_left = max(0.0, self.fuel_left - delta_time)
+        return {}
 
 
 class Drill(Building[DrillSpec]):

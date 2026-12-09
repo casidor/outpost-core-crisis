@@ -12,6 +12,7 @@ from src.game.save import load_game
 from src.game.state import GameState
 from src.game.systems import (
     BuildingSystem,
+    FuelSystem,
     HeatSystem,
     OutcomeSystem,
     ProcessingSystem,
@@ -38,6 +39,7 @@ class Game:
         self.defense = DefenseManager(state, self.corrosion)
         self.systems: list[System] = [
             self.network,
+            FuelSystem(),
             ProcessingSystem(),
             BuildingSystem(),
             HeatSystem(state.world),

@@ -39,6 +39,14 @@ class DrillSpec(BuildingSpec):
 
 
 @dataclass(frozen=True)
+class FuelGeneratorSpec(BuildingSpec):
+    """Generator that burns one unit of fuel every burn_time seconds to keep running."""
+
+    fuel: str = "coal"
+    burn_time: float = 4.0
+
+
+@dataclass(frozen=True)
 class ProcessorSpec(BuildingSpec):
     """Processor: turns inputs into outputs over duration seconds."""
 

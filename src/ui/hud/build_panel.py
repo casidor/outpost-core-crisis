@@ -27,7 +27,7 @@ from src.world.buildings import BUILDING_TYPES, ProcessorSpec
 CATEGORIES = {
     "Видобуток": ["drill_1"],
     "Обробка": ["smelter", "wire_mill", "assembler", "quantum_lab"],
-    "Енергія": ["node", "geothermal"],
+    "Енергія": ["node", "coal_generator", "solar_panel", "geothermal"],
     "Захист": ["pulse", "shield", "repair_station"],
     "Ендгейм": ["megastructure"],
 }

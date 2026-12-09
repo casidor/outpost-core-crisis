@@ -198,7 +198,10 @@ def power_lines(building: Building[Any]) -> list[str]:
         return ["Не підключено до мережі"]
     lines: list[str] = []
     if spec.power_output > 0:
-        lines.append(f"Виробляє: {spec.power_output:g}")
+        if building.power_output > 0:
+            lines.append(f"Виробляє: {building.power_output:g}")
+        elif building.idle_reason is not None:
+            lines.append(f"Не виробляє: {building.idle_reason}")
     return lines
 
 

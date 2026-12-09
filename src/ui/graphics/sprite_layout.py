@@ -11,9 +11,9 @@ SHEETS = {
     "rocks": (48, 768),
     "corrosion": (64, 2048),
     "deposits": (6, 24),
-    "buildings": (8, 104),
+    "buildings": (8, 120),
     "cores": (8, 16),
-    "ruins": (12, 12),
+    "ruins": (14, 14),
 }
 
 GROUND_VARIANTS = 3
@@ -39,6 +39,8 @@ BUILDING_ROWS = {
     "wire_mill": 10,
     "assembler": 11,
     "quantum_lab": 12,
+    "coal_generator": 13,
+    "solar_panel": 14,
 }
 DRILL_HEAD_ROW = 5
 CORE_ROW = 0
@@ -55,6 +57,8 @@ RUIN_COLUMNS = {
     "wire_mill": 9,
     "assembler": 10,
     "quantum_lab": 11,
+    "coal_generator": 12,
+    "solar_panel": 13,
 }
 TENTACLE_HEAD_ROW = 1
 BUILDING_COLUMNS = SHEETS["buildings"][0]
