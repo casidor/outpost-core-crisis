@@ -21,6 +21,7 @@ class TentacleMover:
         self.world = world
         self.planner = planner
         self.shields = shields
+        self.speed = 1.0
 
     def advance(self, tentacles: list[Tentacle], step: float) -> None:
         """Step each tentacle every TENTACLE_STEP seconds, faster for stronger cores."""
@@ -28,7 +29,7 @@ class TentacleMover:
             if tentacle.regrow_timer > 0:
                 tentacle.regrow_timer -= step
                 continue
-            tentacle.step_timer += step * tentacle.core.power
+            tentacle.step_timer += step * tentacle.core.power * self.speed
             while tentacle.step_timer >= Corrosion.TENTACLE_STEP:
                 tentacle.step_timer -= Corrosion.TENTACLE_STEP
                 if not self._step(tentacle):

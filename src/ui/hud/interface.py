@@ -25,7 +25,7 @@ from src.ui.menus.error_dialog import ErrorDialog
 from src.ui.menus.pause_menu import PauseMenu
 from src.ui.menus.save_menu import LOAD, SAVE, SaveMenu
 from src.ui.menus.settings_menu import SettingsMenu
-from src.ui.names import building_name, difficulty_name, map_type_name
+from src.ui.names import STAGE_NAMES, building_name, difficulty_name, map_type_name
 from src.ui.widgets import Blocker, Button
 from src.world.layer import Cell
 from src.world.world import World
@@ -44,6 +44,11 @@ EVENT_TEXTS: dict[str, Callable[..., str]] = {
     "core_incoming": lambda x, y: f"Вірус готує нове ядро корозії ({x}, {y})",
     "core_empowered": lambda core: f"Ядро корозії посилилось ({core.x}, {core.y})",
     "core_destroyed": lambda core: f"Ядро корозії знищено ({core.x}, {core.y})",
+    "final_started": lambda: "Мегаструктура почала синхронізацію — вірус це відчув",
+    "final_stage": lambda stage: f"Стадія {stage}: {STAGE_NAMES[stage]}",
+    "megastructure_fell": lambda stage: (
+        f"Мегаструктуру зруйновано — заряд скинуто до початку стадії {stage}"
+    ),
 }
 
 

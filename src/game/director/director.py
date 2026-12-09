@@ -5,15 +5,18 @@ from __future__ import annotations
 from random import Random
 from typing import TYPE_CHECKING
 
-from src.balance import Corrosion
+from src.balance import Corrosion, Endgame
 from src.balance import Director as Balance
 from src.game.director.incidents import INCIDENTS
+from src.game.director.placement import find_core_cell
 from src.game.director.state import DirectorPhase
 from src.game.state import MAX_THREAT, GameState
 from src.game.systems.base import System
+from src.world.buildings import Megastructure
 
 if TYPE_CHECKING:
     from src.game.corrosion import CorrosionSystem
+    from src.world.world import World
 
 
 class Director(System):
@@ -21,8 +24,10 @@ class Director(System):
 
     Cycles through buildup (threat meter grows with base heat), warning (a new core
     is announced) and calm (a pause that is longer when the player is under pressure).
-    When the meter is full it picks an incident by weight. The corrosion only executes
-    its commands: spawn_core() and empower().
+    When the meter is full it picks an incident by weight. Once the megastructure
+    starts charging the final begins: the meter stops and every charging stage is
+    answered with an attack instead. The corrosion only executes its commands:
+    spawn_core() and empower().
     """
 
     def __init__(self, state: GameState, corrosion: CorrosionSystem) -> None:
@@ -34,6 +39,7 @@ class Director(System):
     def update(self, state: GameState, delta_time: float) -> None:
         memory = state.director
         memory.pressure = self.pressure(state)
+        self._follow_megastructure(state)
         if memory.phase is DirectorPhase.CALM:
             state.threat_rate = 0.0
             memory.timer -= delta_time
@@ -44,6 +50,8 @@ class Director(System):
             memory.timer -= delta_time
             if memory.timer <= 0:
                 self._spawn(state)
+        elif memory.final:
+            state.threat_rate = 0.0
         else:
             self._build_up(state, delta_time)
 
@@ -65,7 +73,8 @@ class Director(System):
         return min(1.0, (cores + min(1.0, ruins) + center) / 3)
 
     def max_cores(self, state: GameState) -> int:
-        return state.world.config.max_cores
+        extra = Endgame.EXTRA_CORES if state.director.stage >= Endgame.STAGES else 0
+        return state.world.config.max_cores + extra
 
     def core_power(self, state: GameState) -> float:
         """Strength of a new core, from total base heat."""
@@ -87,6 +96,42 @@ class Director(System):
         factor = min(Balance.MAX_PAUSE_FACTOR, 1 + memory.pressure)
         memory.phase = DirectorPhase.CALM
         memory.timer = Balance.BASE_PAUSE * factor
+
+    def _follow_megastructure(self, state: GameState) -> None:
+        """Start the final once the megastructure charges; answer each new stage once."""
+        mega = find_megastructure(state.world)
+        memory = state.director
+        if mega is None or mega.ruined:
+            return
+        if not memory.final:
+            if mega.charge <= 0:
+                return
+            memory.final = True
+            state.threat = 0.0
+            state.emit("final_started")
+        if memory.phase is DirectorPhase.WARNING or mega.stage <= memory.stage:
+            return
+        memory.stage += 1
+        state.emit("final_stage", memory.stage)
+        self._stage_attack(state, memory.stage)
+
+    def _stage_attack(self, state: GameState, stage: int) -> None:
+        """Stages 1-2: the usual incident; last stage: empower every core, one more near."""
+        if stage < Endgame.STAGES:
+            self._decide(state)
+            return
+        for core in list(state.world.corrosion.cores):
+            if self.corrosion.empower(core):
+                state.emit("core_empowered", core)
+        if len(state.world.corrosion.cores) < self.max_cores(state):
+            cell = find_core_cell(
+                state.world,
+                self.rng,
+                Endgame.NEAR_SPAWN_DISTANCE,
+                Endgame.NEAR_SPAWN_MAX_DISTANCE,
+            )
+            if cell is not None:
+                self.warn(state, cell, self.core_power(state))
 
     def _build_up(self, state: GameState, delta_time: float) -> None:
         world = state.world
@@ -123,4 +168,16 @@ class Director(System):
 
     def _on_event(self, event: str, *args: object) -> None:
         if event == "building_ruined":
+            building = args[0]
             self._state.director.ruins.append(self._state.elapsed)
+            if isinstance(building, Megastructure):
+                building.reset_to_stage_start()
+                self._state.emit("megastructure_fell", building.stage)
+
+
+def find_megastructure(world: World) -> Megastructure | None:
+    """The megastructure on the field, ruined or not; None before it is built."""
+    for _, _, building in world.buildings.occupied():
+        if isinstance(building, Megastructure):
+            return building
+    return None

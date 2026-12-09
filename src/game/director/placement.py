@@ -10,10 +10,15 @@ from src.world.world import World
 Cell = tuple[int, int]
 
 
-def find_core_cell(world: World, rng: Random) -> Cell | None:
+def find_core_cell(
+    world: World,
+    rng: Random,
+    min_distance: float = Corrosion.SPAWN_DISTANCE,
+    max_distance: float = math.inf,
+) -> Cell | None:
     """Pick a free cell for a new corrosion core.
 
-    The cell must be passable, empty, at least SPAWN_DISTANCE from the command center
+    The cell must be passable, empty, min_distance..max_distance from the command center
     and, if possible, BUILDING_DISTANCE from every building. If no random try is far
     enough from buildings, the farthest one found is used; None only without a center.
     """
@@ -31,7 +36,7 @@ def find_core_cell(world: World, rng: Random) -> Cell | None:
         cell = (rng.randrange(world.cols), rng.randrange(world.rows))
         if not _free(world, cell):
             continue
-        if _nearest(cell, storages) < Corrosion.SPAWN_DISTANCE:
+        if not min_distance <= _nearest(cell, storages) <= max_distance:
             continue
         distance = _nearest(cell, buildings)
         if distance >= Director.BUILDING_DISTANCE:

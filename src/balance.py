@@ -84,3 +84,4 @@ class Endgame:
     TENTACLE_SPEEDUP: Final = 1.5
     EXTRA_CORES: Final = 1
     NEAR_SPAWN_DISTANCE: Final = 15
+    NEAR_SPAWN_MAX_DISTANCE: Final = 25

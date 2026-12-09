@@ -42,6 +42,8 @@ BUILDING_DESCRIPTIONS = {
 }
 
 
+STAGE_NAMES = {1: "Калібрування", 2: "Резонанс", 3: "Синхронізація"}
+
 MAP_TYPE_NAMES = {
     "canyons": "Каньйони",
     "mixed": "Змішана",

@@ -16,7 +16,11 @@ class DirectorPhase(Enum):
 
 @dataclass
 class DirectorState:
-    """Saved director memory; pressure is recomputed every tick and not saved."""
+    """Saved director memory; pressure is recomputed every tick and not saved.
+
+    final turns on once the megastructure starts charging; stage is the last
+    charging stage the director has already answered.
+    """
 
     phase: DirectorPhase = DirectorPhase.BUILDUP
     timer: float = 0.0
@@ -24,6 +28,8 @@ class DirectorState:
     pending_power: float = 1.0
     ruins: list[float] = field(default_factory=list)
     pressure: float = 0.0
+    final: bool = False
+    stage: int = 0
 
     def to_dict(self) -> StateData:
         return {
@@ -32,6 +38,8 @@ class DirectorState:
             "pending": None if self.pending is None else list(self.pending),
             "pending_power": self.pending_power,
             "ruins": list(self.ruins),
+            "final": self.final,
+            "stage": self.stage,
         }
 
     @classmethod
@@ -43,4 +51,6 @@ class DirectorState:
             pending=None if pending is None else (pending[0], pending[1]),
             pending_power=data.get("pending_power", 1.0),
             ruins=list(data.get("ruins", [])),
+            final=data.get("final", False),
+            stage=data.get("stage", 0),
         )

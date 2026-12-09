@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from random import Random
 from typing import TYPE_CHECKING
 
-from src.balance import Corrosion, Director
+from src.balance import Corrosion, Director, Endgame
 from src.game.corrosion.decay import CorrosionDecay
 from src.game.corrosion.pathing import PathPlanner
 from src.game.corrosion.shields import ShieldField
@@ -36,6 +36,7 @@ class CorrosionSystem(System):
         self.decay = CorrosionDecay(world)
 
     def update(self, state: GameState, delta_time: float) -> None:
+        self._follow_stage(state)
         self.decay.reap(state)
         if self.shields.update():
             self.planner.invalidate()
@@ -47,6 +48,15 @@ class CorrosionSystem(System):
         self._press_shields(list(self._tentacles()), delta_time)
         self.decay.update(delta_time)
         self._damage(state, delta_time)
+
+    def _follow_stage(self, state: GameState) -> None:
+        """Final stages: faster tentacles from stage 2, all on the hottest at the last."""
+        stage = state.director.stage if state.director.final else 0
+        self.mover.speed = Endgame.TENTACLE_SPEEDUP if stage >= 2 else 1.0
+        focus = stage >= Endgame.STAGES
+        if focus != self.planner.focus:
+            self.planner.focus = focus
+            self.planner.invalidate()
 
     def spawn_core(self, x: int, y: int, power: float) -> CorrosionCore:
         """Create a core with one tentacle at (x, y)."""

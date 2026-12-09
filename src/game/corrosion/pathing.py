@@ -37,8 +37,9 @@ class PathPlanner:
     """Chooses tentacle targets and builds weighted distance maps toward them.
 
     Targets are the hottest buildings (shielded ones count less); tentacles of one core
-    spread over separate heat islands. For each target a Dijkstra map of distances is
-    built outward from the target, so every head just steps to its cheapest neighbor.
+    spread over separate heat islands unless focus is on, then all go for the hottest.
+    For each target a Dijkstra map of distances is built outward from the target,
+    so every head just steps to its cheapest neighbor.
     Maps are rebuilt gradually (one per MAP_BUILD_INTERVAL) to avoid frame spikes.
     """
 
@@ -54,6 +55,7 @@ class PathPlanner:
         self._build_left = 0.0
         self._noise = smooth_noise(world.cols, world.rows, rng, NOISE_SCALE)
         self._grids: Grids | None = None
+        self.focus = False
 
     def invalidate(self) -> None:
         """Force a replan on the next update (buildings, shields or cores changed)."""
@@ -86,7 +88,7 @@ class PathPlanner:
         taken: dict[int, list[tuple[int, int]]] = {}
         for tentacle in tentacles:
             siblings = taken.setdefault(id(tentacle.core), [])
-            tentacle.target = self._choose_target(tentacle.head, siblings)
+            tentacle.target = self._choose_target(tentacle.head, [] if self.focus else siblings)
             if tentacle.target is None:
                 continue
             siblings.append(tentacle.target)
