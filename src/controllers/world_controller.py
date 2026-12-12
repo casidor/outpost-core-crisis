@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from src.game.commands import Result
 from src.world.buildings import PulseEmitter
 from src.world.layer import Cell
 
@@ -41,6 +42,13 @@ class WorldController:
             self.hover = None
         else:
             self.hover = self.cell_at(*self._mouse)
+
+    @property
+    def placement(self) -> Result | None:
+        """Whether the active tool fits on the hovered cell and why not; None if idle."""
+        if self.tool is None or self.hover is None:
+            return None
+        return self.game.builder.can_build(self.tool, *self.hover)
 
     @property
     def mouse(self) -> tuple[float, float] | None:

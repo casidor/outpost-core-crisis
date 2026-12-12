@@ -166,8 +166,13 @@ class GameView(UIView):
     def on_draw(self) -> None:
         self.clear()
         controller = self.controller
+        placement = controller.placement
         self.renderer.draw(
-            controller.hover, controller.selected_cell, controller.tool, controller.aiming
+            controller.hover,
+            controller.selected_cell,
+            controller.tool,
+            controller.aiming,
+            placement is not None and placement[0],
         )
         self.ui.draw()
 
@@ -222,12 +227,14 @@ class GameView(UIView):
     def on_update(self, delta_time: float) -> None:
         if self._rebuild_pending:
             self._rebuild_interface()
+        placement = self.controller.placement
         self.interface.update(
             arcade.get_fps(),
             delta_time,
             self.controller.hover,
             self.controller.mouse,
             self.renderer.show_heat,
+            "" if placement is None or placement[0] else placement[1],
         )
         if not self.menu_open:
             self.renderer.update(delta_time * self.game.clock.rate)

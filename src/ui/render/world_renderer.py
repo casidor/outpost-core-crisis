@@ -7,12 +7,14 @@ from src.ui.render.camera import WorldCamera
 from src.ui.render.core_renderer import CoreRenderer
 from src.ui.render.corrosion_renderer import CorrosionRenderer
 from src.ui.render.deposit_renderer import DepositRenderer
+from src.ui.render.ghost_renderer import GhostRenderer
 from src.ui.render.heat_renderer import HeatRenderer
-from src.ui.render.highlight_renderer import HighlightRenderer
+from src.ui.render.highlight_renderer import HOVER_COLOR, HighlightRenderer
 from src.ui.render.network_renderer import NetworkRenderer
 from src.ui.render.radius_renderer import RadiusRenderer
 from src.ui.render.shield_renderer import ShieldRenderer
 from src.ui.render.terrain_renderer import TerrainRenderer
+from src.ui.theme import GREEN, RED
 from src.world.layer import Cell
 from src.world.world import World
 
@@ -36,6 +38,7 @@ class WorldRenderer:
         self.heat_renderer = HeatRenderer(world)
         self.highlight_renderer = HighlightRenderer(world)
         self.aim_renderer = AimRenderer(world)
+        self.ghost_renderer = GhostRenderer(world)
         self.shield_renderer = ShieldRenderer(world)
         self.radius_renderer = RadiusRenderer(world)
         self.show_heat = False
@@ -46,8 +49,12 @@ class WorldRenderer:
         selected: Cell | None,
         tool: str | None,
         aiming: Cell | None,
+        fits: bool = False,
     ) -> None:
-        """Draw the world; tool is the kind being placed, aiming a pulse emitter."""
+        """Draw the world; tool is the kind being placed, aiming a pulse emitter.
+
+        fits says whether the tool can be built on the hovered cell.
+        """
         zoom = self.camera.zoom
         with self.camera.activate():
             self.terrain_renderer.draw()
@@ -60,11 +67,15 @@ class WorldRenderer:
             self.shield_renderer.draw(HIGHLIGHT_LINE_WIDTH / zoom)
             if self.show_heat:
                 self.heat_renderer.draw()
+            self.ghost_renderer.draw(tool, hover, fits)
             self.network_renderer.draw_preview(tool, hover, zoom)
             self.radius_renderer.draw(tool, hover, selected, HIGHLIGHT_LINE_WIDTH / zoom)
             if tool is not None:
                 self.terrain_renderer.draw_grid(GRID_LINE_WIDTH / zoom)
-            self.highlight_renderer.draw(hover, selected, HIGHLIGHT_LINE_WIDTH / zoom)
+            hover_color = HOVER_COLOR if tool is None else (GREEN if fits else RED)
+            self.highlight_renderer.draw(
+                hover, selected, HIGHLIGHT_LINE_WIDTH / zoom, hover_color
+            )
             self.aim_renderer.draw(aiming, hover, HIGHLIGHT_LINE_WIDTH / zoom)
 
     def update(self, delta_time: float) -> None:

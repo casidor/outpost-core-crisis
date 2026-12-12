@@ -197,11 +197,15 @@ class Interface:
         hover: Cell | None,
         mouse: tuple[float, float] | None,
         show_heat: bool,
+        blocked_reason: str = "",
     ) -> None:
-        """Per-frame update; panels with text refresh every PANEL_REFRESH seconds."""
+        """Per-frame update; panels with text refresh every PANEL_REFRESH seconds.
+
+        blocked_reason is why the active building cannot go on the hovered cell.
+        """
         if not self._state.playing and not self._finished:
             self._finish()
-        self.hover_info.update(self._hover_lines(hover, show_heat), mouse)
+        self.hover_info.update(self._hover_lines(hover, show_heat, blocked_reason), mouse)
         self.tooltip.update(self._hovered_tooltip_button())
         self.hud.update_controls()
         self._panel_elapsed += delta_time
@@ -226,11 +230,11 @@ class Interface:
         self.inspector.set_enabled(enabled)
         self.hud.set_enabled(enabled)
 
-    def _hover_lines(self, cell: Cell | None, show_heat: bool) -> list[str]:
+    def _hover_lines(self, cell: Cell | None, show_heat: bool, blocked_reason: str) -> list[str]:
         if cell is None:
             return []
         world = self.world
-        lines: list[str] = []
+        lines: list[str] = [blocked_reason] if blocked_reason else []
         if show_heat:
             lines.append(f"Тепло: {world.heat[cell]:.1f}")
         if world.corrosion.infected(*cell):

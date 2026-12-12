@@ -12,12 +12,16 @@ SELECTED_COLOR = arcade.color.WHITE
 
 class HighlightRenderer(LayerRenderer):
     def draw(
-        self, hover: Cell | None, selected: Cell | None, line_width: float = 3.0
+        self,
+        hover: Cell | None,
+        selected: Cell | None,
+        line_width: float = 3.0,
+        hover_color: RGBOrA255 = HOVER_COLOR,
     ) -> None:
         if selected is not None:
             self._frame(selected, SELECTED_COLOR, line_width)
         if hover is not None and hover != selected:
-            self._frame(hover, HOVER_COLOR, line_width)
+            self._frame(hover, hover_color, line_width)
 
     def _frame(self, cell: Cell, color: RGBOrA255, line_width: float) -> None:
         left, bottom, width, height = self.cell_rect(*cell)
