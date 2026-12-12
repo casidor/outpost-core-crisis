@@ -58,16 +58,24 @@ class GameView(UIView):
         game.state.subscribe(self._on_game_event)
 
         self.hotkeys = Hotkeys()
-        self.hotkeys.bind(arcade.key.ESCAPE, self.escape)
-        self.hotkeys.bind(arcade.key.M, self.toggle_music)
-        self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active)
-        self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished)
-        self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.playing)
-        sections = ((arcade.key.B, "build"), (arcade.key.E, "energy"), (arcade.key.P, "production"))
-        for key, section in sections:
-            self.hotkeys.bind(key, partial(self.interface.toggle_section, section), when=self.playing)
+        self.hotkeys.bind(arcade.key.ESCAPE, self.escape, label="Меню / скасувати")
+        self.hotkeys.bind(arcade.key.M, self.toggle_music, label="Музика")
+        self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active, label="Показати FPS")
+        self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished, label="Нова гра після кінця")
+        self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.playing, label="Пауза")
+        sections = (
+            (arcade.key.B, "build", "Панель будівництва"),
+            (arcade.key.E, "energy", "Панель енергії"),
+            (arcade.key.P, "production", "Панель виробництва"),
+        )
+        for key, section, label in sections:
+            self.hotkeys.bind(
+                key, partial(self.interface.toggle_section, section), when=self.playing, label=label
+            )
         for key, speed in ((arcade.key.KEY_1, 1), (arcade.key.KEY_2, 2), (arcade.key.KEY_3, 3)):
-            self.hotkeys.bind(key, partial(game.clock.set_speed, speed), when=self.playing)
+            self.hotkeys.bind(
+                key, partial(game.clock.set_speed, speed), when=self.playing, label=f"Швидкість ×{speed}"
+            )
 
         self.mouse = MouseGestures()
         self.mouse.bind_press(arcade.MOUSE_BUTTON_LEFT, self.field_click)
