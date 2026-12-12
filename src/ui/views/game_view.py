@@ -21,7 +21,7 @@ from src.ui.render.camera import WorldCamera
 from src.ui.render.world_renderer import WorldRenderer
 from src.ui.theme import set_ui_scale
 from src.ui.ui_manager import LazyUIManager
-from src.world.buildings import CommandCenter
+from src.world.buildings import CommandCenter, Megastructure
 
 ERROR_NOTICE_TIME = 5.0
 
@@ -281,6 +281,20 @@ class GameView(UIView):
         self.interface.set_selected(self.controller.select_tool(kind))
 
     def demolish(self, x: int, y: int) -> None:
+        """Demolish a building; the megastructure first asks for confirmation."""
+        ok, reason = self.game.builder.can_demolish(x, y)
+        if not ok:
+            self.interface.notify(reason)
+            return
+        if isinstance(self.game.state.world.buildings.get(x, y), Megastructure):
+            self.interface.confirm(
+                "Знести мегаструктуру? Прогрес зарядки буде втрачено.",
+                partial(self._demolish_now, x, y),
+            )
+            return
+        self._demolish_now(x, y)
+
+    def _demolish_now(self, x: int, y: int) -> None:
         ok, reason = self.game.builder.demolish(x, y)
         if not ok:
             self.interface.notify(reason)

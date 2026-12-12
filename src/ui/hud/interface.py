@@ -126,10 +126,10 @@ class Interface:
         self.save_menu = SaveMenu(SAVE, self._save_to, self.close_saves)
         self.load_menu = SaveMenu(LOAD, on_load, self.close_loads, confirm_load=True)
         self.error_dialog = ErrorDialog()
-        self.exit_dialog = ConfirmDialog()
+        self.confirm_dialog = ConfirmDialog()
         self.dialogs = UIAnchorLayout()
         self.dialogs.add(self.error_dialog.panel, anchor_x="center", anchor_y="center")
-        self.dialogs.add(self.exit_dialog.panel, anchor_x="center", anchor_y="center")
+        self.dialogs.add(self.confirm_dialog.panel, anchor_x="center", anchor_y="center")
         self._menu_open = False
         self.tooltip = Tooltip()
         self.hover_info = HoverInfo()
@@ -311,23 +311,27 @@ class Interface:
 
     @property
     def dialog_open(self) -> bool:
-        return self.error_dialog.visible or self.exit_dialog.visible
+        return self.error_dialog.visible or self.confirm_dialog.visible
 
     def show_error(self, message: str) -> None:
         """Modal error with OK; the pause menu hides behind it and comes back after."""
         self.pause_menu.visible = False
         self.error_dialog.show(message, on_close=self._after_dialog)
 
+    def confirm(self, message: str, on_yes: Action) -> None:
+        """Ask a Yes/No question and run on_yes if the player agrees."""
+        self.confirm_dialog.show(message, on_yes, on_close=self._after_dialog)
+
     def confirm_exit(self, message: str, on_exit: Action) -> None:
         """Ask before leaving when the progress could not be saved."""
         self.pause_menu.visible = False
-        self.exit_dialog.show(message, on_exit, on_close=self._after_dialog)
+        self.confirm(message, on_exit)
 
     def close_dialog(self) -> None:
         if self.error_dialog.visible:
             self.error_dialog.close()
-        if self.exit_dialog.visible:
-            self.exit_dialog.close()
+        if self.confirm_dialog.visible:
+            self.confirm_dialog.close()
 
     def _after_dialog(self) -> None:
         self.pause_menu.visible = self._menu_open
