@@ -42,6 +42,12 @@ class WorldCamera:
         self.camera.position = (x + dx, y + dy)
         self.clamp()
 
+    def center_on(self, cell: Cell) -> None:
+        """Put the middle of a cell in the centre of the view."""
+        x, y = cell
+        self.camera.position = ((x + 0.5) * TILE_SIZE, (y + 0.5) * TILE_SIZE)
+        self.clamp()
+
     def zoom_by(self, steps: float) -> None:
         zoom = self.camera.zoom + steps * ZOOM_STEP
         self.camera.zoom = max(MIN_ZOOM, min(MAX_ZOOM, zoom))

@@ -21,6 +21,7 @@ from src.ui.render.camera import WorldCamera
 from src.ui.render.world_renderer import WorldRenderer
 from src.ui.theme import set_ui_scale
 from src.ui.ui_manager import LazyUIManager
+from src.world.buildings import CommandCenter
 
 ERROR_NOTICE_TIME = 5.0
 
@@ -60,7 +61,10 @@ class GameView(UIView):
         self.hotkeys = Hotkeys()
         self.hotkeys.bind(arcade.key.ESCAPE, self.escape, label="Меню / скасувати")
         self.hotkeys.bind(arcade.key.M, self.toggle_music, label="Музика")
-        self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active, label="Показати FPS")
+        self.hotkeys.bind(arcade.key.F3, self.toggle_fps, when=self.active, label="Показати FPS")
+        self.hotkeys.bind(
+            arcade.key.HOME, self.center_on_base, when=self.active, label="Камера до командного центру"
+        )
         self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished, label="Нова гра після кінця")
         self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.playing, label="Пауза")
         self.hotkeys.bind(arcade.key.H, self.toggle_heat, when=self.playing, label="Показати тепло")
@@ -71,7 +75,7 @@ class GameView(UIView):
         )
         for key, section, label in sections:
             self.hotkeys.bind(
-                key, partial(self.interface.toggle_section, section), when=self.playing, label=label
+                key, partial(self.toggle_section, section), when=self.playing, label=label
             )
         for key, speed in ((arcade.key.KEY_1, 1), (arcade.key.KEY_2, 2), (arcade.key.KEY_3, 3)):
             self.hotkeys.bind(
@@ -324,6 +328,19 @@ class GameView(UIView):
 
     def toggle_heat(self) -> None:
         self.interface.toggle_heat()
+
+    def toggle_fps(self) -> None:
+        self.interface.toggle_fps()
+
+    def toggle_section(self, section: str) -> None:
+        self.interface.toggle_section(section)
+
+    def center_on_base(self) -> None:
+        """Move the camera to the command center; stays put if there is none."""
+        for x, y, building in self.game.state.world.buildings.occupied():
+            if isinstance(building, CommandCenter):
+                self.camera.center_on((x, y))
+                return
 
     def toggle_music(self) -> None:
         enabled = self.music.toggle()
