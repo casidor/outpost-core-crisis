@@ -71,10 +71,10 @@ class BottomBar:
         }
         self.heat_button = Button(
             "",
-            self._toggle_heat,
+            self.toggle_heat,
             TOGGLE_WIDTH,
             BAR_BUTTON_HEIGHT,
-            tooltip="Тепло",
+            tooltip="Тепло (H)",
             image=heat_icon(show_heat),
         )
         self.heat_button.selected = show_heat
@@ -83,6 +83,7 @@ class BottomBar:
             on_menu,
             BAR_BUTTON_WIDTH,
             BAR_BUTTON_HEIGHT,
+            tooltip="Меню (Esc)",
             image=ui_atlas.icon("menu", DIM_TEXT_COLOR),
         )
 
@@ -128,7 +129,8 @@ class BottomBar:
         self.build_panel.update()
         self.production_panel.update()
 
-    def _toggle_heat(self) -> None:
+    def toggle_heat(self) -> None:
+        """Switch the heat overlay and update the button to match."""
         enabled = self._on_toggle_heat()
         self.heat_button.selected = enabled
         self.heat_button.image = heat_icon(enabled)

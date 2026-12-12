@@ -7,6 +7,7 @@ from typing import Any
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UISpace
 
 from src.game.network import NetworkSystem
+from src.input.hotkeys import action_label, action_tooltip
 from src.ui.graphics import ui_atlas
 from src.ui.inspector.describers import TABS, Gauge
 from src.ui.theme import BAR_HEIGHT, DIM_TEXT_COLOR, FONT_SIZE, px
@@ -23,7 +24,7 @@ GAUGE_LABEL_WIDTH = 80
 GAUGE_WIDTH = 110
 GAUGE_HEIGHT = 12
 GAUGE_TEXT_WIDTH = 70
-ACTION_WIDTH = 120
+ACTION_WIDTH = 136
 ACTION_HEIGHT = 30
 TITLE_SIZE = FONT_SIZE + 3
 REFRESH_INTERVAL = 0.25
@@ -226,7 +227,13 @@ class Inspector:
         self._action_buttons = []
         for text, command, cell in shown:
             handler = partial(self._commands[command], *cell)
-            button = Button(text, handler, ACTION_WIDTH, ACTION_HEIGHT)
+            button = Button(
+                action_label(text, command),
+                handler,
+                ACTION_WIDTH,
+                ACTION_HEIGHT,
+                tooltip=action_tooltip(text, command),
+            )
             self._action_buttons.append(button)
             self.actions.add(button)
 

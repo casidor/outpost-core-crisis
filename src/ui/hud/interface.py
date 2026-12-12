@@ -255,6 +255,9 @@ class Interface:
     def close_inspector(self) -> None:
         self.inspector.close()
 
+    def toggle_heat(self) -> None:
+        self.bottom_bar.toggle_heat()
+
     def toggle_section(self, section: str) -> None:
         self.bottom_bar.toggle(section)
 

@@ -12,7 +12,7 @@ from src.controllers.camera_controller import CameraController
 from src.controllers.world_controller import WorldController
 from src.game.game import Game
 from src.game.save import Autosaver, AutosaveResult, SaveError, save_game
-from src.input.hotkeys import Hotkeys
+from src.input.hotkeys import CELL_ACTION_KEYS, Hotkeys
 from src.input.keyboard import KeyState
 from src.input.mouse import MouseGestures
 from src.settings import Settings
@@ -63,6 +63,7 @@ class GameView(UIView):
         self.hotkeys.bind(arcade.key.F3, self.interface.toggle_fps, when=self.active, label="Показати FPS")
         self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished, label="Нова гра після кінця")
         self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.playing, label="Пауза")
+        self.hotkeys.bind(arcade.key.H, self.toggle_heat, when=self.playing, label="Показати тепло")
         sections = (
             (arcade.key.B, "build", "Панель будівництва"),
             (arcade.key.E, "energy", "Панель енергії"),
@@ -76,6 +77,17 @@ class GameView(UIView):
             self.hotkeys.bind(
                 key, partial(game.clock.set_speed, speed), when=self.playing, label=f"Швидкість ×{speed}"
             )
+        cell_actions = (
+            ("demolish", self.demolish, "Знести вибране"),
+            ("restore", self.restore, "Відновити вибране"),
+            ("toggle", self.toggle, "Увімкнути / вимкнути вибране"),
+            ("aim", self.aim, "Імпульс вибраної установки"),
+        )
+        for command, handler, label in cell_actions:
+            for key in CELL_ACTION_KEYS[command]:
+                self.hotkeys.bind(
+                    key, partial(self.act_on_selected, handler), when=self.has_selection, label=label
+                )
 
         self.mouse = MouseGestures()
         self.mouse.bind_press(arcade.MOUSE_BUTTON_LEFT, self.field_click)
@@ -174,6 +186,15 @@ class GameView(UIView):
 
     def finished(self) -> bool:
         return self.active() and not self.game.state.playing
+
+    def has_selection(self) -> bool:
+        return self.playing() and self.controller.selected_cell is not None
+
+    def act_on_selected(self, command: Callable[[int, int], None]) -> None:
+        """Run a cell command on the selected cell, like the inspector buttons do."""
+        cell = self.controller.selected_cell
+        if cell is not None:
+            command(*cell)
 
     def escape(self) -> None:
         """Esc closes the top layer: dialog, sub-menu, menu, tool, selection, panel."""
@@ -300,6 +321,9 @@ class GameView(UIView):
     def close_menu(self) -> None:
         self.menu_open = False
         self.interface.show_pause(False)
+
+    def toggle_heat(self) -> None:
+        self.interface.toggle_heat()
 
     def toggle_music(self) -> None:
         enabled = self.music.toggle()

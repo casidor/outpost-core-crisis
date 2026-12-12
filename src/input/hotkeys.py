@@ -3,8 +3,39 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
+import arcade
+from pyglet.window import key as pyglet_key
+
 Handler = Callable[[], None]
 Condition = Callable[[], bool]
+
+CELL_ACTION_KEYS = {
+    "demolish": (arcade.key.X, arcade.key.DELETE),
+    "restore": (arcade.key.F,),
+    "toggle": (arcade.key.T,),
+    "aim": (arcade.key.I,),
+}
+
+
+def key_name(key: int) -> str:
+    """Readable name of a key, e.g. X or Delete."""
+    return pyglet_key.symbol_string(key).capitalize()
+
+
+def action_label(text: str, command: str) -> str:
+    """Button text with the main hotkey of an inspector command, if it has one."""
+    keys = CELL_ACTION_KEYS.get(command)
+    if keys is None:
+        return text
+    return f"{text} [{key_name(keys[0])}]"
+
+
+def action_tooltip(text: str, command: str) -> str | None:
+    """Button tooltip with the hotkeys of an inspector command, if it has any."""
+    keys = CELL_ACTION_KEYS.get(command)
+    if keys is None:
+        return None
+    return f"{text} ({' / '.join(key_name(key) for key in keys)})"
 
 
 @dataclass(frozen=True)
