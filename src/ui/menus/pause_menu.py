@@ -1,4 +1,4 @@
-"""Pause menu: resume, save, load, settings, exit to the main menu."""
+"""Pause menu: resume, save, load, settings, help, exit to the main menu."""
 
 from collections.abc import Callable
 
@@ -23,6 +23,7 @@ class PauseMenu:
         on_save: Action,
         on_load: Action,
         on_settings: Action,
+        on_help: Action,
         on_menu: Action,
         info: str = "",
     ) -> None:
@@ -33,6 +34,7 @@ class PauseMenu:
                 ("Зберегти", on_save),
                 ("Завантажити", on_load),
                 ("Налаштування", on_settings),
+                ("Довідка", on_help),
                 ("В меню", on_menu),
             )
         ]

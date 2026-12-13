@@ -18,8 +18,8 @@ CELL_ACTION_KEYS = {
 
 
 def key_name(key: int) -> str:
-    """Readable name of a key, e.g. X or Delete."""
-    return pyglet_key.symbol_string(key).capitalize()
+    """Readable name of a key, e.g. X, Delete or 1."""
+    return pyglet_key.symbol_string(key).lstrip("_").capitalize()
 
 
 def action_label(text: str, command: str) -> str:
@@ -40,10 +40,11 @@ def action_tooltip(text: str, command: str) -> str | None:
 
 @dataclass(frozen=True)
 class HotkeyInfo:
-    """A key and the short description shown for it in the help."""
+    """A key, its short description and the help group it is listed under."""
 
     key: int
     label: str
+    group: str
 
 
 class Hotkeys:
@@ -64,14 +65,16 @@ class Hotkeys:
         handler: Handler,
         when: Condition | None = None,
         label: str | None = None,
+        group: str = "",
     ) -> None:
         """Call handler on key, only while when() is true if a condition is given.
 
-        A label makes the binding appear in infos; bindings without one stay hidden.
+        A label makes the binding appear in infos under group; bindings without one
+        stay hidden.
         """
         self._bindings.setdefault(key, []).append((handler, when))
         if label is not None:
-            self._infos.append(HotkeyInfo(key, label))
+            self._infos.append(HotkeyInfo(key, label, group))
 
     def handle(self, key: int) -> bool:
         """Run the first bound handler whose condition holds; True if one ran."""

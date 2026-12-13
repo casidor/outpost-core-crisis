@@ -59,38 +59,53 @@ class GameView(UIView):
         game.state.subscribe(self._on_game_event)
 
         self.hotkeys = Hotkeys()
-        self.hotkeys.bind(arcade.key.ESCAPE, self.escape, label="Меню / скасувати")
-        self.hotkeys.bind(arcade.key.M, self.toggle_music, label="Музика")
-        self.hotkeys.bind(arcade.key.F3, self.toggle_fps, when=self.active, label="Показати FPS")
-        self.hotkeys.bind(
-            arcade.key.HOME, self.center_on_base, when=self.active, label="Камера до командного центру"
+        general, camera, time, panels, cell = (
+            "Загальне", "Камера", "Час", "Панелі", "Вибрана клітина"
         )
-        self.hotkeys.bind(arcade.key.R, self.restart, when=self.finished, label="Нова гра після кінця")
-        self.hotkeys.bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.playing, label="Пауза")
-        self.hotkeys.bind(arcade.key.H, self.toggle_heat, when=self.playing, label="Показати тепло")
+        bind = self.hotkeys.bind
+        bind(arcade.key.ESCAPE, self.escape, label="Меню / скасувати", group=general)
+        bind(arcade.key.F1, self.toggle_help, when=self.no_dialog, label="Довідка", group=general)
+        bind(arcade.key.M, self.toggle_music, label="Музика", group=general)
+        bind(arcade.key.F3, self.toggle_fps, when=self.active, label="Показати FPS", group=general)
+        bind(arcade.key.R, self.restart, when=self.finished, label="Нова гра після кінця", group=general)
+        bind(
+            arcade.key.HOME,
+            self.center_on_base,
+            when=self.active,
+            label="Камера до командного центру",
+            group=camera,
+        )
+        bind(arcade.key.SPACE, game.clock.toggle_pause, when=self.playing, label="Пауза", group=time)
+        for key, speed in ((arcade.key.KEY_1, 1), (arcade.key.KEY_2, 2), (arcade.key.KEY_3, 3)):
+            bind(
+                key,
+                partial(game.clock.set_speed, speed),
+                when=self.playing,
+                label=f"Швидкість ×{speed}",
+                group=time,
+            )
         sections = (
             (arcade.key.B, "build", "Панель будівництва"),
             (arcade.key.E, "energy", "Панель енергії"),
             (arcade.key.P, "production", "Панель виробництва"),
         )
         for key, section, label in sections:
-            self.hotkeys.bind(
-                key, partial(self.toggle_section, section), when=self.playing, label=label
-            )
-        for key, speed in ((arcade.key.KEY_1, 1), (arcade.key.KEY_2, 2), (arcade.key.KEY_3, 3)):
-            self.hotkeys.bind(
-                key, partial(game.clock.set_speed, speed), when=self.playing, label=f"Швидкість ×{speed}"
-            )
+            bind(key, partial(self.toggle_section, section), when=self.playing, label=label, group=panels)
+        bind(arcade.key.H, self.toggle_heat, when=self.playing, label="Карта тепла", group=panels)
         cell_actions = (
-            ("demolish", self.demolish, "Знести вибране"),
-            ("restore", self.restore, "Відновити вибране"),
-            ("toggle", self.toggle, "Увімкнути / вимкнути вибране"),
-            ("aim", self.aim, "Імпульс вибраної установки"),
+            ("demolish", self.demolish, "Знести"),
+            ("restore", self.restore, "Відновити руїну"),
+            ("toggle", self.toggle, "Увімкнути / вимкнути"),
+            ("aim", self.aim, "Навести імпульс"),
         )
         for command, handler, label in cell_actions:
             for key in CELL_ACTION_KEYS[command]:
-                self.hotkeys.bind(
-                    key, partial(self.act_on_selected, handler), when=self.has_selection, label=label
+                bind(
+                    key,
+                    partial(self.act_on_selected, handler),
+                    when=self.has_selection,
+                    label=label,
+                    group=cell,
                 )
 
         self.mouse = MouseGestures()
@@ -124,6 +139,7 @@ class GameView(UIView):
             on_set_speed=game.clock.set_speed,
             on_set_target=game.state.set_target,
             on_ui_scale=self.change_ui_scale,
+            hotkeys=lambda: self.hotkeys.infos,
             settings=self.settings,
             music=self.music,
         )
@@ -213,6 +229,8 @@ class GameView(UIView):
             self.interface.escape_saves()
         elif self.interface.settings_open:
             self.interface.close_settings()
+        elif self.interface.help_open:
+            self.interface.close_help()
         elif self.menu_open:
             self.close_menu()
         elif self.controller.busy:
@@ -346,6 +364,17 @@ class GameView(UIView):
     def close_menu(self) -> None:
         self.menu_open = False
         self.interface.show_pause(False)
+
+    def no_dialog(self) -> bool:
+        return not self.interface.dialog_open
+
+    def toggle_help(self) -> None:
+        """F1: open help over the pause menu, or close both if help is open."""
+        if self.interface.help_open:
+            self.close_menu()
+            return
+        self.open_menu()
+        self.interface.open_help()
 
     def toggle_heat(self) -> None:
         self.interface.toggle_heat()
