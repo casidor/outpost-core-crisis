@@ -140,6 +140,8 @@ class NewGameMenu:
             caret_color=TEXT_COLOR,
             style=seed_style(),
         )
+        self.seed_input.layout.content_valign = "center"
+        self.seed_input.with_padding(left=px(6), right=px(6))
         self.seed_input.event("on_change")(self._seed_changed)
 
         settings = UIBoxLayout(
