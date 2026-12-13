@@ -1,5 +1,7 @@
 from collections.abc import Mapping
 
+from src.balance import Endgame
+
 RESOURCE_NAMES = {
     "iron": "Залізна руда",
     "copper": "Мідна руда",
@@ -48,6 +50,22 @@ BUILDING_DESCRIPTIONS = {
 
 STAGE_NAMES = {1: "Калібрування", 2: "Резонанс", 3: "Синхронізація"}
 
+GOAL_TEXTS = {
+    "drill_iron": "Постав бур на залізну руду",
+    "drill_coal": "Постав бур на вугілля",
+    "coal_generator": "Збудуй вугільний генератор",
+    "smelter": "Збудуй плавильню",
+    "drill_copper": "Постав бур на мідну руду",
+    "wire_mill": "Збудуй волочильню",
+    "drill_crystal": "Постав бур на кристали",
+    "assembler": "Збудуй збирач електроніки",
+    "pulse": "Збудуй імпульсну установку",
+    "quantum_lab": "Збудуй квантовий синтезатор",
+    "megastructure": "Збудуй Мегаструктуру",
+    "restore_megastructure": "Віднови Мегаструктуру",
+    "charge": "Заряджай Мегаструктуру: {stage}/{stages}",
+}
+
 MAP_TYPE_NAMES = {
     "canyons": "Каньйони",
     "mixed": "Змішана",
@@ -76,6 +94,11 @@ def map_type_name(kind: str) -> str:
 
 def difficulty_name(kind: str) -> str:
     return DIFFICULTY_NAMES.get(kind, kind)
+
+
+def goal_text(kind: str, stage: int = 0) -> str:
+    """Goal line text; charging goals show the stage, e.g. 2/3."""
+    return GOAL_TEXTS.get(kind, kind).format(stage=stage, stages=Endgame.STAGES)
 
 
 def building_description(kind: str) -> str:

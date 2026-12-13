@@ -1,4 +1,4 @@
-"""HUD: resources, energy, threat, game speed, notices and the end screen."""
+"""HUD: resources, energy, threat, game speed, current goal, notices and the end screen."""
 
 from collections.abc import Callable, Sequence
 from functools import partial
@@ -9,12 +9,13 @@ from arcade.gui import UIAnchorLayout, UIBoxLayout, UIImage
 from src.balance import Endgame
 from src.game.clock import SPEEDS, Clock
 from src.game.director.director import find_megastructure
+from src.game.goals import current_goal
 from src.game.network import NetworkSystem
 from src.game.state import MAX_THREAT, GameState, Status
 from src.settings import Settings
 from src.ui.graphics import sprites, ui_atlas
 from src.ui.graphics.sprite_layout import ITEM_SIZE
-from src.ui.names import resource_name
+from src.ui.names import goal_text, resource_name
 from src.ui.theme import (
     ACCENTS,
     BLUE,
@@ -43,7 +44,7 @@ COLLAPSE_SIZE = 22
 ENERGY_METER_WIDTH = 74
 METER_HEIGHT = 10
 SMALL_FONT = FONT_SIZE - 2
-FPS_OFFSET = 104
+GOAL_HEIGHT = 38
 NOTICE_TIME = 2.0
 OUTCOMES = {
     Status.WON: ("ПЕРЕМОГА", "Мегаструктуру завершено", GOLD, "gold"),
@@ -140,10 +141,12 @@ class Hud:
         self.root = UIAnchorLayout()
         edge = px(EDGE)
         self.root.add(self.resources_panel, anchor_x="left", anchor_y="top", align_x=edge, align_y=-edge)
-        self.root.add(self.status_panel, anchor_x="right", anchor_y="top", align_x=-edge, align_y=-edge)
+        right = UIBoxLayout(
+            vertical=True, align="right", space_between=px(GAP), children=[self.status_panel, self.fps]
+        )
+        self.root.add(right, anchor_x="right", anchor_y="top", align_x=-edge, align_y=-edge)
         self.root.add(self.notice_panel, anchor_x="center", anchor_y="top", align_y=-edge)
         self.root.add(self.message_panel, anchor_x="center", anchor_y="center")
-        self.root.add(self.fps, anchor_x="right", anchor_y="top", align_x=-edge, align_y=-px(FPS_OFFSET))
 
     def _build_resources(self) -> None:
         self.collapse_button = Button(
@@ -237,8 +240,18 @@ class Hud:
         time_row.add(controls, anchor_x="left")
         time_row.add(clock_box, anchor_x="right")
 
+        self.goal_title = Label("Мета", color=GOLD, size=SMALL_FONT)
+        self.goal_text = Label("", color=TEXT_COLOR, size=SMALL_FONT)
+        goal_box = UIBoxLayout(
+            vertical=True, align="left", space_between=px(2), children=[self.goal_title, self.goal_text]
+        )
+        goal_row = UIAnchorLayout(
+            width=px(STATUS_WIDTH), height=px(GOAL_HEIGHT), size_hint=None
+        )
+        goal_row.add(goal_box, anchor_x="left")
+
         self.status_panel = Panel(
-            [header, self.threat_meter, time_row],
+            [header, self.threat_meter, time_row, Divider(STATUS_WIDTH), goal_row],
             space=STATUS_SPACE,
             accent="violet",
         )
@@ -348,6 +361,19 @@ class Hud:
         else:
             self._show_sync(mega)
         self.time.set_text(clock_text(self.state.elapsed))
+        self._update_goal()
+
+    def _update_goal(self) -> None:
+        """Goal line: gold "Мета", or red "Терміново" when the base is in danger."""
+        goal = current_goal(self.state)
+        if goal is None:
+            self.goal_text.set_text("Готово")
+            return
+        title, color = ("Терміново", RED) if goal.urgent else ("Мета", GOLD)
+        if self.goal_title.text != title:
+            self.goal_title.set_text(title)
+            self.goal_title.update_font(font_color=color)
+        self.goal_text.set_text(goal_text(goal.kind, goal.stage))
 
     def _show_threat(self) -> None:
         threat = self.state.threat / MAX_THREAT
