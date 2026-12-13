@@ -166,9 +166,17 @@ class Interface:
             self.save_menu.root,
             self.load_menu.root,
             self.dialogs,
-            self.hover_info.root,
             self.tooltip.root,
         ]
+
+    @property
+    def overlay_roots(self) -> list[UIWidget]:
+        """Widgets that follow the mouse, for a UI manager of their own.
+
+        arcade.gui renders a manager's widgets into one surface, so moving a widget
+        re-renders all of them; apart, the moving box re-renders only itself.
+        """
+        return [self.hover_info.root]
 
     def _visible_widgets(self) -> Iterator[UIWidget]:
         for root in self.roots:

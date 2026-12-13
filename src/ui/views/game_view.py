@@ -39,6 +39,7 @@ class GameView(UIView):
     ) -> None:
         super().__init__()
         self.ui = LazyUIManager()
+        self.overlay = LazyUIManager()
         self._rebuild_pending = False
         self.background_color = arcade.color.DARK_SLATE_GRAY
 
@@ -54,8 +55,7 @@ class GameView(UIView):
         self.keys = KeyState()
         self.camera_controller = CameraController(self.camera, self.keys)
         self.interface = self._make_interface()
-        for root in self.interface.roots:
-            self.add_widget(root)
+        self._attach_interface()
         self.controller = WorldController(game, self.camera, self.blocks)
         game.state.subscribe(self._on_game_event)
 
@@ -134,24 +134,36 @@ class GameView(UIView):
     def _rebuild_interface(self) -> None:
         """Recreate all UI at the new scale, keeping tool, selection and open menus."""
         self._rebuild_pending = False
-        for root in self.interface.roots:
-            self.ui.remove(root)
+        self._detach_interface()
         self.interface.dispose()
         self.interface = self._make_interface()
-        for root in self.interface.roots:
-            self.add_widget(root)
+        self._attach_interface()
         self.interface.set_selected(self.controller.tool)
         self.interface.inspect(self.controller.selected_cell)
         self.interface.show_pause(self.menu_open)
         if self.menu_open:
             self.interface.open_settings()
 
+    def _attach_interface(self) -> None:
+        for root in self.interface.roots:
+            self.add_widget(root)
+        for root in self.interface.overlay_roots:
+            self.overlay.add(root)
+
+    def _detach_interface(self) -> None:
+        for root in self.interface.roots:
+            self.ui.remove(root)
+        for root in self.interface.overlay_roots:
+            self.overlay.remove(root)
+
     def on_show_view(self) -> None:
         super().on_show_view()
+        self.overlay.enable()
         self.window.push_handlers(on_close=self._on_window_close)
 
     def on_hide_view(self) -> None:
         self.window.remove_handlers(on_close=self._on_window_close)
+        self.overlay.disable()
         super().on_hide_view()
 
     def _on_window_close(self) -> None:
@@ -174,6 +186,7 @@ class GameView(UIView):
             placement is not None and placement[0],
         )
         self.ui.draw()
+        self.overlay.draw()
 
     def on_key_press(self, symbol: int, modifiers: int) -> bool | None:
         if self.hotkeys.handle(symbol):
