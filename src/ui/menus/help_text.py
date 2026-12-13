@@ -8,6 +8,7 @@ from src.ui.names import building_description, building_name, format_cost, resou
 from src.world.buildings.catalog import BUILDING_TYPES
 from src.world.buildings.specs import BuildingSpec, FuelGeneratorSpec, ProcessorSpec
 
+
 @dataclass(frozen=True)
 class HelpSection:
     """One help page: a title for its button and a function that builds its markup."""

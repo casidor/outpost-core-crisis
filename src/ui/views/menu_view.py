@@ -1,4 +1,4 @@
-"""Main menu: continue, new game, load, settings and quit over an animated backdrop."""
+"""Main menu: continue, new game, load, settings, help and quit over an animated backdrop."""
 
 import arcade
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UISpace, UIView, UIWidget
@@ -8,7 +8,9 @@ from PIL import Image
 from src.audio.music import Music
 from src.game.game import Game
 from src.game.save import SaveError, latest_save
+from src.input.keymap import keys_of
 from src.settings import Settings
+from src.ui.menus.help_menu import HelpMenu
 from src.ui.menus.save_menu import LOAD, SaveMenu
 from src.ui.menus.settings_menu import SettingsMenu
 from src.ui.theme import FONT_SIZE_BIG, ORANGE, px, set_ui_scale
@@ -68,6 +70,7 @@ class MenuView(UIView):
                 Button("Нова гра", self.open_new_game, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
                 Button("Завантажити", self.open_saves, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
                 Button("Налаштування", self.open_settings, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
+                Button("Довідка", self.open_help, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
                 Button("Вийти", arcade.exit, BUTTON_WIDTH, BUTTON_HEIGHT, title=True),
                 self.notice,
             ],
@@ -76,6 +79,7 @@ class MenuView(UIView):
         self.settings_menu = SettingsMenu(settings, music, self.close_settings, self.change_ui_scale)
         self.save_menu = SaveMenu(LOAD, self.load_from, self.close_saves)
         self.new_game_menu = NewGameMenu(self.create_game, self.close_new_game)
+        self.help_menu = HelpMenu(self.close_help)
 
         root = UIAnchorLayout()
         root.add(
@@ -89,6 +93,7 @@ class MenuView(UIView):
         self.add_widget(self.settings_menu.root)
         self.add_widget(self.save_menu.root)
         self.add_widget(self.new_game_menu.root)
+        self.add_widget(self.help_menu.root)
         if settings_open:
             self.open_settings()
 
@@ -153,7 +158,28 @@ class MenuView(UIView):
         if symbol == arcade.key.ESCAPE and self.new_game_menu.visible:
             self.close_new_game()
             return True
+        if symbol == arcade.key.ESCAPE and self.help_menu.visible:
+            self.close_help()
+            return True
+        if symbol in keys_of("help") and (self.box.visible or self.help_menu.visible):
+            self.toggle_help()
+            return True
         return super().on_key_press(symbol, modifiers)
+
+    def open_help(self) -> None:
+        self.notice.set_text("")
+        self.box.visible = False
+        self.help_menu.visible = True
+
+    def close_help(self) -> None:
+        self.help_menu.visible = False
+        self.box.visible = True
+
+    def toggle_help(self) -> None:
+        if self.help_menu.visible:
+            self.close_help()
+        else:
+            self.open_help()
 
     def open_new_game(self) -> None:
         self.notice.set_text("")

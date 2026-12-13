@@ -1,4 +1,5 @@
-"""Bottom bar: section buttons that open the build, energy and production panels."""
+"""Bottom bar: section buttons that open the build, energy and production panels,
+plus the heat, help and menu buttons."""
 
 from collections.abc import Callable
 from functools import partial
@@ -8,6 +9,7 @@ from arcade.gui import UIAnchorLayout, UIBoxLayout
 
 from src.game.network import NetworkSystem
 from src.game.state import GameState
+from src.input.keymap import action_tooltip
 from src.ui.graphics import ui_atlas
 from src.ui.hud.build_panel import BuildPanel
 from src.ui.hud.energy_panel import EnergyPanel
@@ -23,9 +25,9 @@ BAR_SPACE = 4
 PANEL_GAP = 4
 
 SECTIONS = {
-    "build": ("Будівництво", "hammer", ORANGE, "orange", "B"),
-    "energy": ("Енергія", "bolt", BLUE, "blue", "E"),
-    "production": ("Виробництво", "gear", GOLD, "gold", "P"),
+    "build": ("Будівництво", "hammer", ORANGE, "orange"),
+    "energy": ("Енергія", "bolt", BLUE, "blue"),
+    "production": ("Виробництво", "gear", GOLD, "gold"),
 }
 
 
@@ -42,6 +44,7 @@ class BottomBar:
         on_clear: Callable[[], None],
         on_toggle_heat: Callable[[], bool],
         on_menu: Callable[[], None],
+        on_help: Callable[[], None],
         show_heat: bool,
         network: NetworkSystem,
         state: GameState,
@@ -63,27 +66,30 @@ class BottomBar:
                 partial(self.toggle, name),
                 BAR_BUTTON_WIDTH,
                 BAR_BUTTON_HEIGHT,
-                tooltip=f"{text} ({key})",
+                tooltip=action_tooltip(text, name),
                 accent=accent,
                 image=ui_atlas.icon(icon, color),
             )
-            for name, (text, icon, color, accent, key) in SECTIONS.items()
+            for name, (text, icon, color, accent) in SECTIONS.items()
         }
         self.heat_button = Button(
             "",
             self.toggle_heat,
             TOGGLE_WIDTH,
             BAR_BUTTON_HEIGHT,
-            tooltip="Тепло (H)",
+            tooltip=action_tooltip("Тепло", "heat"),
             image=heat_icon(show_heat),
         )
         self.heat_button.selected = show_heat
+        self.help_button = Button(
+            "?", on_help, TOGGLE_WIDTH, BAR_BUTTON_HEIGHT, tooltip=action_tooltip("Довідка", "help")
+        )
         self.menu_button = Button(
             "Меню",
             on_menu,
             BAR_BUTTON_WIDTH,
             BAR_BUTTON_HEIGHT,
-            tooltip="Меню (Esc)",
+            tooltip=action_tooltip("Меню", "escape"),
             image=ui_atlas.icon("menu", DIM_TEXT_COLOR),
         )
 
@@ -91,7 +97,7 @@ class BottomBar:
             vertical=False, space_between=px(BAR_SPACE), children=self._section_buttons.values()
         )
         right = UIBoxLayout(
-            vertical=False, space_between=px(BAR_SPACE), children=[self.heat_button, self.menu_button]
+            vertical=False, space_between=px(BAR_SPACE), children=[self.heat_button, self.help_button, self.menu_button]
         )
 
         self.strip = Bar(BAR_HEIGHT)

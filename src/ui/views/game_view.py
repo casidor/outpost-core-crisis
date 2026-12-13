@@ -113,6 +113,7 @@ class GameView(UIView):
             on_deselect=self.deselect,
             on_toggle_heat=self.renderer.toggle_heat,
             on_pause=self.open_menu,
+            on_help=self.toggle_help,
             on_resume=self.close_menu,
             on_save=self.save,
             on_load=self.load,
