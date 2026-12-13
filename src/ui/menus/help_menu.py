@@ -5,7 +5,7 @@ from functools import partial
 
 from arcade.gui import UIAnchorLayout, UIBoxLayout
 
-from src.ui.menus.help_text import HelpSection, HotkeySource, help_sections
+from src.ui.menus.help_text import HelpSection, help_sections
 from src.ui.rich_text import RichText
 from src.ui.theme import FONT_SIZE_BIG, px
 from src.ui.widgets import Button, Panel, Title
@@ -19,10 +19,10 @@ BACK_HEIGHT = 44
 
 
 class HelpMenu:
-    """Centred help panel; hotkeys gives the current bindings for the controls page."""
+    """Centred help panel with a page per section."""
 
-    def __init__(self, hotkeys: HotkeySource, on_back: Callable[[], None]) -> None:
-        self.sections = help_sections(hotkeys)
+    def __init__(self, on_back: Callable[[], None]) -> None:
+        self.sections = help_sections()
         self._current = self.sections[0]
         self.buttons = [
             Button(section.title, partial(self.show, section), SECTION_WIDTH, SECTION_HEIGHT)

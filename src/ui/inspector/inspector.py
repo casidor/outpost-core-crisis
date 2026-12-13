@@ -7,7 +7,7 @@ from typing import Any
 from arcade.gui import UIAnchorLayout, UIBoxLayout, UISpace
 
 from src.game.network import NetworkSystem
-from src.input.hotkeys import action_label, action_tooltip
+from src.input.keymap import action_label, action_tooltip
 from src.ui.graphics import ui_atlas
 from src.ui.inspector.describers import TABS, Gauge
 from src.ui.theme import BAR_HEIGHT, DIM_TEXT_COLOR, FONT_SIZE, px

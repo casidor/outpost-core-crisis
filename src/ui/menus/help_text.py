@@ -3,13 +3,10 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from src.input.hotkeys import HotkeyInfo, key_name
+from src.input.keymap import CAMERA, KEYMAP, KeyBinding, key_name
 from src.ui.names import building_description, building_name, format_cost, resource_name
 from src.world.buildings.catalog import BUILDING_TYPES
 from src.world.buildings.specs import BuildingSpec, FuelGeneratorSpec, ProcessorSpec
-
-HotkeySource = Callable[[], Sequence[HotkeyInfo]]
-
 
 @dataclass(frozen=True)
 class HelpSection:
@@ -108,7 +105,6 @@ BUILDING_GROUPS = (
 )
 OTHER_GROUP = "Інше"
 
-CAMERA_GROUP = "Камера"
 MOUSE_LINES = (
     "`ЛКМ` Будувати вибране або вибрати клітину",
     "`ПКМ` Скасувати інструмент",
@@ -174,24 +170,24 @@ def production_text() -> str:
     return "## Ланцюжки\n" + "\n".join(chains) + "\n" + PRODUCTION_GUIDE
 
 
-def controls_text(hotkeys: Sequence[HotkeyInfo]) -> str:
-    """Hotkeys by group in binding order; keys with one label share a line."""
-    groups: dict[str, dict[str, list[str]]] = {}
-    for info in hotkeys:
-        groups.setdefault(info.group, {}).setdefault(info.label, []).append(key_name(info.key))
-    if CAMERA_GROUP not in groups:
-        groups[CAMERA_GROUP] = {}
+def controls_text(keymap: Sequence[KeyBinding] = KEYMAP) -> str:
+    """Hotkeys by group in keymap order, then the mouse under the camera group."""
+    groups: dict[str, list[KeyBinding]] = {}
+    for binding in keymap:
+        groups.setdefault(binding.group, []).append(binding)
+    groups.setdefault(CAMERA, [])
     parts: list[str] = []
-    for group, labels in groups.items():
+    for group, bindings in groups.items():
         parts.append(f"## {group}")
-        for label, names in labels.items():
-            parts.append(" / ".join(f"`{name}`" for name in names) + f" {label}")
-        if group == CAMERA_GROUP:
+        for binding in bindings:
+            keys = " / ".join(f"`{key_name(key)}`" for key in binding.keys)
+            parts.append(f"{keys} {binding.label}")
+        if group == CAMERA:
             parts.extend(MOUSE_LINES)
     return "\n".join(parts)
 
 
-def help_sections(hotkeys: HotkeySource) -> list[HelpSection]:
+def help_sections() -> list[HelpSection]:
     """All help pages in display order."""
     return [
         HelpSection("Мета гри", lambda: GOAL),
@@ -201,6 +197,6 @@ def help_sections(hotkeys: HotkeySource) -> list[HelpSection]:
         HelpSection("Тепло й корозія", lambda: CORROSION),
         HelpSection("Захист", lambda: DEFENSE),
         HelpSection("Будівлі", buildings_text),
-        HelpSection("Керування", lambda: controls_text(hotkeys())),
+        HelpSection("Керування", controls_text),
         HelpSection("Поради", lambda: TIPS),
     ]

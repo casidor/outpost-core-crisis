@@ -4,7 +4,7 @@ GameView talks only to Interface; Interface owns the HUD, bottom bar, inspector,
 menus, dialogs, tooltip and hover box, and decides what is shown on top of what.
 """
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator
 from typing import Any
 
 from arcade.gui import UIAnchorLayout, UIWidget
@@ -19,7 +19,6 @@ from src.ui.hud.hover_info import HoverInfo
 from src.ui.hud.hud import NOTICE_TIME, Hud
 from src.ui.hud.production_panel import TargetHandler
 from src.ui.hud.tooltip import Tooltip
-from src.input.hotkeys import HotkeyInfo
 from src.ui.inspector.inspector import Command, Inspector
 from src.ui.menus.confirm_dialog import ConfirmDialog
 from src.ui.menus.error_dialog import ErrorDialog
@@ -90,7 +89,6 @@ class Interface:
         on_set_speed: Callable[[int], None],
         on_set_target: TargetHandler,
         on_ui_scale: Callable[[float], None],
-        hotkeys: Callable[[], Sequence[HotkeyInfo]],
         settings: Settings,
         music: Music,
     ) -> None:
@@ -127,7 +125,7 @@ class Interface:
             world_summary(state.world),
         )
         self.settings_menu = SettingsMenu(settings, music, self.close_settings, on_ui_scale)
-        self.help_menu = HelpMenu(hotkeys, self.close_help)
+        self.help_menu = HelpMenu(self.close_help)
         self.save_menu = SaveMenu(SAVE, self._save_to, self.close_saves)
         self.load_menu = SaveMenu(LOAD, on_load, self.close_loads, confirm_load=True)
         self.error_dialog = ErrorDialog()
